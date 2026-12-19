@@ -213,7 +213,7 @@
     <string name="pref_title_password_autofill">Lockscreen password auto-fill</string>
     <string name="pref_summary_password_autofill">Manage lockscreen passwords used for auto-fill</string>
     <string name="pref_title_clipboard_sync">Realtime clipboard sync to device</string>
-    <string name="pref_summary_clipboard_sync">When local clipboard is updated, it is automatically synced to the controlled device.\nAfter disabling, use the Paste virtual button to paste local content.\nMIUI does not allow background clipboard monitoring at all, so this option may not work on Xiaomi devices</string>
+    <string name="pref_summary_clipboard_sync">When local clipboard is updated, it is automatically synced to the controlled device.\nAfter disabling, use the Paste virtual button to paste local content.\nClipboard is also synced once when the app returns to the foreground</string>
 
     <!-- Settings - Fullscreen -->
     <string name="section_fullscreen">Fullscreen</string>
@@ -303,6 +303,8 @@
     <string name="pref_title_hide_log_box">Hide device page log box</string>
     <string name="pref_summary_hide_log_box">Hide the log box at the bottom of the device page</string>
     <string name="pref_title_gamepad_device_name">Virtual gamepad device name</string>
+    <string name="pref_title_restore_overwritten_clipboard">Automatically restore clipboard content synced by other paths</string>
+    <string name="pref_summary_restore_overwritten_clipboard">When text typed with the local IME is written to the remote clipboard and another sync path (such as Xiaomi device interconnect) syncs it back to this device, overwrite the local clipboard with its previous content</string>
     <string name="pref_title_language">Language</string>
     <string name="pref_summary_language">App display language</string>
 

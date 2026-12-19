@@ -212,7 +212,7 @@
     <string name="pref_title_password_autofill">锁屏密码自动填充</string>
     <string name="pref_summary_password_autofill">管理用于自动填充的锁屏密码</string>
     <string name="pref_title_clipboard_sync">实时同步剪贴板到受控机</string>
-    <string name="pref_summary_clipboard_sync">本机剪贴板更新后会自动同步到受控机\n禁用后需要使用虚拟按钮中的粘贴才能粘贴本机内容\nMIUI 完全不允许后台监听剪贴板，因此该选项在小米设备上可能无效</string>
+    <string name="pref_summary_clipboard_sync">本机剪贴板更新后会自动同步到受控机\n禁用后需要使用虚拟按钮中的粘贴才能粘贴本机内容\n切回前台时会同步一次</string>
 
     <!-- Settings - Fullscreen -->
     <string name="section_fullscreen">全屏</string>
@@ -302,6 +302,8 @@
     <string name="pref_title_hide_log_box">隐藏设备页日志框</string>
     <string name="pref_summary_hide_log_box">隐藏设备页最下方的日志框</string>
     <string name="pref_title_gamepad_device_name">虚拟手柄设备名称</string>
+    <string name="pref_title_restore_overwritten_clipboard">自动恢复其他路径同步的剪贴板内容</string>
+    <string name="pref_summary_restore_overwritten_clipboard">经本机输入法键入时，在同步到远端的内容被其他同步路径（如小米设备互联）同步回到本机后，覆写回原先的剪贴板内容</string>
     <string name="pref_title_language">语言</string>
     <string name="pref_summary_language">应用显示语言</string>
 

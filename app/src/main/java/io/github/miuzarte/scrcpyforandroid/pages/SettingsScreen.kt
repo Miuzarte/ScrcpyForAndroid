@@ -1329,6 +1329,16 @@ fun SettingsPage(
                         )
                     }
                 }
+                SwitchPreference(
+                    title = stringResource(R.string.pref_title_restore_overwritten_clipboard),
+                    summary = stringResource(R.string.pref_summary_restore_overwritten_clipboard),
+                    checked = asBundle.autoRestoreOverwrittenClipboard,
+                    onCheckedChange = {
+                        asBundle = asBundle.copy(
+                            autoRestoreOverwrittenClipboard = it,
+                        )
+                    },
+                )
             }
         }
 

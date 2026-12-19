@@ -22,6 +22,7 @@ object AppRuntime {
     fun init(context: Context) {
         appContext = context.applicationContext
         AdbMdnsDiscoverer.init(appContext)
+        AppForegroundTracker.install(appContext)
     }
 
     val context: Context

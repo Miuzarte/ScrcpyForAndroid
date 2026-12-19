@@ -3,6 +3,7 @@ package io.github.miuzarte.scrcpyforandroid.widgets
 import android.content.Context
 import android.text.InputType
 import android.util.AttributeSet
+import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -10,6 +11,32 @@ import android.view.SurfaceView
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
+import io.github.miuzarte.scrcpyforandroid.util.IME_LOG_TAG
+import io.github.miuzarte.scrcpyforandroid.util.summarizeTextForLog
+
+internal class ImeTextComposer {
+    var pendingText: String = ""
+        private set
+
+    val pendingLength: Int
+        get() = pendingText.length
+
+    fun setComposingText(text: CharSequence) {
+        pendingText = text.toString()
+    }
+
+    fun commitText(text: CharSequence): String? {
+        pendingText = ""
+        return text.toString().takeIf { it.isNotEmpty() }
+    }
+
+    fun finishComposingText(): String? {
+        val pending = pendingText
+        pendingText = ""
+        return pending.takeIf { it.isNotEmpty() }
+    }
+}
 
 class ScrcpyInputSurfaceView @JvmOverloads constructor(
     context: Context,
@@ -34,8 +61,27 @@ class ScrcpyInputSurfaceView @JvmOverloads constructor(
     fun setCommitTextEnabled(enabled: Boolean) {
         commitTextEnabled = enabled
         updateFocusability()
-        if (enabled) requestFocus()
-        else if (!gamepadCaptureEnabled) clearFocus()
+        val focused = when {
+            enabled -> requestFocus()
+            !gamepadCaptureEnabled -> {
+                clearFocus()
+                false
+            }
+
+            else -> false
+        }
+        val inputMethodManager =
+            context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        if (enabled) {
+            // 手柄捕获可能已提前聚焦 View, 此时必须重启输入才会重新创建 InputConnection
+            inputMethodManager?.restartInput(this)
+        }
+        Log.d(
+            IME_LOG_TAG,
+            "setCommitTextEnabled enabled=$enabled focused=$focused " +
+                    "gamepadCaptureEnabled=$gamepadCaptureEnabled " +
+                    "restartInput=${enabled && inputMethodManager != null}",
+        )
     }
 
     /** Enable/disable gamepad event capture, requesting focus so SOURCE_GAMEPAD events reach this view. */
@@ -109,23 +155,79 @@ class ScrcpyInputSurfaceView @JvmOverloads constructor(
     }
 
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
-        if (!commitTextEnabled) return super.onCreateInputConnection(outAttrs)
+        if (!commitTextEnabled) {
+            Log.d(IME_LOG_TAG, "onCreateInputConnection: text input disabled")
+            return super.onCreateInputConnection(outAttrs)
+        }
 
         outAttrs.inputType = InputType.TYPE_CLASS_TEXT
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        Log.d(
+            IME_LOG_TAG,
+            "onCreateInputConnection: returning custom connection " +
+                    "inputType=${outAttrs.inputType} imeOptions=${outAttrs.imeOptions}",
+        )
+        val composer = ImeTextComposer()
         return object: BaseInputConnection(this, false) {
             override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
-                if (inputCallbacks?.handleCommitText(text) == true) return true
+                val pendingBefore = composer.pendingLength
+                val committed = composer.commitText(text)
+                Log.d(
+                    IME_LOG_TAG,
+                    "commitText: ${summarizeTextForLog(text)} pendingBefore=$pendingBefore " +
+                            "commit=${summarizeTextForLog(committed)}",
+                )
+                if (committed == null) return true
+                val handled = inputCallbacks?.handleCommitText(committed) == true
+                Log.d(IME_LOG_TAG, "commitText callback handled=$handled")
+                if (handled) return true
                 return super.commitText(text, newCursorPosition)
             }
 
+            override fun setComposingText(text: CharSequence, newCursorPosition: Int): Boolean {
+                composer.setComposingText(text)
+                Log.d(
+                    IME_LOG_TAG,
+                    "setComposingText: ${summarizeTextForLog(text)} newCursorPosition=$newCursorPosition",
+                )
+                return true
+            }
+
+            override fun finishComposingText(): Boolean {
+                val pending = composer.finishComposingText()
+                Log.d(
+                    IME_LOG_TAG,
+                    "finishComposingText: pending=${summarizeTextForLog(pending)}",
+                )
+                if (pending != null) {
+                    val handled = inputCallbacks?.handleCommitText(pending) == true
+                    Log.d(IME_LOG_TAG, "finishComposingText callback handled=$handled")
+                }
+                return true
+            }
+
+            override fun setComposingRegion(start: Int, end: Int): Boolean {
+                Log.d(IME_LOG_TAG, "setComposingRegion: start=$start end=$end")
+                return true
+            }
+
             override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
+                Log.d(
+                    IME_LOG_TAG,
+                    "deleteSurroundingText: beforeLength=$beforeLength afterLength=$afterLength " +
+                            "pending=${composer.pendingLength}",
+                )
                 if (inputCallbacks?.handleDeleteSurroundingText(beforeLength, afterLength) == true)
                     return true
                 return super.deleteSurroundingText(beforeLength, afterLength)
             }
 
             override fun sendKeyEvent(event: KeyEvent): Boolean {
+                Log.d(
+                    IME_LOG_TAG,
+                    "sendKeyEvent: action=${event.action} keyCode=${event.keyCode} " +
+                            "repeat=${event.repeatCount}",
+                )
                 if (isGameController(event.deviceId)) {
                     onGamepadKeyEvent?.invoke(event)
                     return true

@@ -19,6 +19,10 @@ import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.*
 import io.github.miuzarte.scrcpyforandroid.services.*
 import io.github.miuzarte.scrcpyforandroid.services.EventLogger.logEvent
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.appSettings
+import io.github.miuzarte.scrcpyforandroid.util.CLIPBOARD_LOG_TAG
+import io.github.miuzarte.scrcpyforandroid.util.IME_LOG_TAG
+import io.github.miuzarte.scrcpyforandroid.util.OutgoingClipboardEchoFilter
+import io.github.miuzarte.scrcpyforandroid.util.summarizeTextForLog
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
@@ -85,6 +89,7 @@ class Scrcpy(
     private val clipboardManager by lazy {
         appContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     }
+    private val outgoingClipboardEchoFilter = OutgoingClipboardEchoFilter()
 
     @Volatile
     private var clipboardListenerRegistered = false
@@ -95,7 +100,7 @@ class Scrcpy(
     @Volatile
     private var pendingRemoteClipboardText: String? = null
     private val clipboardChangedListener = ClipboardManager.OnPrimaryClipChangedListener {
-        handleLocalClipboardChanged()
+        handleLocalClipboardChanged(trigger = "listener")
     }
 
     private val _currentSessionState = MutableStateFlow<Session.SessionInfo?>(null)
@@ -445,6 +450,9 @@ class Scrcpy(
     }
 
     suspend fun setClipboard(text: String, paste: Boolean) = withContext(Dispatchers.IO) {
+        synchronized(clipboardSyncLock) {
+            outgoingClipboardEchoFilter.note(text, SystemClock.elapsedRealtime())
+        }
         session.setClipboard(text, paste)
     }
 
@@ -528,14 +536,26 @@ class Scrcpy(
         NativeCoreFacade.onVideoSizeChanged(width, height)
     }
 
+    internal fun onAppForeground() {
+        Log.d(CLIPBOARD_LOG_TAG, "onAppForeground: reading local clipboard once")
+        handleLocalClipboardChanged(trigger = "foreground")
+    }
+
     private fun startClipboardSync() {
         synchronized(clipboardSyncLock) {
-            lastKnownLocalClipboardText = LocalInputService.getClipboardText(appContext)
+            val initialText = LocalInputService.getClipboardText(appContext)
+            lastKnownLocalClipboardText = initialText
             pendingRemoteClipboardText = null
+            outgoingClipboardEchoFilter.clear()
             if (!clipboardListenerRegistered) {
                 clipboardManager?.addPrimaryClipChangedListener(clipboardChangedListener)
-                clipboardListenerRegistered = true
+                clipboardListenerRegistered = clipboardManager != null
             }
+            Log.d(
+                CLIPBOARD_LOG_TAG,
+                "startClipboardSync: listener=$clipboardListenerRegistered " +
+                        "initial=${summarizeTextForLog(initialText)}",
+            )
         }
     }
 
@@ -546,40 +566,128 @@ class Scrcpy(
                 clipboardListenerRegistered = false
             }
             pendingRemoteClipboardText = null
+            outgoingClipboardEchoFilter.clear()
+            Log.d(CLIPBOARD_LOG_TAG, "stopClipboardSync: listener=$clipboardListenerRegistered")
         }
     }
 
-    private fun handleLocalClipboardChanged() {
+    private fun handleLocalClipboardChanged(trigger: String) {
+        if (!AppForegroundTracker.isForeground) {
+            Log.d(
+                CLIPBOARD_LOG_TAG,
+                "local clipboard ignored: trigger=$trigger foreground=false",
+            )
+            return
+        }
         val text = LocalInputService.getClipboardText(appContext)
+        var previousText: String? = null
+        var pendingRemoteText: String? = null
+        var skipReason: String? = null
+        var ignoredOutgoingEcho = false
         val shouldSync = synchronized(clipboardSyncLock) {
+            if (!clipboardListenerRegistered) {
+                skipReason = "listener-not-registered"
+                return@synchronized false
+            }
+            previousText = lastKnownLocalClipboardText
+            pendingRemoteText = pendingRemoteClipboardText
+            if (
+                text != null &&
+                outgoingClipboardEchoFilter.shouldIgnore(text, SystemClock.elapsedRealtime())
+            ) {
+                ignoredOutgoingEcho = true
+                skipReason = "local-outgoing-echo"
+                return@synchronized false
+            }
+            pendingRemoteClipboardText = null
+            if (text != null && text == pendingRemoteText) {
+                lastKnownLocalClipboardText = text
+                skipReason = "remote-echo"
+                return@synchronized false
+            }
             if (text == lastKnownLocalClipboardText) {
+                skipReason = "unchanged"
                 return@synchronized false
             }
             lastKnownLocalClipboardText = text
-            if (text != null && text == pendingRemoteClipboardText) {
-                pendingRemoteClipboardText = null
-                return@synchronized false
-            }
             true
         }
+        val prefix = "local clipboard check: trigger=$trigger foreground=true " +
+                "read=${summarizeTextForLog(text)} " +
+                "previous=${summarizeTextForLog(previousText)} " +
+                "pendingRemote=${summarizeTextForLog(pendingRemoteText)}"
+        if (ignoredOutgoingEcho) {
+            val previous = previousText
+            val restoreEnabled = appSettings.bundleState.value.autoRestoreOverwrittenClipboard
+            Log.d(
+                CLIPBOARD_LOG_TAG,
+                "$prefix decision=skip reason=$skipReason restoringPrevious=${previous != text} " +
+                        "restoreEnabled=$restoreEnabled",
+            )
+            if (restoreEnabled && previous != text) {
+                runCatching {
+                    if (previous != null) {
+                        LocalInputService.setClipboardText(appContext, previous)
+                    } else {
+                        LocalInputService.clearClipboardText(appContext)
+                    }
+                }.onSuccess {
+                    Log.d(
+                        CLIPBOARD_LOG_TAG,
+                        "local clipboard restored: previous=${summarizeTextForLog(previous)}",
+                    )
+                }.onFailure { error ->
+                    Log.w(CLIPBOARD_LOG_TAG, "local clipboard restore failed", error)
+                }
+            }
+            return
+        }
         if (!shouldSync) {
+            Log.d(CLIPBOARD_LOG_TAG, "$prefix decision=skip reason=$skipReason")
             return
         }
-        if (!isRunning || !appSettings.bundleState.value.realtimeClipboardSyncToDevice) {
+        if (!isRunning) {
+            Log.d(CLIPBOARD_LOG_TAG, "$prefix decision=skip reason=session-not-running")
             return
         }
-        val content = text?.takeIf { it.isNotBlank() } ?: return
+        if (!appSettings.bundleState.value.realtimeClipboardSyncToDevice) {
+            Log.d(CLIPBOARD_LOG_TAG, "$prefix decision=skip reason=setting-disabled")
+            return
+        }
+        val content = text?.takeIf { it.isNotBlank() }
+        if (content == null) {
+            Log.d(CLIPBOARD_LOG_TAG, "$prefix decision=skip reason=clipboard-empty-or-blank")
+            return
+        }
+        val contentSummary = summarizeTextForLog(content)
+        Log.d(
+            CLIPBOARD_LOG_TAG,
+            "$prefix decision=sync summary=$contentSummary",
+        )
         backgroundScope.launch {
+            Log.d(CLIPBOARD_LOG_TAG, "local->remote write start: trigger=$trigger summary=$contentSummary")
             runCatching {
+                synchronized(clipboardSyncLock) {
+                    outgoingClipboardEchoFilter.note(content, SystemClock.elapsedRealtime())
+                }
                 session.setClipboard(content, paste = false)
+            }.onSuccess {
+                Log.d(CLIPBOARD_LOG_TAG, "local->remote write finished: trigger=$trigger summary=$contentSummary")
             }.onFailure { error ->
-                Log.w(TAG, "realtime clipboard sync failed", error)
+                Log.w(CLIPBOARD_LOG_TAG, "local->remote write failed: trigger=$trigger summary=$contentSummary", error)
             }
         }
     }
 
     private fun handleRemoteClipboardText(text: String) {
+        var previousText: String? = null
+        var ignoredOutgoingEcho = false
         val shouldWrite = synchronized(clipboardSyncLock) {
+            previousText = lastKnownLocalClipboardText
+            if (outgoingClipboardEchoFilter.shouldIgnore(text, SystemClock.elapsedRealtime())) {
+                ignoredOutgoingEcho = true
+                return@synchronized false
+            }
             if (text == lastKnownLocalClipboardText) {
                 return@synchronized false
             }
@@ -587,10 +695,27 @@ class Scrcpy(
             lastKnownLocalClipboardText = text
             true
         }
+        val incomingSummary = summarizeTextForLog(text)
+        val previousSummary = summarizeTextForLog(previousText)
         if (!shouldWrite) {
+            Log.d(
+                CLIPBOARD_LOG_TAG,
+                "remote clipboard ignored: incoming=$incomingSummary previous=$previousSummary " +
+                        "reason=${if (ignoredOutgoingEcho) "outgoing-echo" else "unchanged"}",
+            )
             return
         }
-        LocalInputService.setClipboardText(appContext, text)
+        Log.d(
+            CLIPBOARD_LOG_TAG,
+            "remote->local write: incoming=$incomingSummary previous=$previousSummary",
+        )
+        runCatching {
+            LocalInputService.setClipboardText(appContext, text)
+        }.onSuccess {
+            Log.d(CLIPBOARD_LOG_TAG, "remote->local write finished: incoming=$incomingSummary")
+        }.onFailure { error ->
+            Log.w(CLIPBOARD_LOG_TAG, "remote->local write failed: incoming=$incomingSummary", error)
+        }
     }
 
     inner class Listings {
@@ -1411,11 +1536,25 @@ class Scrcpy(
         }
 
         suspend fun injectText(text: String) = mutex.withLock {
+            Log.d(
+                IME_LOG_TAG,
+                "injectText request: ${summarizeTextForLog(text)} controlAlive=$controlChannelAlive",
+            )
             withControlWriter("injectText") { injectText(text) }
+            Log.d(IME_LOG_TAG, "injectText request returned: controlAlive=$controlChannelAlive")
         }
 
         suspend fun setClipboard(text: String, paste: Boolean) = mutex.withLock {
+            Log.d(
+                CLIPBOARD_LOG_TAG,
+                "setClipboard request: paste=$paste ${summarizeTextForLog(text)} " +
+                        "controlAlive=$controlChannelAlive",
+            )
             withControlWriter("setClipboard") { setClipboard(text, paste) }
+            Log.d(
+                CLIPBOARD_LOG_TAG,
+                "setClipboard request returned: paste=$paste controlAlive=$controlChannelAlive",
+            )
         }
 
         suspend fun scanFile(path: String) = mutex.withLock {
@@ -1798,6 +1937,7 @@ class Scrcpy(
                 output.writeInt(bytes.size)
                 output.write(bytes)
                 output.flush()
+                Log.d(IME_LOG_TAG, "control writer: injectText bytes=${bytes.size}")
             }
 
             @Synchronized
@@ -1809,6 +1949,7 @@ class Scrcpy(
                 output.writeInt(bytes.size)
                 output.write(bytes)
                 output.flush()
+                Log.d(CLIPBOARD_LOG_TAG, "control writer: setClipboard paste=$paste bytes=${bytes.size}")
             }
 
             @Synchronized

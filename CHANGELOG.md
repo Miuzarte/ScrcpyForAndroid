@@ -6,6 +6,7 @@
 - 新增: 全屏时屏蔽左右两侧边缘手势
   - 参考: [tiann/iDroid](https://github.com/tiann/iDroid)
 - 修复: ADB 密钥名白名单过滤输入字符
+- 修复: 引入手柄输入后导致本机输入法失效
 
 ## 0.7.3
 

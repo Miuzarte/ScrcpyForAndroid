@@ -342,6 +342,10 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
             stringPreferencesKey("gamepad_device_name"),
             GamepadHid.NAME,
         )
+        val AUTO_RESTORE_OVERWRITTEN_CLIPBOARD = Pair(
+            booleanPreferencesKey("auto_restore_overwritten_clipboard"),
+            false,
+        )
     }
 
     @Parcelize
@@ -416,6 +420,7 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
         val clearLogsOnExit: Boolean,
         val hideDeviceLogs: Boolean,
         val gamepadDeviceName: String,
+        val autoRestoreOverwrittenClipboard: Boolean,
     ): Parcelable {
     }
 
@@ -490,6 +495,7 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
         bundleField(CLEAR_LOGS_ON_EXIT) { it.clearLogsOnExit },
         bundleField(HIDE_DEVICE_LOGS) { it.hideDeviceLogs },
         bundleField(GAMEPAD_DEVICE_NAME) { it.gamepadDeviceName },
+        bundleField(AUTO_RESTORE_OVERWRITTEN_CLIPBOARD) { it.autoRestoreOverwrittenClipboard },
     )
 
     val bundleState: StateFlow<Bundle> = createBundleState(::bundleFromPreferences)
@@ -575,6 +581,7 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
         clearLogsOnExit = preferences.read(CLEAR_LOGS_ON_EXIT),
         hideDeviceLogs = preferences.read(HIDE_DEVICE_LOGS),
         gamepadDeviceName = preferences.read(GAMEPAD_DEVICE_NAME),
+        autoRestoreOverwrittenClipboard = preferences.read(AUTO_RESTORE_OVERWRITTEN_CLIPBOARD),
     )
 
     suspend fun loadBundle() = loadBundle(::bundleFromPreferences)
