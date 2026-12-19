@@ -14,19 +14,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Devices
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -38,10 +31,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.miuzarte.scrcpyforandroid.BuildConfig
 import io.github.miuzarte.scrcpyforandroid.NativeCoreFacade
 import io.github.miuzarte.scrcpyforandroid.R
@@ -55,12 +46,13 @@ import io.github.miuzarte.scrcpyforandroid.storage.Settings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.appSettings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.quickDevices
 import io.github.miuzarte.scrcpyforandroid.ui.*
-import io.github.miuzarte.scrcpyforandroid.ui.component.FloatingBottomBar
-import io.github.miuzarte.scrcpyforandroid.ui.component.FloatingBottomBarItem
 import kotlinx.coroutines.*
 import kotlinx.serialization.Serializable
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.nav.core.*
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
@@ -70,6 +62,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import java.io.File
 import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.Computer
+import top.yukonga.miuix.kmp.icon.symbol.Device
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 
 private const val TERMINAL_FONT_RELATIVE_PATH = "terminal/font.ttf"
 
@@ -105,10 +102,10 @@ private enum class MainBottomTabDestination(
     @field:StringRes val labelResId: Int,
     val icon: ImageVector,
 ) {
-    Devices(labelResId = R.string.main_tab_devices, icon = Icons.Rounded.Devices),
-    Terminal(labelResId = R.string.main_tab_terminal, icon = Icons.Rounded.Terminal),
-    Files(labelResId = R.string.main_tab_files, icon = Icons.Rounded.Folder),
-    Settings(labelResId = R.string.main_tab_settings, icon = Icons.Rounded.Settings);
+    Devices(labelResId = R.string.main_tab_devices, icon = MiuixIcons.Symbol.Device.toImageVector()),
+    Terminal(labelResId = R.string.main_tab_terminal, icon = MiuixIcons.Symbol.Computer.toImageVector()),
+    Files(labelResId = R.string.main_tab_files, icon = MiuixIcons.Symbol.Folder.toImageVector()),
+    Settings(labelResId = R.string.main_tab_settings, icon = MiuixIcons.Symbol.Settings.toImageVector());
 }
 
 @Serializable
@@ -513,24 +510,21 @@ fun MainScreen() {
 
     val navRootContent: NavEntryBuilder.() -> Unit = {
         entry<RootScreen.Home>(swipeDismiss = swipeBackDirection) {
-            val blurBackdrop = rememberBlurBackdrop(enableBlur = asBundle.blur != AppSettings.BlurMode.NONE)
-            // 悬浮底栏是否需要采样背后的内容 (液态玻璃和高斯模糊都要)
-            val floatingBarBlurActive = asBundle.blur != AppSettings.BlurMode.NONE
-            // 液态玻璃
-            val floatingBarGlassActive = floatingBarBlurActive && asBundle.floatingBottomBarBlur
-            // 液态玻璃关闭时悬浮底栏回退到高斯模糊
-            val floatingBarGaussianBlur = floatingBarBlurActive && !asBundle.floatingBottomBarBlur
-            val surfaceColor = colorScheme.surface
-            val glassBackdrop = rememberLayerBackdrop {
-                drawRect(surfaceColor)
-                drawContent()
+            val blurBackdrop = rememberBlurBackdrop(enableBlur = asBundle.blur)
+            val bottomBarLabels = tabs.map { stringResource(it.labelResId) }
+            val bottomBarItems = remember(tabs, bottomBarLabels) {
+                tabs.mapIndexed { index, tab ->
+                    GlassNavigationItem(
+                        icon = tab.icon,
+                        label = bottomBarLabels[index],
+                    )
+                }
             }
 
             Scaffold(
                 bottomBar = {
                     if (!asBundle.floatingBottomBar) {
-                        // 底栏不跟随渐进模糊, 渐进模糊回退到高斯模糊, 没启用模糊则无模糊
-                        BlurredBar(backdrop = blurBackdrop, allowProgressive = false) {
+                        BlurredBar(backdrop = blurBackdrop, blurTexture = true) {
                             NavigationBar(
                                 color =
                                     if (blurBackdrop != null) Color.Transparent
@@ -551,7 +545,16 @@ fun MainScreen() {
                         }
                     }
                 },
-                snackbarHost = { SnackbarHost(snackHostState) },
+                snackbarHost = {
+                    SnackbarHost(
+                        state = snackHostState,
+                        modifier = if (asBundle.floatingBottomBar) {
+                            Modifier.padding(bottom = GlassNavigationBarDefaults.Height + 12.dp)
+                        } else {
+                            Modifier
+                        },
+                    )
+                },
             ) { contentPadding ->
                 val bottomInnerPadding =
                     if (asBundle.floatingBottomBar)
@@ -575,14 +578,7 @@ fun MainScreen() {
 
                         HorizontalPager(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .then(
-                                    if (asBundle.floatingBottomBar && floatingBarBlurActive) {
-                                        Modifier.miuixLayerBackdrop(glassBackdrop)
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
+                                .fillMaxSize(),
                             state = pagerState,
                             beyondViewportPageCount = 1,
                             userScrollEnabled = !pagerGestureLocked,
@@ -627,58 +623,29 @@ fun MainScreen() {
                         }
                     }
 
-                    // 悬浮底栏依赖 InteractiveHighlight, 其内部构造 android.graphics.RuntimeShader (API 33+),
-                    // 低版本组合即崩, 故在此拦截, 不依赖设置页的清理
-                    if (
-                        asBundle.floatingBottomBar &&
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                    ) {
-                        FloatingBottomBar(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = 12.dp + contentPadding.calculateBottomPadding())
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    onClick = {},
-                                ),
-                            selectedIndex = { selectedTabIndex },
-                            onSelected = { index ->
+                    if (asBundle.floatingBottomBar) {
+                        GlassNavigationBar(
+                            items = bottomBarItems,
+                            selectedIndex = selectedTabIndex,
+                            onSelect = { index ->
                                 navigateToTab(tabs[index])
                             },
-                            backdrop = glassBackdrop,
-                            tabsCount = tabs.size,
-                            isBlurEnabled = floatingBarGlassActive,
-                            isGaussianBlurEnabled = floatingBarGaussianBlur,
-                        ) {
-                            tabs.forEach { tab ->
-                                FloatingBottomBarItem(
-                                    onClick = { navigateToTab(tab) },
-                                    modifier = Modifier.defaultMinSize(minWidth = 76.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = stringResource(tab.labelResId),
-                                        tint = colorScheme.onSurface,
-                                    )
-                                    Text(
-                                        text = stringResource(tab.labelResId),
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
-                                        color = colorScheme.onSurface,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Visible,
-                                    )
-                                }
-                            }
-                        }
+                            backdrop = blurBackdrop,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp)
+                                .padding(bottom = 12.dp + contentPadding.calculateBottomPadding()),
+                            defaultWindowInsetsPadding = false,
+                        )
                     }
 
-                    ReorderDevicesScreen(
-                        show = showReorderDevices,
-                        onDismissRequest = { showReorderDevices = false },
-                    )
+                    CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
+                        ReorderDevicesScreen(
+                            show = showReorderDevices,
+                            onDismissRequest = { showReorderDevices = false },
+                        )
+                    }
                 }
             }
         }
@@ -737,8 +704,8 @@ fun MainScreen() {
     ) {
         ApplySystemBarsAppearance(activity?.window)
         CompositionLocalProvider(
-            LocalEnableBlur provides (asBundle.blur != AppSettings.BlurMode.NONE),
-            LocalBlurMode provides asBundle.blur,
+            LocalEnableBlur provides asBundle.blur,
+            LocalTopAppBarStyle provides asBundle.topAppBarStyle,
             LocalSquircleEnabled provides asBundle.squircle,
             LocalRootNavigator provides rootNavigator,
             LocalSnackbarController provides snackbarController,

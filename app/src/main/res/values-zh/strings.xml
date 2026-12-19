@@ -157,7 +157,6 @@
 
     <!-- Settings - Theme -->
     <string name="section_theme">主题</string>
-    <string name="section_appearance">外观</string>
     <string name="pref_title_appearance_mode">外观模式</string>
     <string name="pref_summary_appearance_mode">选择应用的外观模式</string>
     <string name="pref_title_monet">Monet 颜色</string>
@@ -170,17 +169,17 @@
     <string name="pref_summary_monet_color_spec">设置 Monet 色彩规格</string>
     <string name="pref_title_blur">模糊</string>
     <string name="pref_summary_blur">启用顶栏和底栏的模糊效果</string>
+    <string name="pref_title_top_bar_style">顶栏样式</string>
+    <string name="pref_summary_top_bar_style">选择顶栏的显示样式</string>
+    <string name="pref_top_bar_style_original">原版</string>
+    <string name="pref_top_bar_style_glass">玻璃</string>
+    <string name="pref_title_virtual_button_dock_mode">虚拟按键停靠方式</string>
     <string name="pref_title_floating_bottom_bar">悬浮底栏</string>
-    <string name="pref_summary_floating_bottom_bar">使用 Apple 风格的悬浮底栏</string>
-    <string name="pref_title_liquid_glass">液态玻璃</string>
-    <string name="pref_summary_liquid_glass">启用悬浮底栏的液态玻璃效果</string>
+    <string name="pref_summary_floating_bottom_bar">使用悬浮玻璃底栏</string>
     <string name="pref_title_smooth_corners">平滑圆角</string>
     <string name="pref_summary_smooth_corners">启用全局平滑圆角效果</string>
     <string name="pref_title_theme_settings">主题设置</string>
     <string name="pref_summary_theme_settings">外观、模糊、导航等设置</string>
-    <string name="pref_blur_none">无</string>
-    <string name="pref_blur_gaussian">高斯模糊</string>
-    <string name="pref_blur_progressive">渐进模糊</string>
     <string name="pref_title_squircle">圆角矩形</string>
     <string name="pref_summary_squircle">在圆角 UI 元素上使用平滑的圆角矩形</string>
     <string name="section_navigation">导航</string>
@@ -220,7 +219,7 @@
     <string name="pref_title_ignore_rotation_lock">全屏时不跟随系统旋转锁定</string>
     <string name="pref_summary_ignore_rotation_lock">启用后使用传感器方向，忽略系统自动旋转锁定状态</string>
     <string name="pref_title_back_to_device">全屏时返回键发送到远程</string>
-    <string name="pref_summary_back_to_device">启用后系统返回键会发送给设备，不再退出全屏控制页\n此时退出全屏需要回到桌面通过图标重新进入应用</string>
+    <string name="pref_summary_back_to_device">启用后系统返回键会发送给设备，不再退出全屏控制页\n此时退出全屏需要通过虚拟按钮菜单/回到桌面重新进入应用</string>
     <string name="pref_title_show_virtual_buttons">全屏时显示虚拟按钮</string>
     <string name="pref_summary_show_virtual_buttons">在全屏控制页中显示返回键、主页键等虚拟按钮</string>
     <string name="pref_title_virtual_button_direction">虚拟按钮方向</string>

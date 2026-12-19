@@ -16,8 +16,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -50,7 +48,7 @@ import io.github.miuzarte.scrcpyforandroid.constants.ScrcpyPresets
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.models.ConnectionTarget
 import io.github.miuzarte.scrcpyforandroid.models.DeviceShortcut
-import io.github.miuzarte.scrcpyforandroid.scaffolds.ArrowSlider
+import io.github.miuzarte.scrcpyforandroid.scaffolds.GlassArrowSlider
 import io.github.miuzarte.scrcpyforandroid.scaffolds.SuperTextField
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.Codec
@@ -68,8 +66,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.AddCircle
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.AddCircle
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.*
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
@@ -77,6 +76,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.isDynamicColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.*
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
+import top.yukonga.miuix.kmp.icon.symbol.FullScreen
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.NoNetwork1
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Scan
+import top.yukonga.miuix.kmp.icon.symbol.Wlan
 
 @Composable
 internal fun StatusCard(
@@ -124,7 +132,7 @@ internal fun StatusCard(
                     containerColor = streamCardColor,
                     titleColor = streamTextColor,
                     subtitleColor = streamTextColor,
-                    icon = Icons.Rounded.CheckCircleOutline,
+                    icon = MiuixIcons.Symbol.Ok.toImageVector(),
                     iconTint = streamIconColor,
                 ),
                 firstSmall = StatusSmallCardSpec(
@@ -145,7 +153,7 @@ internal fun StatusCard(
                 containerColor = colorScheme.primaryContainer,
                 titleColor = colorScheme.onPrimaryContainer,
                 subtitleColor = colorScheme.onPrimaryContainer,
-                icon = Icons.Rounded.Wifi,
+                icon = MiuixIcons.Symbol.Wlan.toImageVector(),
                 iconTint = colorScheme.primary.copy(alpha = 0.6f),
             ),
             firstSmall = StatusSmallCardSpec(
@@ -165,7 +173,7 @@ internal fun StatusCard(
                 containerColor = colorScheme.secondaryContainer,
                 titleColor = colorScheme.onSecondaryContainer,
                 subtitleColor = colorScheme.onSecondaryContainer,
-                icon = Icons.Rounded.LinkOff,
+                icon = MiuixIcons.Symbol.NoNetwork1.toImageVector(),
                 iconTint = colorScheme.onSecondaryContainer.copy(alpha = 0.6f),
             ),
             firstSmall = StatusSmallCardSpec(
@@ -401,7 +409,7 @@ internal fun PreviewCard(
                         modifier = Modifier.alpha(alpha),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Fullscreen,
+                            imageVector = MiuixIcons.Symbol.FullScreen.toImageVector(),
                             contentDescription = stringResource(R.string.cd_fullscreen),
                         )
                         Spacer(Modifier.width(UiSpacing.SectionTitleBottom))
@@ -535,7 +543,7 @@ internal fun ConfigPanel(
                         && audioForwardingSupported,
             )
 
-            OverlayDropdownPreference(
+            GlassDropdownPreference(backdrop = LocalPageBackdrop.current,
                 title = stringResource(R.string.device_config_audio_codec),
                 summary = "--audio-codec",
                 items = audioCodecItems,
@@ -551,7 +559,7 @@ internal fun ConfigPanel(
                 enabled = !sessionStarted && soBundle.audio,
             )
             AnimatedVisibility(audioBitRateVisibility) {
-                ArrowSlider(
+                GlassArrowSlider(
                     title = stringResource(R.string.device_config_audio_bitrate),
                     summary = "--audio-bit-rate",
                     value = ScrcpyPresets.AudioBitRate
@@ -583,7 +591,7 @@ internal fun ConfigPanel(
                 )
             }
 
-            OverlayDropdownPreference(
+            GlassDropdownPreference(backdrop = LocalPageBackdrop.current,
                 title = stringResource(R.string.device_config_video_codec),
                 summary = "--video-codec",
                 items = videoCodecItems,
@@ -598,7 +606,7 @@ internal fun ConfigPanel(
                 },
                 enabled = !sessionStarted,
             )
-            ArrowSlider(
+            GlassArrowSlider(
                 title = stringResource(R.string.device_config_video_bitrate),
                 summary = "--video-bit-rate",
                 value = soBundle.videoBitRate / 1_000_000f,
@@ -818,11 +826,11 @@ private fun PairingDialog(
         }
     }
 
-    OverlayDialog(
+    GlassDialog(
         show = showDialog,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.device_pairing_title),
         summary = stringResource(R.string.device_pairing_desc),
-        defaultWindowInsetsPadding = false,
         onDismissRequest = {
             onDismissRequest()
         },
@@ -833,7 +841,7 @@ private fun PairingDialog(
         Column(
             verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
         ) {
-            TextField(
+            GlassTextField(
                 value = host,
                 onValueChange = { host = it },
                 label = stringResource(R.string.label_ip_address),
@@ -847,7 +855,7 @@ private fun PairingDialog(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
-            TextField(
+            GlassTextField(
                 value = port,
                 onValueChange = { port = it.filter(Char::isDigit) },
                 label = stringResource(R.string.label_port),
@@ -861,7 +869,7 @@ private fun PairingDialog(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
-            TextField(
+            GlassTextField(
                 value = code,
                 onValueChange = { code = it },
                 label = stringResource(R.string.label_wlan_pairing_code),
@@ -882,11 +890,7 @@ private fun PairingDialog(
         Column(
             verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
         ) {
-            TextButton(
-                text = stringResource(
-                    if (!discoveringPort) R.string.button_auto_discover
-                    else R.string.button_discovering,
-                ),
+            GlassDialogButton(
                 onClick = {
                     haptic.contextClick()
                     if (enabled && onDiscoverTarget != null && !discoveringPort)
@@ -894,20 +898,32 @@ private fun PairingDialog(
                 },
                 enabled = enabled && onDiscoverTarget != null && !discoveringPort,
                 modifier = Modifier.fillMaxWidth(),
-            )
+            ) {
+                Text(
+                    text = stringResource(
+                        if (!discoveringPort) R.string.button_auto_discover
+                        else R.string.button_discovering,
+                    ),
+                    style = textStyles.button,
+                )
+            }
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
             ) {
-                TextButton(
-                    text = stringResource(R.string.button_cancel),
+                GlassDialogButton(
                     onClick = {
                         haptic.contextClick()
                         onDismissRequest()
                     },
                     modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    text = stringResource(R.string.button_pair),
+                ) {
+                    Text(
+                        text = stringResource(R.string.button_cancel),
+                        style = textStyles.button,
+                    )
+                }
+                GlassDialogButton(
                     onClick = {
                         haptic.confirm()
                         onConfirm(host.trim(), port.trim(), code.trim())
@@ -918,8 +934,13 @@ private fun PairingDialog(
                             port.trim().isNotBlank() &&
                             code.trim().isNotBlank(),
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(
+                        text = stringResource(R.string.button_pair),
+                        style = textStyles.button,
+                    )
+                }
             }
         }
     }
@@ -1324,7 +1345,7 @@ internal fun DeviceTile(
                                         },
                                     ) {
                                         Icon(
-                                            imageVector = MiuixIcons.AddCircle,
+                                            imageVector = MiuixIcons.Symbol.AddCircle.toImageVector(),
                                             contentDescription = stringResource(R.string.cd_add_address),
                                         )
                                     }
@@ -1337,7 +1358,7 @@ internal fun DeviceTile(
                                             },
                                         ) {
                                             Icon(
-                                                imageVector = MiuixIcons.Delete,
+                                                imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
                                                 contentDescription = stringResource(R.string.cd_delete_address),
                                             )
                                         }
@@ -1367,7 +1388,7 @@ internal fun DeviceTile(
                         )
                     }
                     val textGlobal = stringResource(R.string.text_global)
-                    OverlayDropdownPreference(
+                    GlassDropdownPreference(backdrop = LocalPageBackdrop.current,
                         title = stringResource(R.string.device_config_scrcpy_config),
                         items = profileNames,
                         selectedIndex = profileDropdownIndex,
@@ -1493,7 +1514,7 @@ internal fun QuickConnectCard(
                 horizontalArrangement = Arrangement.spacedBy(UiSpacing.Medium),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.AddLink,
+                    imageVector = MiuixIcons.Symbol.Link.toImageVector(),
                     contentDescription = stringResource(R.string.device_quick_connect_title),
                     tint = colorScheme.onPrimaryContainer,
                 )
@@ -1526,7 +1547,7 @@ internal fun QuickConnectCard(
                                 enabled = enabled,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.QrCode2,
+                                    imageVector = MiuixIcons.Symbol.Scan.toImageVector(),
                                     contentDescription = stringResource(R.string.cd_show_qr_pairing),
                                 )
                             }

@@ -5,12 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.VolumeDown
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -38,10 +32,25 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.overlay.OverlayCascadingListPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import kotlin.ranges.coerceAtLeast
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.Key
+import top.yukonga.miuix.kmp.icon.symbol.Keyboard
+import top.yukonga.miuix.kmp.icon.symbol.Menu
+import top.yukonga.miuix.kmp.icon.symbol.Notifications
+import top.yukonga.miuix.kmp.icon.symbol.Paste
+import top.yukonga.miuix.kmp.icon.symbol.Power
+import top.yukonga.miuix.kmp.icon.symbol.RecentTasks
+import top.yukonga.miuix.kmp.icon.symbol.ScreenCapture
+import top.yukonga.miuix.kmp.icon.symbol.VolumeOff
+import top.yukonga.miuix.kmp.icon.symbol.VolumeUp
+import top.yukonga.miuix.kmp.icon.symbol.ZoomOut
 
 // 动作语义: 决定动作由谁执行, 分发方只需按行为分支, 不必再按具体动作穷举
 enum class VirtualButtonBehavior {
@@ -74,119 +83,120 @@ enum class VirtualButtonAction(
     MORE(
         id = "more",
         titleResId = R.string.vb_more,
-        icon = MiuixIcons.More,
+        icon = MiuixIcons.Symbol.More.toImageVector(),
         keycode = null,
         behavior = VirtualButtonBehavior.HOST_ACTION,
     ),
     HOME(
         id = "home",
         titleResId = R.string.vb_home,
-        icon = Icons.Rounded.Home,
+        icon = MiuixIcons.Symbol.HomeScreen.toImageVector(),
         keycode = UiAndroidKeycodes.HOME,
         behavior = VirtualButtonBehavior.INJECT_KEYCODE,
     ),
     BACK(
         id = "back",
         titleResId = R.string.vb_back,
-        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+        icon = MiuixIcons.Symbol.Back.toImageVector(),
         keycode = UiAndroidKeycodes.BACK,
         behavior = VirtualButtonBehavior.INJECT_KEYCODE,
     ),
     APP_SWITCH(
         id = "app_switch",
         titleResId = R.string.vb_app_switch,
-        icon = Icons.Rounded.Apps,
+        icon = MiuixIcons.Symbol.RecentTasks.toImageVector(),
         keycode = UiAndroidKeycodes.APP_SWITCH,
         behavior = VirtualButtonBehavior.INJECT_KEYCODE,
     ),
     MENU(
         id = "menu",
         titleResId = R.string.vb_menu,
-        icon = Icons.Rounded.Menu,
+        icon = MiuixIcons.Symbol.Menu.toImageVector(),
         keycode = UiAndroidKeycodes.MENU,
         behavior = VirtualButtonBehavior.INJECT_KEYCODE,
     ),
     NOTIFICATION(
         id = "notification",
         titleResId = R.string.vb_notifications,
-        icon = Icons.Rounded.Notifications,
+        icon = MiuixIcons.Symbol.Notifications.toImageVector(),
         keycode = UiAndroidKeycodes.NOTIFICATION,
         behavior = VirtualButtonBehavior.INJECT_KEYCODE,
     ),
     VOLUME_UP(
         id = "volume_up",
         titleResId = R.string.vb_volume_up,
-        icon = Icons.AutoMirrored.Rounded.VolumeUp,
+        icon = MiuixIcons.Symbol.VolumeUp.toImageVector(),
         keycode = UiAndroidKeycodes.VOLUME_UP,
         behavior = VirtualButtonBehavior.INJECT_KEYCODE,
     ),
     VOLUME_DOWN(
         id = "volume_down",
         titleResId = R.string.vb_volume_down,
-        icon = Icons.AutoMirrored.Rounded.VolumeDown,
+        // [TODO] 在 miuix 新增 VolumeDown 后换用
+        icon = MiuixIcons.Symbol.VolumeUp.toImageVector(),
         keycode = UiAndroidKeycodes.VOLUME_DOWN,
         behavior = VirtualButtonBehavior.INJECT_KEYCODE,
     ),
     VOLUME_MUTE(
         id = "volume_mute",
         titleResId = R.string.vb_volume_mute,
-        icon = Icons.AutoMirrored.Rounded.VolumeOff,
+        icon = MiuixIcons.Symbol.VolumeOff.toImageVector(),
         keycode = UiAndroidKeycodes.VOLUME_MUTE,
         behavior = VirtualButtonBehavior.INJECT_KEYCODE,
     ),
     POWER(
         id = "power",
         titleResId = R.string.vb_lock_screen,
-        icon = Icons.Rounded.PowerSettingsNew,
+        icon = MiuixIcons.Symbol.Power.toImageVector(),
         keycode = UiAndroidKeycodes.POWER,
         behavior = VirtualButtonBehavior.INJECT_KEYCODE,
     ),
     SCREENSHOT(
         id = "screenshot",
         titleResId = R.string.vb_screenshot,
-        icon = Icons.Rounded.Screenshot,
+        icon = MiuixIcons.Symbol.ScreenCapture.toImageVector(),
         keycode = UiAndroidKeycodes.SYSRQ,
         behavior = VirtualButtonBehavior.INJECT_KEYCODE,
     ),
     PASSWORD_INPUT(
         id = "password_input",
         titleResId = R.string.vb_fill_password,
-        icon = Icons.Rounded.Password,
+        icon = MiuixIcons.Symbol.Key.toImageVector(),
         keycode = null,
         behavior = VirtualButtonBehavior.HOST_ACTION,
     ),
     ALL_APPS(
         id = "all_apps",
         titleResId = R.string.vb_all_apps,
-        icon = Icons.Rounded.Apps,
+        icon = MiuixIcons.Symbol.GridView.toImageVector(),
         keycode = null,
         behavior = VirtualButtonBehavior.HOST_ACTION,
     ),
     RECENT_TASKS(
         id = "recent_tasks",
         titleResId = R.string.vb_recent_tasks,
-        icon = Icons.Rounded.DashboardCustomize,
+        icon = MiuixIcons.Symbol.RecentTasks.toImageVector(),
         keycode = null,
         behavior = VirtualButtonBehavior.HOST_ACTION,
     ),
     TOGGLE_IME(
         id = "toggle_ime",
         titleResId = R.string.vb_toggle_ime,
-        icon = Icons.Rounded.Keyboard,
+        icon = MiuixIcons.Symbol.Keyboard.toImageVector(),
         keycode = null,
         behavior = VirtualButtonBehavior.HOST_ACTION,
     ),
     PASTE_LOCAL_CLIPBOARD(
         id = "paste_local_clipboard",
         titleResId = R.string.vb_paste_clipboard,
-        icon = Icons.Rounded.ContentPaste,
+        icon = MiuixIcons.Symbol.Paste.toImageVector(),
         keycode = null,
         behavior = VirtualButtonBehavior.HOST_ACTION,
     ),
     EXIT_FULLSCREEN(
         id = "exit_fullscreen",
         titleResId = R.string.vb_exit_fullscreen,
-        icon = Icons.Rounded.FullscreenExit,
+        icon = MiuixIcons.Symbol.ZoomOut.toImageVector(),
         keycode = null,
         behavior = VirtualButtonBehavior.HOST_ACTION,
         fullscreenOnly = true,

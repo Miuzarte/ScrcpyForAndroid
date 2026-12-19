@@ -5,12 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -47,16 +41,25 @@ import io.github.miuzarte.scrcpyforandroid.widgets.RecordPreferences
 import kotlinx.coroutines.*
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Store
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Store
 import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
+import io.github.miuzarte.scrcpyforandroid.scaffolds.GlassSpinnerWithFallback
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Security1
+import top.yukonga.miuix.kmp.icon.symbol.Edit
 
 @Composable
 internal fun ScrcpyAllOptionsScreen(
@@ -122,6 +125,20 @@ internal fun ScrcpyAllOptionsScreen(
     var profileDialogInput by rememberSaveable { mutableStateOf("") }
     var profileDialogCopySourceId by rememberSaveable { mutableStateOf<String?>(null) }
     var deletingProfileId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showProfileMenu by remember { mutableStateOf(false) }
+    val profileMenuAnchor = rememberGlassPopupAnchor()
+    val profileMenuEntries = listOf(
+        DropdownEntry(
+            items = listOf(
+                DropdownItem(
+                    text = stringResource(R.string.scrcpyopt_manage_profiles),
+                    onClick = {
+                        showManageProfilesSheet = true
+                    },
+                ),
+            ),
+        ),
+    )
 
     suspend fun saveBundleForProfile(profileId: String, bundle: ScrcpyOptions.Bundle) {
         if (profileId == ScrcpyOptions.GLOBAL_PROFILE_ID)
@@ -161,78 +178,68 @@ internal fun ScrcpyAllOptionsScreen(
         }
     }
 
+    val textGlobal = stringResource(R.string.text_global)
+    val onProfileTabSelected: (Int) -> Unit = { index ->
+        val nextProfileId = profileIds.getOrNull(index)
+        if (nextProfileId != null && nextProfileId != selectedProfileId) {
+            haptic.contextClick()
+            scope.launch {
+                saveBundleForProfile(selectedProfileId, soBundleState.value)
+                bindCurrentConnectedDevice(nextProfileId)
+                AppRuntime.currentConnectionProfileId.value = nextProfileId
+                selectedProfileId = nextProfileId
+                val profileName = profileTabs.getOrElse(index) { textGlobal }
+                currentConnectedDeviceName?.let { deviceName ->
+                    AppRuntime.snackbar(
+                        R.string.device_switched_profile,
+                        deviceName,
+                        profileName,
+                    )
+                }
+            }
+        }
+    }
+
+    CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
-            BlurredBar(backdrop = blurBackdrop, allowProgressive = false) {
-                TopAppBar(
+            BlurredBar(backdrop = blurBackdrop) {
+                AdaptiveTopAppBar(
                     title = stringResource(R.string.scrcpyopt_title),
                     color =
                         if (blurActive) Color.Transparent
                         else colorScheme.surface,
                     navigationIcon = {
-                        IconButton(
+                        AdaptiveBackButton(
                             onClick = {
                                 haptic.contextClick()
                                 navigator.pop()
                             },
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                            )
-                        }
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
                     },
                     actions = {
-                        OverlayIconDropdownMenu(
-                            entry = DropdownEntry(
-                                items = listOf(
-                                    DropdownItem(
-                                        text = stringResource(R.string.scrcpyopt_manage_profiles),
-                                        onClick = {
-                                            showManageProfilesSheet = true
-                                        },
-                                    ),
-                                ),
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.More,
-                                contentDescription = stringResource(R.string.scrcpyopt_cd_profile_manage),
-                            )
-                        }
+                        AdaptiveTopAppBarMenuButton(
+                            entries = profileMenuEntries,
+                            anchor = profileMenuAnchor,
+                            onClick = { showProfileMenu = true },
+                            imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                            contentDescription = stringResource(R.string.scrcpyopt_cd_profile_manage),
+                        )
                     },
                     scrollBehavior = scrollBehavior,
                     bottomContent = {
-                        val textGlobal = stringResource(R.string.text_global)
-                        TabRow(
+                        AdaptiveTabRow(
                             tabs = profileTabs,
-                            selectedTabIndex = selectedProfileIndex,
-                            onTabSelected = { index ->
-                                val nextProfileId = profileIds.getOrNull(index)
-                                    ?: return@TabRow
-                                if (nextProfileId == selectedProfileId) return@TabRow
-                                haptic.contextClick()
-                                scope.launch {
-                                    saveBundleForProfile(selectedProfileId, soBundleState.value)
-                                    bindCurrentConnectedDevice(nextProfileId)
-                                    AppRuntime.currentConnectionProfileId.value = nextProfileId
-                                    selectedProfileId = nextProfileId
-                                    val profileName = profileTabs.getOrElse(index) { textGlobal }
-                                    currentConnectedDeviceName?.let { deviceName ->
-                                        AppRuntime.snackbar(
-                                            R.string.device_switched_profile,
-                                            deviceName,
-                                            profileName,
-                                        )
-                                    }
-                                }
-                            },
+                            selectedIndex = selectedProfileIndex,
+                            onTabSelected = onProfileTabSelected,
+                            backdrop = LocalTopAppBarBackdrop.current,
                             modifier = Modifier
                                 .padding(bottom = UiSpacing.PageHorizontal)
                                 .padding(horizontal = UiSpacing.PageVertical),
-                            minWidth = 96.dp,
-                            maxWidth = 192.dp,
-                            height = 48.dp,
+                            minTabWidth = 96.dp,
+                            maxTabWidth = 192.dp,
                             itemSpacing = UiSpacing.Medium,
                         )
                     },
@@ -356,6 +363,17 @@ internal fun ScrcpyAllOptionsScreen(
                 deletingProfileId = null
             }
         }
+    }
+    AdaptiveTopAppBarMenuHost(
+        show = showProfileMenu,
+        onDismissRequest = { showProfileMenu = false },
+        anchor = profileMenuAnchor,
+        entries = profileMenuEntries,
+        imageVector = MiuixIcons.Symbol.More.toImageVector(),
+        contentDescription = stringResource(R.string.scrcpyopt_cd_profile_manage),
+        backdrop = blurBackdrop,
+    )
+    }
     }
 }
 
@@ -705,8 +723,8 @@ internal fun ScrcpyAllOptionsPage(
                                 {
                                     Icon(
                                         imageVector =
-                                            if (system) Icons.Rounded.Android
-                                            else MiuixIcons.Store,
+                                            if (system) MiuixIcons.Symbol.Security1.toImageVector()
+                                            else MiuixIcons.Symbol.Store.toImageVector(),
                                         contentDescription = app.label ?: app.packageName,
                                         modifier = Modifier.padding(end = UiSpacing.ContentVertical),
                                     )
@@ -931,7 +949,7 @@ internal fun ScrcpyAllOptionsPage(
                     },
                     enabled = soBundle.audio,
                 )
-                ArrowSlider(
+                GlassArrowSlider(
                     title = stringResource(R.string.scrcpyopt_screen_off_timeout),
                     summary = "--screen-off-timeout",
                     value = screenOffTimeoutPresetIndex.toFloat(),
@@ -1066,7 +1084,8 @@ internal fun ScrcpyAllOptionsPage(
 
         item {
             Card {
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
+                    backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_audio_codec),
                     summary = "--audio-codec",
                     items = audioCodecItems,
@@ -1077,7 +1096,7 @@ internal fun ScrcpyAllOptionsPage(
                         )
                     },
                 )
-                ArrowSlider(
+                GlassArrowSlider(
                     title = stringResource(R.string.scrcpyopt_audio_bitrate),
                     summary = "--audio-bit-rate",
                     value = ScrcpyPresets.AudioBitRate
@@ -1111,7 +1130,8 @@ internal fun ScrcpyAllOptionsPage(
                     },
                 )
 
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
+                    backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_video_codec),
                     summary = "--video-codec",
                     items = videoCodecItems,
@@ -1122,7 +1142,7 @@ internal fun ScrcpyAllOptionsPage(
                         )
                     },
                 )
-                ArrowSlider(
+                GlassArrowSlider(
                     title = stringResource(R.string.scrcpyopt_video_bitrate),
                     summary = "--video-bit-rate",
                     value = soBundle.videoBitRate / 1_000_000f,
@@ -1169,7 +1189,8 @@ internal fun ScrcpyAllOptionsPage(
 
         item {
             Card {
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
+                    backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_video_source),
                     summary = "--video-source",
                     items = videoSourceItems,
@@ -1182,7 +1203,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 AnimatedVisibility(soBundle.videoSource == "display") {
                     Column {
-                        OverlaySpinnerWithFallback(
+                        GlassSpinnerWithFallback(
                             title = stringResource(R.string.scrcpyopt_display_id),
                             summary = "--display-id",
                             items = displaySpinnerItems,
@@ -1216,7 +1237,7 @@ internal fun ScrcpyAllOptionsPage(
                                 )
                             },
                         )
-                        ArrowSlider(
+                        GlassArrowSlider(
                             title = stringResource(R.string.scrcpyopt_min_size_alignment),
                             summary = "--min-size-alignment",
                             value = minSizeAlignmentPresetIndex.toFloat(),
@@ -1239,17 +1260,17 @@ internal fun ScrcpyAllOptionsPage(
                             inputFilter = { it.filter(Char::isDigit) },
                             inputValueRange = 1f..16f,
                             onInputConfirm = { raw ->
-                                val parsed = raw.toIntOrNull() ?: return@ArrowSlider
+                                val parsed = raw.toIntOrNull() ?: return@GlassArrowSlider
                                 if (parsed and (parsed - 1) != 0) {
                                     AppRuntime.snackbar(R.string.scrcpyopt_min_size_alignment_invalid)
-                                    return@ArrowSlider
+                                    return@GlassArrowSlider
                                 }
                                 soBundle = soBundle.copy(
                                     minSizeAlignment = parsed,
                                 )
                             },
                         )
-                        ArrowSlider(
+                        GlassArrowSlider(
                             title = stringResource(R.string.scrcpyopt_max_size),
                             summary = "--max-size",
                             value = maxSizePresetIndex.toFloat(),
@@ -1280,7 +1301,7 @@ internal fun ScrcpyAllOptionsPage(
                                 )
                             },
                         )
-                        ArrowSlider(
+                        GlassArrowSlider(
                             title = stringResource(R.string.scrcpyopt_max_fps),
                             summary = "--max-fps",
                             value = maxFpsPresetIndex.toFloat(),
@@ -1314,7 +1335,7 @@ internal fun ScrcpyAllOptionsPage(
                 }
                 AnimatedVisibility(soBundle.videoSource == "camera") {
                     Column {
-                        OverlaySpinnerWithFallback(
+                        GlassSpinnerWithFallback(
                             title = stringResource(R.string.scrcpyopt_camera_id),
                             summary = "--camera-id",
                             items = cameraSpinnerItems,
@@ -1348,7 +1369,8 @@ internal fun ScrcpyAllOptionsPage(
                                 )
                             },
                         )
-                        OverlayDropdownPreference(
+                        GlassDropdownPreference(
+                    backdrop = LocalPageBackdrop.current,
                             title = stringResource(R.string.scrcpyopt_camera_facing),
                             summary = "--camera-facing",
                             items = cameraFacingItems,
@@ -1361,7 +1383,7 @@ internal fun ScrcpyAllOptionsPage(
                                 )
                             },
                         )
-                        OverlaySpinnerWithFallback(
+                        GlassSpinnerWithFallback(
                             title = stringResource(R.string.scrcpyopt_camera_size),
                             summary = "--camera-size",
                             items = cameraSizeSpinnerItems,
@@ -1472,7 +1494,7 @@ internal fun ScrcpyAllOptionsPage(
                                 .fillMaxWidth()
                                 .padding(all = UiSpacing.Large),
                         )
-                        ArrowSlider(
+                        GlassArrowSlider(
                             title = stringResource(R.string.scrcpyopt_camera_fps),
                             summary = "--camera-fps",
                             value = cameraFpsPresetIndex.toFloat(),
@@ -1529,7 +1551,8 @@ internal fun ScrcpyAllOptionsPage(
 
         item {
             Card {
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
+                    backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_audio_source),
                     summary = "--audio-source",
                     items = audioSourceItems,
@@ -1565,7 +1588,7 @@ internal fun ScrcpyAllOptionsPage(
 
         item {
             Card {
-                OverlaySpinnerWithFallback(
+                GlassSpinnerWithFallback(
                     title = stringResource(R.string.scrcpyopt_video_encoder),
                     summary = "--video-encoder",
                     items = videoEncoderItems,
@@ -1613,7 +1636,7 @@ internal fun ScrcpyAllOptionsPage(
                         .fillMaxWidth()
                         .padding(all = UiSpacing.Large),
                 )
-                OverlaySpinnerWithFallback(
+                GlassSpinnerWithFallback(
                     title = stringResource(R.string.scrcpyopt_audio_encoder),
                     summary = "--audio-encoder",
                     items = audioEncoderItems,
@@ -1666,7 +1689,8 @@ internal fun ScrcpyAllOptionsPage(
 
         if (soBundle.videoSource == "display") item {
             Card {
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
+                    backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_ime_display_policy),
                     summary = "--display-ime-policy",
                     items = displayImePolicyItems,
@@ -1722,7 +1746,8 @@ internal fun ScrcpyAllOptionsPage(
                         )
                     },
                 )
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
+                    backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_key_inject_mode),
                     summary = when (keyInjectModeIndex) {
                         1 -> "--prefer-text"
@@ -1823,7 +1848,7 @@ internal fun ScrcpyAllOptionsPage(
 
         if (soBundle.videoSource == "display") item {
             Card {
-                OverlaySpinnerWithFallback(
+                GlassSpinnerWithFallback(
                     title = stringResource(R.string.scrcpyopt_start_app),
                     summary = "--start-app",
                     items = appDropdownItems,
@@ -2182,7 +2207,8 @@ internal fun ScrcpyAllOptionsPage(
 
         item {
             Card {
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
+                    backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_log_level),
                     summary = "--verbosity",
                     items = logLevelItems,
@@ -2319,20 +2345,20 @@ private fun ProfileNameDialog(
             ?: 0
     }
 
-    OverlayDialog(
+    GlassDialog(
         show = true,
+        backdrop = LocalPageBackdrop.current,
         title = when (mode) {
             ProfileDialogMode.Create -> stringResource(R.string.scrcpyopt_new_profile)
             ProfileDialogMode.Rename -> stringResource(R.string.scrcpyopt_rename_profile)
         },
         summary = stringResource(R.string.scrcpyopt_duplicate_name_hint),
-        defaultWindowInsetsPadding = false,
         onDismissRequest = onDismissRequest,
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
         ) {
-            TextField(
+            GlassTextField(
                 value = input,
                 onValueChange = { input = it },
                 label = stringResource(R.string.scrcpyopt_profile_name),
@@ -2344,7 +2370,8 @@ private fun ProfileNameDialog(
                 modifier = Modifier.fillMaxWidth(),
             )
             AnimatedVisibility(mode == ProfileDialogMode.Create) {
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
+                    backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_copy_from),
                     items = copySourceItems,
                     selectedIndex = copySourceDropdownIndex,
@@ -2362,23 +2389,31 @@ private fun ProfileNameDialog(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
             ) {
-                TextButton(
-                    text = stringResource(R.string.button_cancel),
+                GlassDialogButton(
                     onClick = {
                         haptic.contextClick()
                         onDismissRequest()
                     },
                     modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    text = stringResource(R.string.button_confirm),
+                ) {
+                    Text(
+                        text = stringResource(R.string.button_cancel),
+                        style = textStyles.button,
+                    )
+                }
+                GlassDialogButton(
                     onClick = {
                         haptic.confirm()
                         onConfirm(input, copySourceProfileId)
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(
+                        text = stringResource(R.string.button_confirm),
+                        style = textStyles.button,
+                    )
+                }
             }
         }
     }
@@ -2395,15 +2430,15 @@ private fun ManageProfilesSheet(
     onDeleteProfile: (String) -> Unit,
     onMoveProfile: (fromIndex: Int, toIndex: Int) -> Unit,
 ) {
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = show,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.scrcpyopt_manage_profiles),
-        defaultWindowInsetsPadding = false,
         onDismissRequest = onDismissRequest,
         endAction = {
-            IconButton(onClick = onCreateProfile) {
+            GlassIconButton(onClick = onCreateProfile) {
                 Icon(
-                    imageVector = Icons.Rounded.Add,
+                    imageVector = MiuixIcons.Symbol.Add.toImageVector(),
                     contentDescription = stringResource(R.string.scrcpyopt_new_profile),
                 )
             }
@@ -2430,14 +2465,14 @@ private fun ManageProfilesSheet(
                             if (profile.id != ScrcpyOptions.GLOBAL_PROFILE_ID) {
                                 add(
                                     ReorderableList.EndAction.Icon(
-                                        icon = Icons.Rounded.Edit,
+                                        icon = MiuixIcons.Symbol.Edit.toImageVector(),
                                         contentDescription = textRename,
                                         onClick = { onRenameProfile(profile.id) },
                                     ),
                                 )
                                 add(
                                     ReorderableList.EndAction.Icon(
-                                        icon = Icons.Rounded.DeleteOutline,
+                                        icon = MiuixIcons.Symbol.Delete.toImageVector(),
                                         contentDescription = textDelete,
                                         onClick = { onDeleteProfile(profile.id) },
                                     ),
@@ -2462,33 +2497,42 @@ private fun DeleteProfileDialog(
 ) {
     val haptic = LocalHapticFeedback.current
 
-    OverlayDialog(
+    GlassDialog(
         show = show,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.scrcpyopt_delete_profile),
         summary = stringResource(R.string.scrcpyopt_delete_confirm, profileName),
-        defaultWindowInsetsPadding = false,
         onDismissRequest = onDismissRequest,
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
         ) {
-            TextButton(
-                text = stringResource(R.string.button_cancel),
+            GlassDialogButton(
                 onClick = {
                     haptic.contextClick()
                     onDismissRequest()
                 },
                 modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = stringResource(R.string.button_delete),
+            ) {
+                Text(
+                    text = stringResource(R.string.button_cancel),
+                    style = textStyles.button,
+                )
+            }
+            GlassDialogButton(
                 onClick = {
                     haptic.confirm()
                     onConfirm()
                 },
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
+                role = GlassDialogButtonRole.Destructive,
+            ) {
+                Text(
+                    text = stringResource(R.string.button_delete),
+                    style = textStyles.button,
+                )
+            }
         }
     }
 }

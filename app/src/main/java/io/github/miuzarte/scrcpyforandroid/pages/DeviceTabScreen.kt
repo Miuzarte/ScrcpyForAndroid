@@ -7,11 +7,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -45,8 +40,14 @@ import io.github.miuzarte.scrcpyforandroid.scrcpy.ClientOptions
 import io.github.miuzarte.scrcpyforandroid.services.AppRuntime
 import io.github.miuzarte.scrcpyforandroid.services.EventLogger
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.scrcpyProfiles
+import io.github.miuzarte.scrcpyforandroid.ui.AdaptiveTabRow
+import io.github.miuzarte.scrcpyforandroid.ui.AdaptiveTopAppBar
+import io.github.miuzarte.scrcpyforandroid.ui.AdaptiveTopAppBarIconButton
+import io.github.miuzarte.scrcpyforandroid.ui.AdaptiveTopAppBarMenuButton
+import io.github.miuzarte.scrcpyforandroid.ui.AdaptiveTopAppBarMenuHost
 import io.github.miuzarte.scrcpyforandroid.ui.BlurredBar
 import io.github.miuzarte.scrcpyforandroid.ui.LocalEnableBlur
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
 import io.github.miuzarte.scrcpyforandroid.ui.rememberBlurBackdrop
 import io.github.miuzarte.scrcpyforandroid.widgets.*
@@ -55,11 +56,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
+import top.yukonga.miuix.kmp.icon.symbol.SwapSmallWindows
 
 private const val PREVIEW_CARD_ITEM_KEY = "preview_card"
 private const val PREVIEW_CARD_ITEM_INDEX = 3
@@ -84,7 +88,36 @@ internal fun DeviceTabScreen(
     var twoPaneSideToggleRequest by remember { mutableIntStateOf(0) }
     val blurBackdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     val blurActive = blurBackdrop != null
+    var showMenu by remember { mutableStateOf(false) }
+    val menuAnchor = rememberGlassPopupAnchor()
+    val menuEntries = listOf(
+        DropdownEntry(
+            items = listOf(
+                DropdownItem(
+                    text = stringResource(R.string.device_menu_quick_sort),
+                    onClick = {
+                        onOpenReorderDevices()
+                    },
+                ),
+                DropdownItem(
+                    text = stringResource(R.string.device_menu_virtual_button_sort),
+                    onClick = {
+                        navigator.push(RootScreen.VirtualButtonOrder)
+                    },
+                ),
+                DropdownItem(
+                    text = stringResource(R.string.device_menu_clear_logs),
+                    enabled = EventLogger.hasLogs(),
+                    onClick = {
+                        EventLogger.clearLogs()
+                    },
+                ),
+            ),
+        ),
+    )
 
+    CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
             BlurredBar(backdrop = blurBackdrop) {
@@ -93,59 +126,29 @@ internal fun DeviceTabScreen(
                     else colorScheme.surface
                 val topAppBarActions: @Composable RowScope.() -> Unit = {
                     if (showTwoPaneSideAction) {
-                        IconButton(
+                        AdaptiveTopAppBarIconButton(
                             onClick = {
                                 haptic.contextClick()
                                 twoPaneSideToggleRequest++
                             },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.SwapHoriz,
-                                contentDescription = stringResource(
-                                    if (configPanelOnLeft) R.string.device_cd_config_right
-                                    else R.string.device_cd_config_left,
-                                ),
-                            )
-                        }
-                    }
-                    OverlayIconDropdownMenu(
-                        entry = DropdownEntry(
-                            items = listOf(
-                                DropdownItem(
-                                    text = stringResource(R.string.device_menu_quick_sort),
-                                    onClick = {
-                                        onOpenReorderDevices()
-                                    },
-                                ),
-                                DropdownItem(
-                                    text = stringResource(R.string.device_menu_virtual_button_sort),
-                                    onClick = {
-                                        navigator.push(RootScreen.VirtualButtonOrder)
-                                    },
-                                ),
-                                DropdownItem(
-                                    text = stringResource(R.string.device_menu_clear_logs),
-                                    enabled = EventLogger.hasLogs(),
-                                    onClick = {
-                                        EventLogger.clearLogs()
-                                    },
-                                ),
+                            imageVector = MiuixIcons.Symbol.SwapSmallWindows.toImageVector(),
+                            contentDescription = stringResource(
+                                if (configPanelOnLeft) R.string.device_cd_config_right
+                                else R.string.device_cd_config_left,
                             ),
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.More,
-                            contentDescription = stringResource(R.string.cd_more),
                         )
                     }
+                    AdaptiveTopAppBarMenuButton(
+                        entries = menuEntries,
+                        anchor = menuAnchor,
+                        onClick = { showMenu = true },
+                        imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                        contentDescription = stringResource(R.string.cd_more),
+                    )
                 }
-                if (useCompactTopAppBar) SmallTopAppBar(
+                AdaptiveTopAppBar(
                     title = stringResource(R.string.device_title),
-                    color = topAppBarColor,
-                    actions = topAppBarActions,
-                )
-                else TopAppBar(
-                    title = stringResource(R.string.device_title),
+                    compact = useCompactTopAppBar,
                     color = topAppBarColor,
                     actions = topAppBarActions,
                     scrollBehavior = scrollBehavior,
@@ -174,9 +177,19 @@ internal fun DeviceTabScreen(
             )
         }
     }
+    AdaptiveTopAppBarMenuHost(
+        show = showMenu,
+        onDismissRequest = { showMenu = false },
+        anchor = menuAnchor,
+        entries = menuEntries,
+        imageVector = MiuixIcons.Symbol.More.toImageVector(),
+        contentDescription = stringResource(R.string.cd_more),
+        backdrop = blurBackdrop,
+    )
+    }
+    }
 }
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 internal fun DeviceTabPage(
     viewModel: DeviceTabViewModel,
@@ -821,29 +834,31 @@ internal fun DeviceTabPage(
         }
         val textGlobal = stringResource(R.string.text_global)
 
-        TabRow(
+        AdaptiveTabRow(
             tabs = profileTabs,
-            selectedTabIndex = selectedProfileIndex,
+            selectedIndex = selectedProfileIndex,
             onTabSelected = { index ->
-                val newProfileId = profileIds.getOrNull(index) ?: return@TabRow
-                if (newProfileId == connectedScrcpyProfileId) return@TabRow
-                haptic.contextClick()
-                // 脱离快捷设备: 直接写入 session 级状态
-                AppRuntime.currentConnectionProfileId.value = newProfileId
-                val device = currentTarget?.let { ct ->
-                    savedShortcuts.firstOrNull { it.matchesAddress(ct) }
+                val newProfileId = profileIds.getOrNull(index)
+                if (newProfileId != null && newProfileId != connectedScrcpyProfileId) {
+                    haptic.contextClick()
+                    // 脱离快捷设备: 直接写入 session 级状态
+                    AppRuntime.currentConnectionProfileId.value = newProfileId
+                    val device = currentTarget?.let { ct ->
+                        savedShortcuts.firstOrNull { it.matchesAddress(ct) }
+                    }
+                    if (device != null) {
+                        viewModel.updateShortcut(id = device.id, scrcpyProfileId = newProfileId)
+                    }
+                    val profileName = profileTabs.getOrElse(index) { textGlobal }
+                    AppRuntime.snackbar(R.string.device_switched_profile, device?.name ?: "", profileName)
                 }
-                if (device != null) {
-                    viewModel.updateShortcut(id = device.id, scrcpyProfileId = newProfileId)
-                }
-                val profileName = profileTabs.getOrElse(index) { textGlobal }
-                AppRuntime.snackbar(R.string.device_switched_profile, device?.name ?: "", profileName)
             },
+            // 页面内容位于自身的 backdrop 采样层内, 不能把该层传给玻璃 tab
+            backdrop = null,
             modifier = Modifier
                 .padding(bottom = UiSpacing.Medium),
-            minWidth = 96.dp,
-            maxWidth = 192.dp,
-            height = 48.dp,
+            minTabWidth = 96.dp,
+            maxTabWidth = 192.dp,
             itemSpacing = UiSpacing.Medium,
         )
     }
@@ -902,19 +917,14 @@ internal fun DeviceTabPage(
                 }
             }
 
-            item { LogsSection() }
+            if (!asBundle.hideDeviceLogs && EventLogger.hasLogs()) {
+                item { LogsSection() }
+            }
         }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val windowSizeClass = activity?.let { calculateWindowSizeClass(it) }
-        val useTwoPane = maxWidth > maxHeight
-                || when (windowSizeClass?.widthSizeClass) {
-            WindowWidthSizeClass.Compact -> false
-            WindowWidthSizeClass.Medium -> false
-            WindowWidthSizeClass.Expanded -> true
-            else -> false
-        }
+        val useTwoPane = maxWidth > maxHeight || maxWidth >= 840.dp
         val availableMaxWidth = maxWidth
         val compactTopAppBar = useTwoPane && canShowPreviewControls
         val showTwoPaneSideAction = useTwoPane && canShowPreviewControls

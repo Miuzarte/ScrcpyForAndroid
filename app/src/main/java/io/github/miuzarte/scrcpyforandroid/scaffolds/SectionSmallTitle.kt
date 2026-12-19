@@ -13,7 +13,7 @@ fun SectionSmallTitle(
     text: String,
     modifier: Modifier = Modifier,
     textColor: Color = colorScheme.onBackgroundVariant,
-    insideMargin: PaddingValues = PaddingValues(16.dp, 8.dp),
+    insideMargin: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
 ) {
     SmallTitle(
         text = text,

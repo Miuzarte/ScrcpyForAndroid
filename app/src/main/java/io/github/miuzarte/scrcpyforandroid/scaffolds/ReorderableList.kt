@@ -2,9 +2,6 @@ package io.github.miuzarte.scrcpyforandroid.scaffolds
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DragIndicator
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -24,11 +21,15 @@ import io.github.miuzarte.scrcpyforandroid.ui.longPress
 import io.github.miuzarte.scrcpyforandroid.ui.segmentTick
 import sh.calvin.reorderable.ReorderableColumn
 import sh.calvin.reorderable.ReorderableRow
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.DrawerListHandle
 
 class ReorderableList(
     private val itemsProvider: () -> List<Item>,
@@ -71,7 +72,7 @@ class ReorderableList(
                 ReorderableColumn(
                     list = items,
                     modifier = modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(UiSpacing.Small),
+                    verticalArrangement = Arrangement.spacedBy(UiSpacing.Medium),
                     onSettle = onSettle,
                     onMove = haptic::segmentTick,
                 ) { _, item, _ ->
@@ -86,7 +87,7 @@ class ReorderableList(
                                         .height(IntrinsicSize.Min)
                                         .padding(
                                             horizontal = UiSpacing.CardTitle,
-                                            vertical = UiSpacing.FieldLabelBottom,
+                                            vertical = UiSpacing.MediumLarge,
                                         ),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -142,7 +143,7 @@ class ReorderableList(
                                                     ),
                                             ) {
                                                 Icon(
-                                                    imageVector = Icons.Rounded.DragIndicator,
+                                                    imageVector = MiuixIcons.Symbol.DrawerListHandle.toImageVector(),
                                                     contentDescription = stringResource(R.string.cd_drag_sort),
                                                     tint = colorScheme.onSurfaceVariantSummary,
                                                 )
@@ -160,7 +161,7 @@ class ReorderableList(
                 ReorderableRow(
                     list = items,
                     modifier = modifier.fillMaxHeight(),
-                    horizontalArrangement = Arrangement.spacedBy(UiSpacing.Small),
+                    horizontalArrangement = Arrangement.spacedBy(UiSpacing.Medium),
                     onSettle = onSettle,
                     onMove = haptic::segmentTick,
                 ) { _, item, _ ->
@@ -173,7 +174,7 @@ class ReorderableList(
                                     modifier = Modifier
                                         .padding(
                                             horizontal = UiSpacing.CardTitle,
-                                            vertical = UiSpacing.FieldLabelBottom,
+                                            vertical = UiSpacing.MediumLarge,
                                         ),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
@@ -204,7 +205,7 @@ class ReorderableList(
                                                     ),
                                             ) {
                                                 Icon(
-                                                    imageVector = Icons.Rounded.DragIndicator,
+                                                    imageVector = MiuixIcons.Symbol.DrawerListHandle.toImageVector(),
                                                     contentDescription = stringResource(R.string.cd_drag_sort),
                                                     tint = colorScheme.onSurfaceVariantSummary,
                                                 )

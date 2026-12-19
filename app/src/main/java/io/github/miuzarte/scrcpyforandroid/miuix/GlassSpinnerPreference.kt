@@ -1,0 +1,220 @@
+package io.github.miuzarte.scrcpyforandroid.miuix
+
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
+import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentColors
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
+
+@Composable
+fun GlassSpinnerPreference(
+    items: List<SpinnerEntry>,
+    selectedIndex: Int,
+    title: String,
+    modifier: Modifier = Modifier,
+    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
+    summary: String? = null,
+    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
+    startAction: @Composable (() -> Unit)? = null,
+    bottomAction: (@Composable () -> Unit)? = null,
+    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
+    enabled: Boolean = true,
+    showValue: Boolean = true,
+    renderInRootScaffold: Boolean = true,
+    onExpandedChange: ((Boolean) -> Unit)? = null,
+    onSelectedIndexChange: ((Int) -> Unit)? = null,
+) {
+    val haptic = LocalHapticFeedback.current
+    val backdrop = LocalPageBackdrop.current
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val mounted = remember { mutableStateOf(false) }
+    var rowBounds by remember { mutableStateOf(Rect.Zero) }
+    val actualEnabled = enabled && items.isNotEmpty()
+    val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
+    val currentOnSelectedIndexChange by rememberUpdatedState(onSelectedIndexChange)
+
+    fun setExpanded(next: Boolean) {
+        if (expanded == next) return
+        expanded = next
+        if (next) mounted.value = true
+        currentOnExpandedChange?.invoke(next)
+    }
+
+    LaunchedEffect(expanded) {
+        if (expanded) {
+            mounted.value = true
+        } else if (mounted.value) {
+            delay(350)
+            mounted.value = false
+        }
+    }
+
+    val actionColor = if (actualEnabled) {
+        MiuixTheme.colorScheme.onSurfaceVariantActions
+    } else {
+        MiuixTheme.colorScheme.disabledOnSecondaryVariant
+    }
+
+    BasicComponent(
+        modifier = modifier.onGloballyPositioned { rowBounds = it.boundsInWindow() },
+        title = title,
+        titleColor = titleColor,
+        summary = summary,
+        summaryColor = summaryColor,
+        startAction = startAction,
+        endActions = {
+            if (showValue && items.isNotEmpty()) {
+                Text(
+                    text = items.getOrNull(selectedIndex)?.title ?: "",
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .align(Alignment.CenterVertically)
+                        .weight(1f, fill = false),
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    color = actionColor,
+                    textAlign = TextAlign.End,
+                )
+            }
+            DropdownArrowEndAction(actionColor = actionColor)
+        },
+        bottomAction = bottomAction,
+        insideMargin = insideMargin,
+        onClick = {
+            if (actualEnabled) {
+                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                setExpanded(!expanded)
+            }
+        },
+        holdDownState = expanded,
+        enabled = actualEnabled,
+    )
+
+    if (!mounted.value) return
+
+    PopupLayout(
+        visible = mounted,
+        enableWindowDim = false,
+        enableBackHandler = false,
+        enterTransition = EnterTransition.None,
+        exitTransition = ExitTransition.None,
+        renderInRootScaffold = renderInRootScaffold,
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            GlassPopup(
+                show = expanded && actualEnabled,
+                onDismissRequest = { setExpanded(false) },
+                anchorBounds = rowBounds,
+                backdrop = backdrop,
+            ) {
+                items.forEachIndexed { index, entry ->
+                    if (entry.icon != null) {
+                        SpinnerEntryItem(
+                            entry = entry,
+                            selected = selectedIndex == index,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                setExpanded(false)
+                                currentOnSelectedIndexChange?.invoke(index)
+                            },
+                        )
+                    } else {
+                        GlassPopupItem(
+                            text = entry.title.orEmpty(),
+                            summary = entry.summary,
+                            enabled = entry.enabled,
+                            selected = selectedIndex == index,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                setExpanded(false)
+                                currentOnSelectedIndexChange?.invoke(index)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpinnerEntryItem(
+    entry: SpinnerEntry,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val contentColor = MiuixTheme.colorScheme.onSurfaceContainer
+    val summaryColor = MiuixTheme.colorScheme.onSurfaceContainerVariant
+    val titleColor = when {
+        !entry.enabled -> contentColor.copy(alpha = 0.4f)
+        selected -> MiuixTheme.colorScheme.primary
+        else -> contentColor
+    }
+    val disabled = !entry.enabled
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(enabled = !disabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        entry.icon?.invoke(Modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp))
+        Column(modifier = Modifier.weight(1f).widthIn(min = 0.dp)) {
+            entry.title?.let {
+                Text(
+                    text = it,
+                    color = titleColor,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                )
+            }
+            entry.summary?.let {
+                Text(
+                    text = it,
+                    color = if (disabled) summaryColor.copy(alpha = 0.4f) else summaryColor,
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                )
+            }
+        }
+    }
+}

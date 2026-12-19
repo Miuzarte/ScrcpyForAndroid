@@ -7,10 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -36,13 +32,21 @@ import io.github.miuzarte.scrcpyforandroid.services.*
 import io.github.miuzarte.scrcpyforandroid.ui.*
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
+import top.yukonga.miuix.kmp.icon.symbol.Document
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.Raw
 
 private const val INITIAL_REMOTE_PATH = "/storage/emulated/0"
 
@@ -57,6 +61,7 @@ fun FileManagerScreen(
     val context = LocalContext.current
     val blurBackdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     val blurActive = blurBackdrop != null
+    val scrollBehavior = MiuixScrollBehavior()
     val pullToRefreshState = rememberPullToRefreshState()
     val listState = rememberLazyListState()
     val layoutDirection = LocalLayoutDirection.current
@@ -99,6 +104,78 @@ fun FileManagerScreen(
             if (uri != null) viewModel.downloadToTree(context, uri)
         }
 
+    val sortMenuAnchor = rememberGlassPopupAnchor()
+    val moreMenuAnchor = rememberGlassPopupAnchor()
+    val sortMenuEntries = listOf(
+        DropdownEntry(
+            items = listOf(
+                R.string.fm_sort_name,
+                R.string.fm_sort_size,
+                R.string.fm_sort_time,
+                R.string.fm_sort_extension,
+            ).mapIndexed { i, labelRes ->
+                DropdownItem(
+                    text = stringResource(labelRes),
+                    selected = i == when (sortField) {
+                        FileManagerSortField.NAME -> 0
+                        FileManagerSortField.SIZE -> 1
+                        FileManagerSortField.TIME -> 2
+                        FileManagerSortField.EXTENSION -> 3
+                    },
+                    onClick = {
+                        viewModel.updateSort(
+                            sortBy = when (i) {
+                                1 -> FileManagerSortField.SIZE
+                                2 -> FileManagerSortField.TIME
+                                3 -> FileManagerSortField.EXTENSION
+                                else -> FileManagerSortField.NAME
+                            },
+                        )
+                    },
+                )
+            },
+        ),
+        DropdownEntry(
+            items = listOf(
+                R.string.fm_sort_asc,
+                R.string.fm_sort_desc,
+            ).mapIndexed { i, labelRes ->
+                DropdownItem(
+                    text = stringResource(labelRes),
+                    selected = i == if (sortDescending) 1 else 0,
+                    onClick = {
+                        viewModel.updateSort(descending = i == 1)
+                    },
+                )
+            },
+        ),
+    )
+    val moreMenuEntries = listOf(
+        DropdownEntry(
+            items = listOf(
+                DropdownItem(
+                    text = stringResource(R.string.fm_goto_path),
+                    onClick = {
+                        pathInput = currentPath
+                        showPathDialog = true
+                    },
+                ),
+                DropdownItem(
+                    text = stringResource(R.string.fm_menu_create_folder),
+                    onClick = {
+                        newFolderName = ""
+                        showCreateFolderDialog = true
+                    },
+                ),
+                DropdownItem(
+                    text = stringResource(R.string.fm_menu_upload),
+                    onClick = {
+                        uploadLauncher.launch(arrayOf("*/*"))
+                    },
+                ),
+            ),
+        ),
+    )
 
     LaunchedEffect(currentPath) {
         viewModel.reloadCurrentDirectory(force = false)
@@ -132,27 +209,27 @@ fun FileManagerScreen(
         onDispose { viewModel.clearDetails() }
     }
 
+    CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
-            BlurredBar(backdrop = blurBackdrop, allowProgressive = false) {
-                SmallTopAppBar(
+            BlurredBar(backdrop = blurBackdrop) {
+                AdaptiveTopAppBar(
                     title = stringResource(R.string.main_tab_files),
+                    compact = true,
+                    scrollBehavior = scrollBehavior,
                     color =
                         if (blurActive) Color.Transparent
                         else colorScheme.surface,
                     navigationIcon = {
-                        IconButton(
+                        AdaptiveBackButton(
                             onClick = {
                                 haptic.contextClick()
                                 viewModel.navigateUp()
                             },
                             enabled = canNavigateUp,
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.fm_cd_parent),
-                            )
-                        }
+                            contentDescription = stringResource(R.string.fm_cd_parent),
+                        )
                     },
                     bottomContent = {
                         val breadcrumbItems = remember(breadcrumbState.stack) {
@@ -173,95 +250,21 @@ fun FileManagerScreen(
                         )
                     },
                     actions = {
-                        val sortOptions = listOf(
-                            stringResource(R.string.fm_sort_name),
-                            stringResource(R.string.fm_sort_size),
-                            stringResource(R.string.fm_sort_time),
-                            stringResource(R.string.fm_sort_extension),
+                        AdaptiveTopAppBarMenuButton(
+                            entries = sortMenuEntries,
+                            anchor = sortMenuAnchor,
+                            onClick = { showSortMenu = true },
+                            imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
+                            contentDescription = stringResource(R.string.fm_cd_sort),
                         )
-                        val sortFieldIdx = when (sortField) {
-                            FileManagerSortField.NAME -> 0
-                            FileManagerSortField.SIZE -> 1
-                            FileManagerSortField.TIME -> 2
-                            FileManagerSortField.EXTENSION -> 3
-                        }
-                        val dirOptions = listOf(
-                            stringResource(R.string.fm_sort_asc),
-                            stringResource(R.string.fm_sort_desc),
-                        )
-                        val dirIdx = if (sortDescending) 1 else 0
-                        OverlayIconDropdownMenu(
-                            entries = listOf(
-                                DropdownEntry(
-                                    items = sortOptions.mapIndexed { i, option ->
-                                        DropdownItem(
-                                            text = option,
-                                            selected = i == sortFieldIdx,
-                                            onClick = {
-                                                viewModel.updateSort(
-                                                    sortBy = when (i) {
-                                                        1 -> FileManagerSortField.SIZE
-                                                        2 -> FileManagerSortField.TIME
-                                                        3 -> FileManagerSortField.EXTENSION
-                                                        else -> FileManagerSortField.NAME
-                                                    },
-                                                )
-                                            },
-                                        )
-                                    },
-                                ),
-                                DropdownEntry(
-                                    items = dirOptions.mapIndexed { i, option ->
-                                        DropdownItem(
-                                            text = option,
-                                            selected = i == dirIdx,
-                                            onClick = {
-                                                viewModel.updateSort(
-                                                    descending = i == 1,
-                                                )
-                                            },
-                                        )
-                                    },
-                                ),
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Tune,
-                                contentDescription = stringResource(R.string.fm_cd_sort),
-                            )
-                        }
 
-                        OverlayIconDropdownMenu(
-                            entry = DropdownEntry(
-                                items = listOf(
-                                    DropdownItem(
-                                        text = stringResource(R.string.fm_goto_path),
-                                        onClick = {
-                                            pathInput = currentPath
-                                            showPathDialog = true
-                                        },
-                                    ),
-                                    DropdownItem(
-                                        text = stringResource(R.string.fm_menu_create_folder),
-                                        onClick = {
-                                            newFolderName = ""
-                                            showCreateFolderDialog = true
-                                        },
-                                    ),
-                                    DropdownItem(
-                                        text = stringResource(R.string.fm_menu_upload),
-                                        onClick = {
-                                            uploadLauncher.launch(arrayOf("*/*"))
-                                        },
-                                    ),
-                                ),
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.More,
-                                contentDescription = stringResource(R.string.cd_more),
-                            )
-                        }
+                        AdaptiveTopAppBarMenuButton(
+                            entries = moreMenuEntries,
+                            anchor = moreMenuAnchor,
+                            onClick = { showMenu = true },
+                            imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                            contentDescription = stringResource(R.string.cd_more),
+                        )
                     },
                 )
             }
@@ -281,6 +284,7 @@ fun FileManagerScreen(
                 displayedEntries = displayedEntries,
                 pullToRefreshState = pullToRefreshState,
                 listState = listState,
+                scrollBehavior = scrollBehavior,
                 layoutDirection = layoutDirection,
                 onRefresh = { viewModel.setRefreshing(true) },
                 onOpenEntry = { entry ->
@@ -294,6 +298,25 @@ fun FileManagerScreen(
                 onShowEntryDetails = viewModel::showEntryDetails,
             )
         }
+    }
+    AdaptiveTopAppBarMenuHost(
+        show = showSortMenu,
+        onDismissRequest = { showSortMenu = false },
+        anchor = sortMenuAnchor,
+        entries = sortMenuEntries,
+        imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
+        contentDescription = stringResource(R.string.fm_cd_sort),
+        backdrop = blurBackdrop,
+    )
+    AdaptiveTopAppBarMenuHost(
+        show = showMenu,
+        onDismissRequest = { showMenu = false },
+        anchor = moreMenuAnchor,
+        entries = moreMenuEntries,
+        imageVector = MiuixIcons.Symbol.More.toImageVector(),
+        contentDescription = stringResource(R.string.cd_more),
+        backdrop = blurBackdrop,
+    )
     }
 
     val entry = selectedEntry
@@ -345,6 +368,7 @@ fun FileManagerScreen(
             viewModel.createFolder(newFolderName)
         },
     )
+    }
 }
 
 @Composable
@@ -357,6 +381,7 @@ private fun FileManagerPage(
     displayedEntries: List<RemoteFileEntry>,
     pullToRefreshState: PullToRefreshState,
     listState: LazyListState,
+    scrollBehavior: ScrollBehavior,
     layoutDirection: LayoutDirection,
     onRefresh: () -> Unit,
     onOpenEntry: (RemoteFileEntry) -> Unit,
@@ -414,6 +439,7 @@ private fun FileManagerPage(
                 contentPadding = contentPadding,
                 bottomInnerPadding = bottomInnerPadding,
                 state = listState,
+                scrollBehavior = scrollBehavior,
                 limitLandscapeWidth = false,
             ) {
                 if (loading || errorText != null || displayedEntries.isEmpty()) {
@@ -532,13 +558,14 @@ private fun FileDetailsBottomSheet(
 ) {
     val haptic = LocalHapticFeedback.current
 
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = show,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.fm_file_details),
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
         startAction = {
-            IconButton(
+            GlassIconButton(
                 onClick = {
                     haptic.contextClick()
                     onToggleRaw()
@@ -546,8 +573,8 @@ private fun FileDetailsBottomSheet(
             ) {
                 Icon(
                     imageVector =
-                        if (!showingRaw) Icons.Rounded.RawOff
-                        else Icons.Rounded.RawOn,
+                        if (!showingRaw) MiuixIcons.Symbol.Document.toImageVector()
+                        else MiuixIcons.Symbol.Raw.toImageVector(),
                     contentDescription = stringResource(
                         if (!showingRaw) R.string.fm_show_raw
                         else R.string.fm_show_parsed,
@@ -556,16 +583,19 @@ private fun FileDetailsBottomSheet(
             }
         },
         endAction = {
-            IconButton(
+            val downloadDescription = stringResource(R.string.fm_cd_download)
+            AppGlassIconButton(
                 onClick = {
                     haptic.contextClick()
                     onDownload()
                 },
+                contentDescription = downloadDescription,
                 enabled = downloadEnabled,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Download,
-                    contentDescription = stringResource(R.string.fm_cd_download),
+                    imageVector = MiuixIcons.Symbol.Download.toImageVector(),
+                    contentDescription = downloadDescription,
+                    tint = colorScheme.onSurface.copy(alpha = if (downloadEnabled) 1f else 0.38f),
                 )
             }
         },
@@ -576,12 +606,11 @@ private fun FileDetailsBottomSheet(
                 .fillMaxHeight(2f / 3f),
         ) {
             item {
-                TextField(
+                GlassTextField(
                     value = content,
                     onValueChange = {},
                     readOnly = true,
                     modifier = Modifier.fillMaxWidth(),
-                    useLabelAsPlaceholder = true,
                 )
             }
         }
@@ -597,51 +626,57 @@ private fun PathJumpDialog(
     onConfirm: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(path))
+    var text by rememberSaveable {
+        mutableStateOf(path)
     }
     LaunchedEffect(path) {
-        if (textFieldValue.text != path) {
-            textFieldValue = TextFieldValue(path, TextRange(path.length))
-        }
+        if (text != path) text = path
     }
 
-    OverlayDialog(
+    GlassDialog(
         show = show,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.fm_goto_path),
-        defaultWindowInsetsPadding = false,
         onDismissRequest = onDismissRequest,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical)) {
-            TextField(
-                value = textFieldValue,
-                onValueChange = {
-                    textFieldValue = it
-                    onPathChange(it.text)
+            GlassTextField(
+                value = text,
+                onValueChange = { value ->
+                    text = value
+                    onPathChange(value)
                 },
-                // label = "/storage/emulated/0",
-                // useLabelAsPlaceholder = true,
+                singleLine = true,
             )
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
             ) {
-                TextButton(
-                    text = stringResource(R.string.button_cancel),
+                GlassDialogButton(
                     onClick = {
                         haptic.contextClick()
                         onDismissRequest()
                     },
                     modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    text = stringResource(R.string.button_confirm),
+                ) {
+                    Text(
+                        text = stringResource(R.string.button_cancel),
+                        style = textStyles.button,
+                    )
+                }
+                GlassDialogButton(
                     onClick = {
                         haptic.confirm()
                         onConfirm()
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(
+                        text = stringResource(R.string.button_confirm),
+                        style = textStyles.button,
+                    )
+                }
             }
         }
     }
@@ -656,62 +691,69 @@ private fun CreateFolderDialog(
     onConfirm: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(folderName))
+    var text by rememberSaveable {
+        mutableStateOf(folderName)
     }
     LaunchedEffect(folderName) {
-        if (textFieldValue.text != folderName) {
-            textFieldValue = TextFieldValue(folderName, TextRange(folderName.length))
-        }
+        if (text != folderName) text = folderName
     }
 
-    OverlayDialog(
+    GlassDialog(
         show = show,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.fm_title_create_folder),
-        defaultWindowInsetsPadding = false,
         onDismissRequest = onDismissRequest,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical)) {
-            TextField(
-                value = textFieldValue,
-                onValueChange = {
-                    textFieldValue = it
-                    onFolderNameChange(it.text)
+            GlassTextField(
+                value = text,
+                onValueChange = { value ->
+                    text = value
+                    onFolderNameChange(value)
                 },
                 label = stringResource(R.string.fm_label_new_folder),
                 useLabelAsPlaceholder = true,
+                singleLine = true,
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(UiSpacing.PageItem),
             ) {
-                TextButton(
-                    text = stringResource(R.string.button_cancel),
+                GlassDialogButton(
                     onClick = {
                         haptic.contextClick()
                         onDismissRequest()
                     },
                     modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    text = stringResource(R.string.fm_button_create),
+                ) {
+                    Text(
+                        text = stringResource(R.string.button_cancel),
+                        style = textStyles.button,
+                    )
+                }
+                GlassDialogButton(
                     onClick = {
                         haptic.confirm()
                         onConfirm()
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(
+                        text = stringResource(R.string.fm_button_create),
+                        style = textStyles.button,
+                    )
+                }
             }
         }
     }
 }
 
 private fun iconForEntry(entry: RemoteFileEntry): ImageVector = when (entry.kind) {
-    RemoteFileKind.Directory -> Icons.Rounded.Folder
-    RemoteFileKind.Image -> Icons.Rounded.Image
-    RemoteFileKind.Link -> Icons.Rounded.Link
-    else -> Icons.AutoMirrored.Rounded.InsertDriveFile
+    RemoteFileKind.Directory -> MiuixIcons.Symbol.Folder.toImageVector()
+    RemoteFileKind.Image -> MiuixIcons.Symbol.Image.toImageVector()
+    RemoteFileKind.Link -> MiuixIcons.Symbol.Link.toImageVector()
+    else -> MiuixIcons.Symbol.File.toImageVector()
 }
 
 private fun buildDetailsText(

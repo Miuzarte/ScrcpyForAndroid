@@ -12,10 +12,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.FileOpen
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -31,8 +27,9 @@ import io.github.miuzarte.scrcpyforandroid.LockscreenPasswordActivity
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.i18n.AppLocale
+import io.github.miuzarte.scrcpyforandroid.miuix.GlassGroupedDropdownPreference
 import io.github.miuzarte.scrcpyforandroid.nativecore.DirectAdbTransport
-import io.github.miuzarte.scrcpyforandroid.scaffolds.ArrowSlider
+import io.github.miuzarte.scrcpyforandroid.scaffolds.GlassArrowSlider
 import io.github.miuzarte.scrcpyforandroid.scaffolds.LazyColumn
 import io.github.miuzarte.scrcpyforandroid.scaffolds.SectionSmallTitle
 import io.github.miuzarte.scrcpyforandroid.scaffolds.SuperTextField
@@ -49,17 +46,21 @@ import io.github.miuzarte.scrcpyforandroid.ui.*
 import kotlinx.coroutines.*
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
 import java.io.File
 import kotlin.math.roundToInt
 import android.provider.Settings as AndroidSettings
+import top.yukonga.miuix.kmp.icon.symbol.Clear
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 
 private val languageLabelRes = mapOf(
     AppLocale.FOLLOW_SYSTEM to R.string.language_follow_system,
@@ -105,7 +106,7 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             BlurredBar(backdrop = blurBackdrop) {
-                TopAppBar(
+                AdaptiveTopAppBar(
                     title = stringResource(R.string.settings_title),
                     color =
                         if (blurActive) Color.Transparent
@@ -120,12 +121,14 @@ fun SettingsScreen(
                 if (blurActive) Modifier.layerBackdrop(blurBackdrop)
                 else Modifier,
         ) {
-            SettingsPage(
-                contentPadding = pagePadding,
-                scrollBehavior = scrollBehavior,
-                bottomInnerPadding = bottomInnerPadding,
-                onOpenReorderDevices = onOpenReorderDevices,
-            )
+            CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
+                SettingsPage(
+                    contentPadding = pagePadding,
+                    scrollBehavior = scrollBehavior,
+                    bottomInnerPadding = bottomInnerPadding,
+                    onOpenReorderDevices = onOpenReorderDevices,
+                )
+            }
         }
     }
 }
@@ -333,27 +336,23 @@ fun SettingsPage(
         item {
             SectionSmallTitle(stringResource(R.string.section_theme))
             Card {
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
+                    backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.pref_title_language),
                     summary = stringResource(R.string.pref_summary_language),
-                    entries = listOf(
-                        DropdownEntry(
-                            items = languages.map { tag ->
-                                DropdownItem(
-                                    text = languageLabelRes[tag]?.let { stringResource(it) } ?: tag,
-                                    selected = tag == selectedLanguageTag,
-                                    onClick = {
-                                        selectedLanguageTag = tag
-                                        AppLocale.setTag(context, tag)
-                                        // API 33+ 的 locale 配置变更由 MainActivity 就地处理 (见 manifest), 不重建
-                                        // 低于 33 必须重建, 才能换掉 attachBaseContext 里包装的 base context
-                                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
-                                            activity?.recreate()
-                                    },
-                                )
-                            },
-                        ),
-                    ),
+                    items = languages.map { tag ->
+                        languageLabelRes[tag]?.let { stringResource(it) } ?: tag
+                    },
+                    selectedIndex = languages.indexOf(selectedLanguageTag).coerceAtLeast(0),
+                    onSelectedIndexChange = { index ->
+                        val tag = languages[index]
+                        selectedLanguageTag = tag
+                        AppLocale.setTag(context, tag)
+                        // API 33+ 的 locale 配置变更由 MainActivity 就地处理 (见 manifest), 不重建
+                        // 低于 33 必须重建, 才能换掉 attachBaseContext 里包装的 base context
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
+                            activity?.recreate()
+                    },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.pref_title_theme_settings),
@@ -422,7 +421,7 @@ fun SettingsPage(
                         if (it) AppRuntime.snackbar(R.string.pref_tips_preview_card_on_top)
                     },
                 )
-                ArrowSlider(
+                GlassArrowSlider(
                     title = stringResource(R.string.pref_title_preview_card_height),
                     summary = stringResource(R.string.pref_summary_preview_card_height),
                     value = asBundle.devicePreviewCardHeightDp.toFloat(),
@@ -519,7 +518,15 @@ fun SettingsPage(
                 )
                 AnimatedVisibility(asBundle.showFullscreenVirtualButtons) {
                     Column {
-                        OverlayDropdownPreference(
+                        GlassGroupedDropdownPreference(
+                            backdrop = LocalPageBackdrop.current,
+                            title = stringResource(R.string.pref_title_virtual_button_direction),
+                            summary = stringResource(
+                                if (fullscreenVirtualButtonDock.isFixed) R.string.dock_fixed
+                                else R.string.dock_follow,
+                            ) +
+                                    stringResource(R.string.dock_display_on) +
+                                    stringResource(fullscreenVirtualButtonDock.directionLabelResId),
                             entries = listOf(
                                 DropdownEntry(
                                     items = FullscreenVirtualButtonDock
@@ -560,15 +567,8 @@ fun SettingsPage(
                                         },
                                 ),
                             ),
-                            title = stringResource(R.string.pref_title_virtual_button_direction),
-                            summary = stringResource(
-                                if (fullscreenVirtualButtonDock.isFixed) R.string.dock_fixed
-                                else R.string.dock_follow,
-                            ) +
-                                    stringResource(R.string.dock_display_on) +
-                                    stringResource(fullscreenVirtualButtonDock.directionLabelResId),
                         )
-                        ArrowSlider(
+                        GlassArrowSlider(
                             title = stringResource(R.string.pref_title_virtual_button_height),
                             value = asBundle.fullscreenVirtualButtonHeightDp.toFloat(),
                             onValueChange = {
@@ -607,7 +607,7 @@ fun SettingsPage(
                 )
                 AnimatedVisibility(asBundle.showFullscreenFloatingButton) {
                     Column {
-                        ArrowSlider(
+                        GlassArrowSlider(
                             title = stringResource(R.string.pref_title_floating_button_size),
                             value = asBundle.fullscreenFloatingButtonSizeDp.toFloat(),
                             onValueChange = {
@@ -632,7 +632,7 @@ fun SettingsPage(
                                 }
                             },
                         )
-                        ArrowSlider(
+                        GlassArrowSlider(
                             title = stringResource(R.string.pref_title_floating_button_bg_opacity),
                             value = asBundle.fullscreenFloatingButtonBackgroundAlphaPercent.toFloat(),
                             onValueChange = {
@@ -657,7 +657,7 @@ fun SettingsPage(
                                 }
                             },
                         )
-                        ArrowSlider(
+                        GlassArrowSlider(
                             title = stringResource(R.string.pref_title_floating_button_ring_opacity),
                             value = asBundle.fullscreenFloatingButtonRingAlphaPercent.toFloat(),
                             onValueChange = {
@@ -735,7 +735,7 @@ fun SettingsPage(
                                             },
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Rounded.Clear,
+                                                imageVector = MiuixIcons.Symbol.Clear.toImageVector(),
                                                 contentDescription = stringResource(R.string.cd_clear),
                                             )
                                         }
@@ -746,7 +746,7 @@ fun SettingsPage(
                                         },
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.FileOpen,
+                                            imageVector = MiuixIcons.Symbol.File.toImageVector(),
                                             contentDescription = stringResource(R.string.cd_select_file),
                                         )
                                     }
@@ -922,8 +922,8 @@ fun SettingsPage(
                                     ) {
                                         Icon(
                                             imageVector =
-                                                if (hasImportedAdbKey) Icons.Rounded.Clear
-                                                else Icons.Rounded.Refresh,
+                                                if (hasImportedAdbKey) MiuixIcons.Symbol.Clear.toImageVector()
+                                                else MiuixIcons.Symbol.Refresh.toImageVector(),
                                             contentDescription = stringResource(
                                                 if (hasImportedAdbKey) R.string.pref_adb_key_remove
                                                 else R.string.pref_adb_key_regenerate,
@@ -937,7 +937,7 @@ fun SettingsPage(
                                         },
                                     ) {
                                         Icon(
-                                            imageVector = MiuixIcons.Share,
+                                            imageVector = MiuixIcons.Symbol.Share.toImageVector(),
                                             contentDescription = stringResource(R.string.cd_export_adb_key),
                                         )
                                     }
@@ -948,7 +948,7 @@ fun SettingsPage(
                                         },
                                     ) {
                                         Icon(
-                                            imageVector = MiuixIcons.Download,
+                                            imageVector = MiuixIcons.Symbol.Download.toImageVector(),
                                             contentDescription = stringResource(R.string.cd_select_file),
                                         )
                                     }
@@ -992,7 +992,7 @@ fun SettingsPage(
                                         },
                                     ) {
                                         Icon(
-                                            imageVector = MiuixIcons.Share,
+                                            imageVector = MiuixIcons.Symbol.Share.toImageVector(),
                                             contentDescription = stringResource(R.string.cd_export_adb_key),
                                         )
                                     }
@@ -1003,7 +1003,7 @@ fun SettingsPage(
                                         },
                                     ) {
                                         Icon(
-                                            imageVector = MiuixIcons.Download,
+                                            imageVector = MiuixIcons.Symbol.Download.toImageVector(),
                                             contentDescription = stringResource(R.string.cd_select_file),
                                         )
                                     }
@@ -1045,7 +1045,7 @@ fun SettingsPage(
                         )
                     },
                 )
-                ArrowSlider(
+                GlassArrowSlider(
                     title = stringResource(R.string.pref_title_adb_flow_control),
                     summary = stringResource(R.string.pref_summary_adb_flow_control),
                     value = asBundle.adbFlowControlWindow.toFloat(),
@@ -1075,7 +1075,7 @@ fun SettingsPage(
         item {
             SectionSmallTitle(stringResource(R.string.section_terminal))
             Card {
-                ArrowSlider(
+                GlassArrowSlider(
                     title = stringResource(R.string.pref_title_terminal_font_size),
                     summary = stringResource(R.string.pref_summary_terminal_font_size),
                     value = asBundle.terminalFontSizeSp,
@@ -1137,7 +1137,7 @@ fun SettingsPage(
                                             },
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Rounded.Clear,
+                                                imageVector = MiuixIcons.Symbol.Clear.toImageVector(),
                                                 contentDescription = stringResource(R.string.cd_clear),
                                             )
                                         }
@@ -1149,7 +1149,7 @@ fun SettingsPage(
                                         },
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.FileOpen,
+                                            imageVector = MiuixIcons.Symbol.File.toImageVector(),
                                             contentDescription = stringResource(R.string.cd_select_font),
                                         )
                                     }
@@ -1270,26 +1270,30 @@ fun SettingsPage(
         },
     )
 
-    OverlayDialog(
+    GlassDialog(
         show = showResetKeyConfirm,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.pref_adb_key_reset_confirm_title),
         summary = stringResource(R.string.pref_adb_key_reset_confirm_summary),
-        defaultWindowInsetsPadding = false,
         onDismissRequest = { showResetKeyConfirm = false },
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
         ) {
-            TextButton(
-                text = stringResource(R.string.button_cancel),
+            GlassDialogButton(
                 onClick = {
                     haptic.contextClick()
                     showResetKeyConfirm = false
                 },
                 modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = stringResource(R.string.button_confirm),
+            ) {
+                Text(
+                    text = stringResource(R.string.button_cancel),
+                    style = textStyles.button,
+                )
+            }
+            GlassDialogButton(
                 onClick = {
                     haptic.confirm()
                     showResetKeyConfirm = false
@@ -1315,8 +1319,13 @@ fun SettingsPage(
                     }
                 },
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
+                role = GlassDialogButtonRole.Primary,
+            ) {
+                Text(
+                    text = stringResource(R.string.button_confirm),
+                    style = textStyles.button,
+                )
+            }
         }
     }
 }
@@ -1331,14 +1340,14 @@ private fun ExportAdbKeyDialog(
     onExportToFile: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    OverlayDialog(
+    GlassDialog(
         show = show,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.pref_adb_key_export),
         summary = stringResource(
             if (isPrivateKey) R.string.pref_adb_key_export_private_summary
             else R.string.pref_adb_key_export_public_summary,
         ),
-        defaultWindowInsetsPadding = false,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
     ) {
@@ -1346,24 +1355,32 @@ private fun ExportAdbKeyDialog(
         Column(
             verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
         ) {
-            TextButton(
-                text = stringResource(R.string.pref_adb_key_export_to_clipboard),
+            GlassDialogButton(
                 onClick = {
                     haptic.contextClick()
                     onExportToClipboard()
                     onDismissRequest()
                 },
                 modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(
-                text = stringResource(R.string.pref_adb_key_export_to_file),
+            ) {
+                Text(
+                    text = stringResource(R.string.pref_adb_key_export_to_clipboard),
+                    style = textStyles.button,
+                )
+            }
+            GlassDialogButton(
                 onClick = {
                     haptic.contextClick()
                     onExportToFile()
                     onDismissRequest()
                 },
                 modifier = Modifier.fillMaxWidth(),
-            )
+            ) {
+                Text(
+                    text = stringResource(R.string.pref_adb_key_export_to_file),
+                    style = textStyles.button,
+                )
+            }
         }
     }
 }

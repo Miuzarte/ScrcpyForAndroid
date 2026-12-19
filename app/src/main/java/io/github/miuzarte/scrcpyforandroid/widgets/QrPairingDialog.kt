@@ -20,11 +20,12 @@ import androidx.compose.ui.text.style.TextAlign
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.pages.QrPairingUiState
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.util.QrCodeEncoder
 import io.github.miuzarte.scrcpyforandroid.util.QrMatrix
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.layout.DialogDefaults
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
@@ -57,11 +58,11 @@ internal fun QrPairingDialog(
         }
     }
 
-    OverlayDialog(
+    GlassDialog(
         show = state.visible,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.device_pairing_qr_title),
         summary = statusText,
-        defaultWindowInsetsPadding = false,
         onDismissRequest = onDismiss,
     ) {
         Column(

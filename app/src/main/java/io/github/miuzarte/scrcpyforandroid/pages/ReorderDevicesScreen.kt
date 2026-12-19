@@ -12,8 +12,9 @@ import io.github.miuzarte.scrcpyforandroid.models.DeviceShortcuts
 import io.github.miuzarte.scrcpyforandroid.scaffolds.ReorderableList
 import io.github.miuzarte.scrcpyforandroid.storage.Settings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.quickDevices
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import kotlinx.coroutines.*
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 
 @Composable
 fun ReorderDevicesScreen(
@@ -58,10 +59,10 @@ fun ReorderDevicesScreen(
         }
     }
 
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = show,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.reorder_devices_title),
-        defaultWindowInsetsPadding = false,
         onDismissRequest = onDismissRequest,
     ) {
         ReorderableList(

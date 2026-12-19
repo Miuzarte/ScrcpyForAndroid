@@ -53,6 +53,21 @@ abstract class Settings(
             }
         }
 
+    protected fun <B, T, S> mappedBundleField(
+        pair: Pair<S>,
+        selector: (B) -> T,
+        encode: (T) -> S,
+    ): BundleField<B> =
+        object: BundleField<B> {
+            override suspend fun persist(settings: Settings, current: B, new: B) {
+                val currentValue = encode(selector(current))
+                val newValue = encode(selector(new))
+                if (currentValue != newValue) {
+                    settings.setValue(pair, newValue)
+                }
+            }
+        }
+
     /**
      * 设置项委托类, 自动提供 get/set/observe/asState/asMutableState 方法
      */

@@ -7,8 +7,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +34,7 @@ import io.github.miuzarte.scrcpyforandroid.BuildConfig
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.pages.effect.BgEffectBackground
 import io.github.miuzarte.scrcpyforandroid.services.AppUpdateChecker
+import io.github.miuzarte.scrcpyforandroid.storage.AppSettings
 import io.github.miuzarte.scrcpyforandroid.ui.*
 import kotlinx.coroutines.flow.onEach
 import top.yukonga.miuix.kmp.basic.*
@@ -79,29 +78,26 @@ internal fun AboutScreen() {
     Scaffold(
         topBar = {
             BlurredBar(
-                backdrop = if (blurActive) blurBackdrop else null,
-                scrollBehavior = topAppBarScrollBehavior,
+                backdrop = if (blurActive || LocalTopAppBarStyle.current == AppSettings.TopAppBarStyle.GLASS) blurBackdrop else null,
             ) {
-                SmallTopAppBar(
+                AdaptiveTopAppBar(
                     title = stringResource(R.string.about_title),
+                    compact = true,
                     scrollBehavior = topAppBarScrollBehavior,
                     color =
                         if (blurActive) Color.Transparent
                         else colorScheme.surface.copy(alpha = if (collapsed) 1f else 0f),
                     titleColor = colorScheme.onSurface.copy(alpha = scrollProgress),
+                    titleAlpha = { scrollProgress },
                     defaultWindowInsetsPadding = false,
                     navigationIcon = {
-                        IconButton(
+                        AdaptiveBackButton(
                             onClick = {
                                 haptic.contextClick()
                                 navigator.pop()
                             },
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                            )
-                        }
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
                     },
                 )
             }
@@ -482,4 +478,3 @@ private fun aboutCardBlendToken(isDark: Boolean): List<BlendColorEntry> =
         BlendColorEntry(Color(0x340034F9), BlurBlendMode.Overlay),
         BlendColorEntry(Color(0xB3FFFFFF), BlurBlendMode.HardLight),
     )
-

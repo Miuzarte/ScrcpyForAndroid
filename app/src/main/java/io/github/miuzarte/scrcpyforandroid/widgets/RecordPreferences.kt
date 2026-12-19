@@ -13,9 +13,10 @@ import io.github.miuzarte.scrcpyforandroid.services.NativeRecordingSupport
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 
 @Composable
 fun RecordPreferences(
@@ -61,7 +62,7 @@ fun RecordPreferences(
         },
     )
 
-    OverlayDropdownPreference(
+    GlassDropdownPreference(backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.record_format),
         summary = "--record-format",
         items = formatItems,

@@ -10,12 +10,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Password
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -26,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
@@ -43,10 +38,12 @@ import io.github.miuzarte.scrcpyforandroid.ui.*
 import kotlinx.coroutines.*
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
@@ -56,6 +53,10 @@ import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
+import top.yukonga.miuix.kmp.icon.symbol.Blocklist
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Key
 
 class LockscreenPasswordActivity: LocalizedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,8 +89,8 @@ class LockscreenPasswordActivity: LocalizedActivity() {
             ) {
                 ApplySystemBarsAppearance(this.window)
                 CompositionLocalProvider(
-                    LocalEnableBlur provides (asBundle.blur != AppSettings.BlurMode.NONE),
-                    LocalBlurMode provides asBundle.blur,
+                    LocalEnableBlur provides asBundle.blur,
+                    LocalTopAppBarStyle provides asBundle.topAppBarStyle,
                     LocalSquircleEnabled provides asBundle.squircle,
                     LocalSnackbarController provides snackbarController,
                 ) {
@@ -190,49 +191,50 @@ private fun LockscreenPasswordScreen(
         pendingCreate = false
     }
 
-    val blurBackdrop = rememberBlurBackdrop(asBundle.blur != AppSettings.BlurMode.NONE)
+    val blurBackdrop = rememberBlurBackdrop(asBundle.blur)
     val blurActive = blurBackdrop != null
+    var showMenu by remember { mutableStateOf(false) }
+    val menuAnchor = rememberGlassPopupAnchor()
+    val menuEntries = listOf(
+        DropdownEntry(
+            items = listOf(
+                DropdownItem(
+                    text = stringResource(R.string.password_create_new),
+                    onClick = {
+                        pendingCreate = true
+                    },
+                ),
+            ),
+        ),
+    )
 
+    CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
             BlurredBar(backdrop = blurBackdrop) {
-                TopAppBar(
+                AdaptiveTopAppBar(
                     title = stringResource(R.string.password_autofill_title),
                     color =
                         if (blurActive) Color.Transparent
                         else colorScheme.surface,
                     navigationIcon = {
-                        IconButton(
+                        AdaptiveBackButton(
                             onClick = {
                                 haptic.contextClick()
                                 activity.onBackPressedDispatcher.onBackPressed()
                             },
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                            )
-                        }
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
                     },
                     actions = {
-                        val textCreateNew = stringResource(R.string.password_create_new)
-                        OverlayIconDropdownMenu(
-                            entry = DropdownEntry(
-                                items = listOf(
-                                    DropdownItem(
-                                        text = textCreateNew,
-                                        onClick = {
-                                            pendingCreate = true
-                                        },
-                                    ),
-                                ),
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.More,
-                                contentDescription = stringResource(R.string.cd_more),
-                            )
-                        }
+                        AdaptiveTopAppBarMenuButton(
+                            entries = menuEntries,
+                            anchor = menuAnchor,
+                            onClick = { showMenu = true },
+                            imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                            contentDescription = stringResource(R.string.cd_more),
+                        )
                     },
                     scrollBehavior = scrollBehavior,
                 )
@@ -282,54 +284,71 @@ private fun LockscreenPasswordScreen(
             )
         }
 
-        OverlayDialog(
+        GlassDialog(
             show = showRiskDialog,
+            backdrop = LocalPageBackdrop.current,
             title = stringResource(R.string.password_no_lock_screen),
             summary = stringResource(R.string.password_no_lock_screen_warn),
-            defaultWindowInsetsPadding = false,
             onDismissRequest = activity::finish,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal)) {
-                TextButton(
-                    text = stringResource(R.string.button_cancel),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
+            ) {
+                GlassDialogButton(
                     onClick = {
                         haptic.contextClick()
                         activity.finish()
                     },
                     modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    text = stringResource(R.string.password_agree),
+                ) {
+                    Text(
+                        text = stringResource(R.string.button_cancel),
+                        style = textStyles.button,
+                    )
+                }
+                GlassDialogButton(
                     onClick = {
                         haptic.confirm()
                         showRiskDialog = false
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(
+                        text = stringResource(R.string.password_agree),
+                        style = textStyles.button,
+                    )
+                }
             }
         }
 
-        OverlayDialog(
+        GlassDialog(
             show = showDisableDialog,
+            backdrop = LocalPageBackdrop.current,
             title = stringResource(R.string.password_auth_lost_warn),
             summary = stringResource(R.string.password_auth_lost_detail),
-            defaultWindowInsetsPadding = false,
             onDismissRequest = { showDisableDialog = false },
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal)) {
-                TextButton(
-                    text = stringResource(R.string.button_cancel),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
+            ) {
+                GlassDialogButton(
                     onClick = {
                         haptic.contextClick()
                         showDisableDialog = false
                     },
                     modifier = Modifier.weight(1f),
-                )
+                ) {
+                    Text(
+                        text = stringResource(R.string.button_cancel),
+                        style = textStyles.button,
+                    )
+                }
                 val textAuthToDisable = stringResource(R.string.password_auth_to_disable)
                 val textAuthSubtitle = stringResource(R.string.password_auth_subtitle)
-                TextButton(
-                    text = stringResource(R.string.password_continue_disable),
+                GlassDialogButton(
                     onClick = {
                         haptic.confirm()
                         scope.launch {
@@ -360,40 +379,56 @@ private fun LockscreenPasswordScreen(
                         }
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(
+                        text = stringResource(R.string.password_continue_disable),
+                        style = textStyles.button,
+                    )
+                }
             }
         }
 
         pendingDeleteId?.let { deleteId ->
             val target = entries.firstOrNull { it.id == deleteId }
             if (target != null) {
-                OverlayDialog(
+                GlassDialog(
                     show = true,
+                    backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.password_delete_confirm),
                     summary = stringResource(R.string.password_delete_msg, target.name),
-                    defaultWindowInsetsPadding = false,
                     onDismissRequest = { pendingDeleteId = null },
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal)) {
-                        TextButton(
-                            text = stringResource(R.string.button_cancel),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
+                    ) {
+                        GlassDialogButton(
                             onClick = {
                                 haptic.contextClick()
                                 pendingDeleteId = null
                             },
                             modifier = Modifier.weight(1f),
-                        )
-                        TextButton(
-                            text = stringResource(R.string.button_delete),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.button_cancel),
+                                style = textStyles.button,
+                            )
+                        }
+                        GlassDialogButton(
                             onClick = {
                                 haptic.confirm()
                                 PasswordRepository.delete(target.id)
                                 pendingDeleteId = null
                             },
                             modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
-                        )
+                            role = GlassDialogButtonRole.Destructive,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.button_delete),
+                                style = textStyles.button,
+                            )
+                        }
                     }
                 }
             }
@@ -443,6 +478,17 @@ private fun LockscreenPasswordScreen(
             },
         )
 
+    }
+    AdaptiveTopAppBarMenuHost(
+        show = showMenu,
+        onDismissRequest = { showMenu = false },
+        anchor = menuAnchor,
+        entries = menuEntries,
+        imageVector = MiuixIcons.Symbol.More.toImageVector(),
+        contentDescription = stringResource(R.string.cd_more),
+        backdrop = blurBackdrop,
+    )
+    }
     }
 }
 
@@ -508,8 +554,8 @@ private fun LockscreenPasswordPage(
                         ReorderableList.Item(
                             id = entry.id,
                             icon =
-                                if (entry.cipherText == null) Icons.Rounded.Block
-                                else Icons.Rounded.Password,
+                                if (entry.cipherText == null) MiuixIcons.Symbol.Blocklist.toImageVector()
+                                else MiuixIcons.Symbol.Key.toImageVector(),
                             title = entry.name,
                             subtitle =
                                 if (entry.cipherText == null) textInvalidated
@@ -524,7 +570,7 @@ private fun LockscreenPasswordPage(
                             },
                             endActions = listOf(
                                 ReorderableList.EndAction.Icon(
-                                    icon = Icons.Rounded.Edit,
+                                    icon = MiuixIcons.Symbol.Edit.toImageVector(),
                                     contentDescription = textEdit,
                                     onClick = {
                                         haptic.contextClick()
@@ -532,7 +578,7 @@ private fun LockscreenPasswordPage(
                                     },
                                 ),
                                 ReorderableList.EndAction.Icon(
-                                    icon = Icons.Rounded.DeleteOutline,
+                                    icon = MiuixIcons.Symbol.Delete.toImageVector(),
                                     contentDescription = textConfirm,
                                     onClick = {
                                         haptic.contextClick()
@@ -575,36 +621,36 @@ private fun PasswordEditorSheet(
     var nameBuffer by rememberSaveable(mode, show, initialName) { mutableStateOf(initialName) }
     var passwordBuffer by rememberSaveable(mode, show) { mutableStateOf("") }
 
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = show,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(
             if (mode == PasswordDialogMode.Create) R.string.password_create_new
             else R.string.password_rename,
         ),
-        defaultWindowInsetsPadding = false,
         onDismissRequest = onDismissRequest,
         startAction = {
-            IconButton(
+            GlassIconButton(
                 onClick = {
                     haptic.contextClick()
                     onDismissRequest()
                 },
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Close,
+                    imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
                     contentDescription = stringResource(R.string.cd_close),
                 )
             }
         },
         endAction = {
-            IconButton(
+            GlassIconButton(
                 onClick = {
                     haptic.contextClick()
                     onConfirm(nameBuffer, passwordBuffer)
                 },
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Ok,
+                    imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
                     contentDescription = stringResource(R.string.cd_save),
                 )
             }
@@ -614,7 +660,7 @@ private fun PasswordEditorSheet(
             modifier = Modifier.padding(vertical = UiSpacing.Large),
             verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
         ) {
-            TextField(
+            GlassTextField(
                 value = nameBuffer,
                 onValueChange = { nameBuffer = it },
                 label = stringResource(R.string.label_name),
@@ -625,7 +671,7 @@ private fun PasswordEditorSheet(
                     .padding(horizontal = UiSpacing.Large),
             )
             AnimatedVisibility(mode == PasswordDialogMode.Create) {
-                TextField(
+                GlassTextField(
                     value = passwordBuffer,
                     onValueChange = { passwordBuffer = it },
                     label = stringResource(R.string.password_lockscreen_label),

@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -32,8 +30,11 @@ import io.github.miuzarte.scrcpyforandroid.storage.ScrcpyProfiles
 import io.github.miuzarte.scrcpyforandroid.storage.Settings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.scrcpyOptions
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.scrcpyProfiles
+import io.github.miuzarte.scrcpyforandroid.ui.AdaptiveBackButton
+import io.github.miuzarte.scrcpyforandroid.ui.AdaptiveTopAppBar
 import io.github.miuzarte.scrcpyforandroid.ui.BlurredBar
 import io.github.miuzarte.scrcpyforandroid.ui.LocalEnableBlur
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
 import io.github.miuzarte.scrcpyforandroid.ui.rememberBlurBackdrop
 import kotlinx.coroutines.*
@@ -58,23 +59,19 @@ internal fun RecordPreferencesScreen(
         snackbarHost = { AppRuntime.snackbarHostState?.let { SnackbarHost(it) } },
         topBar = {
             BlurredBar(backdrop = blurBackdrop) {
-                TopAppBar(
+                AdaptiveTopAppBar(
                     title = stringResource(R.string.record_title),
                     color =
                         if (blurActive) Color.Transparent
                         else colorScheme.surface,
                     navigationIcon = {
-                        IconButton(
+                        AdaptiveBackButton(
                             onClick = {
                                 haptic.contextClick()
                                 navigator.pop()
                             },
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                            )
-                        }
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
                     },
                     scrollBehavior = scrollBehavior,
                 )
@@ -86,12 +83,14 @@ internal fun RecordPreferencesScreen(
                 if (blurActive) Modifier.layerBackdrop(blurBackdrop)
                 else Modifier,
         ) {
+            CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
             RecordPreferencesPage(
                 contentPadding = pagePadding,
                 scrollBehavior = scrollBehavior,
                 profileId = profileId,
                 scrcpy = scrcpy,
             )
+            }
         }
     }
 }

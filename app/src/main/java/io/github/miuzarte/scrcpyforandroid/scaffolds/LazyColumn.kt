@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -37,6 +40,19 @@ fun LazyColumn(
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val focusManager = LocalFocusManager.current
+    val onOverscrollChanged = remember(scrollBehavior) {
+        scrollBehavior?.let { behavior ->
+            { offset: Float -> behavior.state.overscrollOffset = offset }
+        }
+    }
+    LaunchedEffect(state, scrollBehavior) {
+        if (scrollBehavior == null) return@LaunchedEffect
+        snapshotFlow {
+            state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0
+        }.collect { atTop ->
+            if (atTop) scrollBehavior.state.contentOffset = 0f
+        }
+    }
 
     val mergedContentPadding = PaddingValues(
         start = contentPadding.calculateLeftPadding(layoutDirection) + horizontalPadding,
@@ -48,6 +64,8 @@ fun LazyColumn(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
+            .consumeWindowInsets(WindowInsets.ime)
             .then(
                 if (clearFocusOnTap)
                     Modifier.pointerInput(Unit) {
@@ -67,7 +85,7 @@ fun LazyColumn(
             LazyColumn(
                 modifier = contentWidthModifier
                     .fillMaxSize()
-                    .overScrollVertical()
+                    .overScrollVertical(onOffsetChanged = onOverscrollChanged)
                     .scrollEndHaptic()
                     .then(
                         if (scrollBehavior != null)

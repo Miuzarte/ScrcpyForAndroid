@@ -1,9 +1,6 @@
 package io.github.miuzarte.scrcpyforandroid.password
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.Password
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentActivity
@@ -11,9 +8,13 @@ import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.services.AppRuntime
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.appSettings
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.Blocklist
+import top.yukonga.miuix.kmp.icon.symbol.Key
 
 /**
  * 虚拟按钮级联菜单二级要展示的密码条目
@@ -119,7 +120,7 @@ internal fun passwordDropdownItems(
             onClick = if (usable) ({ onFill(index) }) else null,
             icon = { iconModifier ->
                 Icon(
-                    imageVector = if (usable) Icons.Rounded.Password else Icons.Rounded.Block,
+                    imageVector = if (usable) MiuixIcons.Symbol.Key.toImageVector() else MiuixIcons.Symbol.Blocklist.toImageVector(),
                     contentDescription = entry.name,
                     modifier = iconModifier,
                     tint = colorScheme.onSurfaceVariantSummary,

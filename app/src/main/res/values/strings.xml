@@ -158,7 +158,6 @@
 
     <!-- Settings - Theme -->
     <string name="section_theme">Theme</string>
-    <string name="section_appearance">Appearance</string>
     <string name="pref_title_appearance_mode">Appearance mode</string>
     <string name="pref_summary_appearance_mode">Select the app\'s appearance mode</string>
     <string name="pref_title_monet">Monet color</string>
@@ -171,17 +170,17 @@
     <string name="pref_summary_monet_color_spec">Set Monet color specification</string>
     <string name="pref_title_blur">Blur</string>
     <string name="pref_summary_blur">Enable blur effect on top bar and bottom bar</string>
+    <string name="pref_title_top_bar_style">TopAppBar Style</string>
+    <string name="pref_summary_top_bar_style">Choose the appearance of top bars</string>
+    <string name="pref_top_bar_style_original">Original</string>
+    <string name="pref_top_bar_style_glass">Glass</string>
+    <string name="pref_title_virtual_button_dock_mode">Virtual button dock mode</string>
     <string name="pref_title_floating_bottom_bar">Floating bottom bar</string>
-    <string name="pref_summary_floating_bottom_bar">Use Apple-style floating bottom bar</string>
-    <string name="pref_title_liquid_glass">Liquid glass</string>
-    <string name="pref_summary_liquid_glass">Enable liquid glass effect on the floating bottom bar</string>
+    <string name="pref_summary_floating_bottom_bar">Use the floating glass bottom bar</string>
     <string name="pref_title_smooth_corners">Smooth corners</string>
     <string name="pref_summary_smooth_corners">Enable global smooth corner effect</string>
     <string name="pref_title_theme_settings">Theme settings</string>
     <string name="pref_summary_theme_settings">Appearance, blur, navigation and more</string>
-    <string name="pref_blur_none">None</string>
-    <string name="pref_blur_gaussian">Gaussian blur</string>
-    <string name="pref_blur_progressive">Progressive blur</string>
     <string name="pref_title_squircle">Enable squircle shapes</string>
     <string name="pref_summary_squircle">Use smooth squircle corners on rounded UI elements</string>
     <string name="section_navigation">Navigation</string>
@@ -221,7 +220,7 @@
     <string name="pref_title_ignore_rotation_lock">Don\'t follow system rotation lock in fullscreen</string>
     <string name="pref_summary_ignore_rotation_lock">When enabled, uses sensor orientation, ignoring system auto-rotation lock</string>
     <string name="pref_title_back_to_device">Send BACK to device in fullscreen</string>
-    <string name="pref_summary_back_to_device">When enabled, the system back key is sent to the device and no longer exits the fullscreen control page.\nTo exit fullscreen, return to the desktop and re-enter via the app icon</string>
+    <string name="pref_summary_back_to_device">When enabled, the system back key is sent to the device and no longer exits the fullscreen control page.\nTo exit fullscreen, use the virtual button menu or return to the desktop and reopen the app</string>
     <string name="pref_title_show_virtual_buttons">Show virtual buttons in fullscreen</string>
     <string name="pref_summary_show_virtual_buttons">Show Back, Home and other virtual buttons on the fullscreen control page</string>
     <string name="pref_title_virtual_button_direction">Virtual button direction</string>

@@ -10,8 +10,6 @@ import android.view.ViewConfiguration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -35,20 +33,26 @@ import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.services.AppRuntime
 import io.github.miuzarte.scrcpyforandroid.services.LocalInputService
+import io.github.miuzarte.scrcpyforandroid.ui.AdaptiveTopAppBar
+import io.github.miuzarte.scrcpyforandroid.ui.AdaptiveTopAppBarMenuButton
+import io.github.miuzarte.scrcpyforandroid.ui.AdaptiveTopAppBarMenuHost
 import io.github.miuzarte.scrcpyforandroid.ui.BlurredBar
 import io.github.miuzarte.scrcpyforandroid.ui.LocalEnableBlur
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
 import io.github.miuzarte.scrcpyforandroid.ui.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.max
+import top.yukonga.miuix.kmp.icon.symbol.Copy
 
 private const val FONT_SCALE_STEP_THRESHOLD = 1.08f
 private const val LOG_TAG = "TerminalScreen"
@@ -74,40 +78,47 @@ fun TerminalScreen(
     val blurActive = blurBackdrop != null
     var showOutputSheet by rememberSaveable { mutableStateOf(false) }
     var output by rememberSaveable { mutableStateOf("") }
+    var showMenu by remember { mutableStateOf(false) }
+    val menuAnchor = rememberGlassPopupAnchor()
+    val menuEntries = listOf(
+        DropdownEntry(
+            items = listOf(
+                DropdownItem(
+                    text = stringResource(R.string.terminal_menu_free_copy),
+                    enabled = output.isNotBlank(),
+                    onClick = {
+                        showOutputSheet = true
+                    },
+                ),
+                DropdownItem(
+                    text = stringResource(R.string.terminal_menu_clear_screen),
+                    onClick = {
+                        output = ""
+                    },
+                ),
+            ),
+        ),
+    )
 
+    CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
             BlurredBar(backdrop = blurBackdrop) {
-                SmallTopAppBar(
+                AdaptiveTopAppBar(
                     title = stringResource(R.string.terminal_title),
+                    compact = true,
                     color =
                         if (blurActive) Color.Transparent
                         else colorScheme.surface,
                     actions = {
-                        OverlayIconDropdownMenu(
-                            entry = DropdownEntry(
-                                items = listOf(
-                                    DropdownItem(
-                                        text = stringResource(R.string.terminal_menu_free_copy),
-                                        enabled = output.isNotBlank(),
-                                        onClick = {
-                                            showOutputSheet = true
-                                        },
-                                    ),
-                                    DropdownItem(
-                                        text = stringResource(R.string.terminal_menu_clear_screen),
-                                        onClick = {
-                                            output = ""
-                                        },
-                                    ),
-                                ),
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.More,
-                                contentDescription = stringResource(R.string.cd_more),
-                            )
-                        }
+                        AdaptiveTopAppBarMenuButton(
+                            entries = menuEntries,
+                            anchor = menuAnchor,
+                            onClick = { showMenu = true },
+                            imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                            contentDescription = stringResource(R.string.cd_more),
+                        )
                     },
                 )
             }
@@ -137,6 +148,17 @@ fun TerminalScreen(
                 },
             )
         }
+    }
+    AdaptiveTopAppBarMenuHost(
+        show = showMenu,
+        onDismissRequest = { showMenu = false },
+        anchor = menuAnchor,
+        entries = menuEntries,
+        imageVector = MiuixIcons.Symbol.More.toImageVector(),
+        contentDescription = stringResource(R.string.cd_more),
+        backdrop = blurBackdrop,
+    )
+    }
     }
 }
 
@@ -422,10 +444,9 @@ private fun TerminalPage(
             .padding(contentPadding)
             .padding(
                 start = UiSpacing.PageHorizontal,
-                top = UiSpacing.PageHorizontal,
-                end = UiSpacing.PageVertical,
-                bottom = UiSpacing.PageVertical +
-                        max(bottomInnerPadding.value, imeBottomDp.value).dp,
+                end = UiSpacing.PageHorizontal,
+                bottom = (maxOf(bottomInnerPadding, imeBottomDp) - contentPadding.calculateBottomPadding())
+                    .coerceAtLeast(0.dp),
             ),
     ) {
         AndroidView(
@@ -598,15 +619,15 @@ private fun TerminalOutputBottomSheet(
     onDismissRequest: () -> Unit,
     onCopyAll: () -> Unit,
 ) {
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = show,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.terminal_menu_free_copy),
-        defaultWindowInsetsPadding = false,
         onDismissRequest = onDismissRequest,
         endAction = {
-            IconButton(onClick = onCopyAll) {
+            GlassIconButton(onClick = onCopyAll) {
                 Icon(
-                    imageVector = Icons.Rounded.ContentCopy,
+                    imageVector = MiuixIcons.Symbol.Copy.toImageVector(),
                     contentDescription = stringResource(R.string.terminal_copy_all),
                 )
             }
@@ -618,7 +639,7 @@ private fun TerminalOutputBottomSheet(
                 .fillMaxHeight(2f / 3f),
         ) {
             item {
-                TextField(
+                GlassTextField(
                     value = output.ifBlank { stringResource(R.string.terminal_no_output) },
                     onValueChange = {},
                     modifier = Modifier

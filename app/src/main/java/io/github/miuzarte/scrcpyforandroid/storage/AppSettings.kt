@@ -12,10 +12,9 @@ import kotlinx.parcelize.Parcelize
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 
 class AppSettings(context: Context): Settings(context, "AppSettings") {
-    object BlurMode {
-        const val NONE = 0
-        const val GAUSSIAN = 1
-        const val PROGRESSIVE = 2
+    object TopAppBarStyle {
+        const val ORIGINAL = 0
+        const val GLASS = 1
     }
 
     object ThemeModes {
@@ -115,9 +114,13 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
             booleanPreferencesKey("squircle"),
             true,
         )
-        val BLUR_MODE = Pair(
+        val BLUR_ENABLED = Pair(
             intPreferencesKey("blur_mode"),
-            BlurMode.NONE,
+            1,
+        )
+        val TOP_APP_BAR_STYLE = Pair(
+            intPreferencesKey("top_app_bar_style"),
+            TopAppBarStyle.GLASS,
         )
         val NAV_TRANSITION_STYLE = Pair(
             intPreferencesKey("nav_transition_style"),
@@ -129,11 +132,7 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
         )
         val FLOATING_BOTTOM_BAR = Pair(
             booleanPreferencesKey("floating_bottom_bar"),
-            false,
-        )
-        val FLOATING_BOTTOM_BAR_BLUR = Pair(
-            booleanPreferencesKey("floating_bottom_bar_blur"),
-            false,
+            true,
         )
 
         // Scrcpy
@@ -334,11 +333,11 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
         val monetPaletteStyle: Int,
         val monetColorSpec: Int,
         val squircle: Boolean,
-        val blur: Int,
+        val blur: Boolean,
+        val topAppBarStyle: Int,
         val navTransitionStyle: Int,
         val swipeBack: Boolean,
         val floatingBottomBar: Boolean,
-        val floatingBottomBarBlur: Boolean,
 
         // Scrcpy
         val lowLatency: Boolean,
@@ -403,11 +402,11 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
         bundleField(MONET_PALETTE_STYLE) { it.monetPaletteStyle },
         bundleField(MONET_COLOR_SPEC) { it.monetColorSpec },
         bundleField(SQUIRCLE) { it.squircle },
-        bundleField(BLUR_MODE) { it.blur },
+        mappedBundleField(BLUR_ENABLED, { it.blur }, { if (it) 1 else 0 }),
+        bundleField(TOP_APP_BAR_STYLE) { it.topAppBarStyle },
         bundleField(NAV_TRANSITION_STYLE) { it.navTransitionStyle },
         bundleField(SWIPE_BACK) { it.swipeBack },
         bundleField(FLOATING_BOTTOM_BAR) { it.floatingBottomBar },
-        bundleField(FLOATING_BOTTOM_BAR_BLUR) { it.floatingBottomBarBlur },
 
         // Scrcpy
         bundleField(LOW_LATENCY) { it.lowLatency },
@@ -473,11 +472,14 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
         monetPaletteStyle = preferences.read(MONET_PALETTE_STYLE),
         monetColorSpec = preferences.read(MONET_COLOR_SPEC),
         squircle = preferences.read(SQUIRCLE),
-        blur = preferences.read(BLUR_MODE),
+        blur = when (preferences.read(BLUR_ENABLED)) {
+            0 -> false
+            else -> true
+        },
+        topAppBarStyle = preferences.read(TOP_APP_BAR_STYLE),
         navTransitionStyle = preferences.read(NAV_TRANSITION_STYLE),
         swipeBack = preferences.read(SWIPE_BACK),
         floatingBottomBar = preferences.read(FLOATING_BOTTOM_BAR),
-        floatingBottomBarBlur = preferences.read(FLOATING_BOTTOM_BAR_BLUR),
 
         // Scrcpy
         lowLatency = preferences.read(LOW_LATENCY),

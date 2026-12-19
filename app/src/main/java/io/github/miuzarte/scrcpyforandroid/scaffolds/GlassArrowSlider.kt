@@ -11,20 +11,22 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.miuzarte.scrcpyforandroid.R
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.ui.confirm
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults.SliderHapticEffect
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
 
 @Composable
-fun ArrowSlider(
+fun GlassArrowSlider(
     title: String,
     summary: String? = null,
     value: Float,
@@ -113,6 +115,7 @@ fun ArrowSlider(
     )
 }
 
+@Suppress("DEPRECATION")
 @Composable
 private fun SliderInputDialog(
     showDialog: Boolean,
@@ -128,23 +131,24 @@ private fun SliderInputDialog(
     onConfirm: (String) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
+    val backdrop = LocalPageBackdrop.current
 
-    OverlayDialog(
+    GlassDialog(
         show = showDialog,
+        backdrop = backdrop,
         title = title,
         summary = summary,
-        defaultWindowInsetsPadding = false,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
     ) {
         var text by rememberSaveable(initialValue) { mutableStateOf(initialValue) }
 
-        SuperTextField(
+        GlassTextField(
             modifier = Modifier.padding(bottom = 16.dp),
             value = text,
             label = label,
             useLabelAsPlaceholder = useLabelAsPlaceholder,
-            maxLines = 1,
+            singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
                 imeAction = ImeAction.Done,
@@ -154,18 +158,23 @@ private fun SliderInputDialog(
             },
         )
 
-        Row(horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(
-                text = stringResource(R.string.button_cancel),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            GlassDialogButton(
                 onClick = {
                     haptic.contextClick()
                     onDismissRequest()
                 },
                 modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(20.dp))
-            TextButton(
-                text = stringResource(R.string.button_confirm),
+            ) {
+                Text(
+                    text = stringResource(R.string.button_cancel),
+                    style = textStyles.button,
+                )
+            }
+            GlassDialogButton(
                 onClick = {
                     haptic.confirm()
                     val inputValue = text.toFloatOrNull() ?: 0f
@@ -174,8 +183,13 @@ private fun SliderInputDialog(
                     }
                 },
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
+                role = GlassDialogButtonRole.Primary,
+            ) {
+                Text(
+                    text = stringResource(R.string.button_confirm),
+                    style = textStyles.button,
+                )
+            }
         }
     }
 }
