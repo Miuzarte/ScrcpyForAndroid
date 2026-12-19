@@ -174,6 +174,26 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
             booleanPreferencesKey("fullscreen_control_back_to_device"),
             false,
         )
+        val FULLSCREEN_GESTURE_EXCLUSION_WIDTH_DP = Pair(
+            intPreferencesKey("fullscreen_gesture_exclusion_width_dp"),
+            48,
+        )
+        val FULLSCREEN_GESTURE_EXCLUSION_LEFT_START_PERCENT = Pair(
+            intPreferencesKey("fullscreen_gesture_exclusion_left_start_percent"),
+            0,
+        )
+        val FULLSCREEN_GESTURE_EXCLUSION_LEFT_END_PERCENT = Pair(
+            intPreferencesKey("fullscreen_gesture_exclusion_left_end_percent"),
+            75,
+        )
+        val FULLSCREEN_GESTURE_EXCLUSION_RIGHT_START_PERCENT = Pair(
+            intPreferencesKey("fullscreen_gesture_exclusion_right_start_percent"),
+            0,
+        )
+        val FULLSCREEN_GESTURE_EXCLUSION_RIGHT_END_PERCENT = Pair(
+            intPreferencesKey("fullscreen_gesture_exclusion_right_end_percent"),
+            75,
+        )
         val SHOW_FULLSCREEN_VIRTUAL_BUTTONS = Pair(
             booleanPreferencesKey("show_fullscreen_virtual_buttons"),
             true,
@@ -351,6 +371,11 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
         // Fullscreen
         val fullscreenControlIgnoreSystemRotationLock: Boolean,
         val fullscreenControlBackToDevice: Boolean,
+        val fullscreenGestureExclusionWidthDp: Int,
+        val fullscreenGestureExclusionLeftStartPercent: Int,
+        val fullscreenGestureExclusionLeftEndPercent: Int,
+        val fullscreenGestureExclusionRightStartPercent: Int,
+        val fullscreenGestureExclusionRightEndPercent: Int,
         val showFullscreenVirtualButtons: Boolean,
         val fullscreenVirtualButtonHeightDp: Int,
         val fullscreenVirtualButtonDock: String,
@@ -420,6 +445,11 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
         // Fullscreen
         bundleField(FULLSCREEN_CONTROL_IGNORE_SYSTEM_ROTATION_LOCK) { it.fullscreenControlIgnoreSystemRotationLock },
         bundleField(FULLSCREEN_CONTROL_BACK_TO_DEVICE) { it.fullscreenControlBackToDevice },
+        bundleField(FULLSCREEN_GESTURE_EXCLUSION_WIDTH_DP) { it.fullscreenGestureExclusionWidthDp },
+        bundleField(FULLSCREEN_GESTURE_EXCLUSION_LEFT_START_PERCENT) { it.fullscreenGestureExclusionLeftStartPercent },
+        bundleField(FULLSCREEN_GESTURE_EXCLUSION_LEFT_END_PERCENT) { it.fullscreenGestureExclusionLeftEndPercent },
+        bundleField(FULLSCREEN_GESTURE_EXCLUSION_RIGHT_START_PERCENT) { it.fullscreenGestureExclusionRightStartPercent },
+        bundleField(FULLSCREEN_GESTURE_EXCLUSION_RIGHT_END_PERCENT) { it.fullscreenGestureExclusionRightEndPercent },
         bundleField(SHOW_FULLSCREEN_VIRTUAL_BUTTONS) { it.showFullscreenVirtualButtons },
         bundleField(FULLSCREEN_VIRTUAL_BUTTON_HEIGHT_DP) { it.fullscreenVirtualButtonHeightDp },
         bundleField(FULLSCREEN_VIRTUAL_BUTTON_DOCK) { it.fullscreenVirtualButtonDock },
@@ -494,6 +524,15 @@ class AppSettings(context: Context): Settings(context, "AppSettings") {
         fullscreenControlIgnoreSystemRotationLock =
             preferences.read(FULLSCREEN_CONTROL_IGNORE_SYSTEM_ROTATION_LOCK),
         fullscreenControlBackToDevice = preferences.read(FULLSCREEN_CONTROL_BACK_TO_DEVICE),
+        fullscreenGestureExclusionWidthDp = preferences.read(FULLSCREEN_GESTURE_EXCLUSION_WIDTH_DP),
+        fullscreenGestureExclusionLeftStartPercent =
+            preferences.read(FULLSCREEN_GESTURE_EXCLUSION_LEFT_START_PERCENT),
+        fullscreenGestureExclusionLeftEndPercent =
+            preferences.read(FULLSCREEN_GESTURE_EXCLUSION_LEFT_END_PERCENT),
+        fullscreenGestureExclusionRightStartPercent =
+            preferences.read(FULLSCREEN_GESTURE_EXCLUSION_RIGHT_START_PERCENT),
+        fullscreenGestureExclusionRightEndPercent =
+            preferences.read(FULLSCREEN_GESTURE_EXCLUSION_RIGHT_END_PERCENT),
         showFullscreenVirtualButtons = preferences.read(SHOW_FULLSCREEN_VIRTUAL_BUTTONS),
         fullscreenVirtualButtonHeightDp = preferences.read(FULLSCREEN_VIRTUAL_BUTTON_HEIGHT_DP),
         fullscreenVirtualButtonDock = preferences.read(FULLSCREEN_VIRTUAL_BUTTON_DOCK),

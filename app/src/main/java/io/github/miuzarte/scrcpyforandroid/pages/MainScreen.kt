@@ -671,7 +671,7 @@ fun MainScreen() {
             )
         }
 
-        entry<RootScreen.FullscreenControl>(swipeDismiss = swipeBackDirection) {
+        entry<RootScreen.FullscreenControl>(swipeDismiss = NavSwipeDirection.None) {
             FullscreenControlRoute(
                 scrcpy = scrcpy,
                 onBack = rootNavigator.pop,

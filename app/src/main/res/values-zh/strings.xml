@@ -220,6 +220,12 @@
     <string name="pref_summary_ignore_rotation_lock">启用后使用传感器方向，忽略系统自动旋转锁定状态</string>
     <string name="pref_title_back_to_device">全屏时返回键发送到远程</string>
     <string name="pref_summary_back_to_device">启用后系统返回键会发送给设备，不再退出全屏控制页\n此时退出全屏需要通过虚拟按钮菜单/回到桌面重新进入应用</string>
+    <string name="pref_title_gesture_exclusion_width">侧滑手势屏蔽宽度</string>
+    <string name="pref_summary_gesture_exclusion_width">全屏时两侧边缘屏蔽系统侧滑手势区域的宽度，置 0 以禁用</string>
+    <string name="pref_title_gesture_exclusion_left">左侧手势屏蔽范围</string>
+    <string name="pref_summary_gesture_exclusion_left">从屏幕底部向上计算的百分比范围，两值相等时禁用左侧屏蔽</string>
+    <string name="pref_title_gesture_exclusion_right">右侧手势屏蔽范围</string>
+    <string name="pref_summary_gesture_exclusion_right">从屏幕底部向上计算的百分比范围，两值相等时禁用右侧屏蔽</string>
     <string name="pref_title_show_virtual_buttons">全屏时显示虚拟按钮</string>
     <string name="pref_summary_show_virtual_buttons">在全屏控制页中显示返回键、主页键等虚拟按钮</string>
     <string name="pref_title_virtual_button_direction">虚拟按钮方向</string>

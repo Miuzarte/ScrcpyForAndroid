@@ -221,6 +221,12 @@
     <string name="pref_summary_ignore_rotation_lock">When enabled, uses sensor orientation, ignoring system auto-rotation lock</string>
     <string name="pref_title_back_to_device">Send BACK to device in fullscreen</string>
     <string name="pref_summary_back_to_device">When enabled, the system back key is sent to the device and no longer exits the fullscreen control page.\nTo exit fullscreen, use the virtual button menu or return to the desktop and reopen the app</string>
+    <string name="pref_title_gesture_exclusion_width">Side gesture exclusion width</string>
+    <string name="pref_summary_gesture_exclusion_width">Width excluded from system side gestures at both edges in fullscreen. Set to 0 to disable</string>
+    <string name="pref_title_gesture_exclusion_left">Left side gesture exclusion range</string>
+    <string name="pref_summary_gesture_exclusion_left">Percentage range measured upward from the bottom of the screen. Equal endpoints disable the left side</string>
+    <string name="pref_title_gesture_exclusion_right">Right side gesture exclusion range</string>
+    <string name="pref_summary_gesture_exclusion_right">Percentage range measured upward from the bottom of the screen. Equal endpoints disable the right side</string>
     <string name="pref_title_show_virtual_buttons">Show virtual buttons in fullscreen</string>
     <string name="pref_summary_show_virtual_buttons">Show Back, Home and other virtual buttons on the fullscreen control page</string>
     <string name="pref_title_virtual_button_direction">Virtual button direction</string>

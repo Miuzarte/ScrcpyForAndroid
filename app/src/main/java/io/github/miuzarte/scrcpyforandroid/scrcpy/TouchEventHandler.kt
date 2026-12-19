@@ -130,11 +130,6 @@ class TouchEventHandler(
         return ContentBounds(contentWidth, contentHeight, contentLeft, contentTop)
     }
 
-    private fun isInsideContent(rawX: Float, rawY: Float, bounds: ContentBounds): Boolean {
-        return rawX in bounds.left..(bounds.left + bounds.width) &&
-                rawY in bounds.top..(bounds.top + bounds.height)
-    }
-
     private fun mapToDevice(rawX: Float, rawY: Float, bounds: ContentBounds): Pair<Int, Int> {
         val normalizedX = ((rawX - bounds.left) / bounds.width).coerceIn(0f, 1f)
         val normalizedY = ((rawY - bounds.top) / bounds.height).coerceIn(0f, 1f)
@@ -330,7 +325,7 @@ class TouchEventHandler(
             val raw = eventPositions[pointerId] ?: continue
             val pressure = eventPressures[pointerId] ?: 0f
             if (!activePointerIds.contains(pointerId)) {
-                if (!isInsideContent(raw.x, raw.y, bounds)) continue
+                // 保留画面外的触摸事件, 映射到实际显示区域
                 val (x, y) = mapToDevice(raw.x, raw.y, bounds)
                 activePointerIds += pointerId
                 activePointerPositions[pointerId] = raw

@@ -241,6 +241,15 @@ fun FullscreenControlScreen(
         }
     }
 
+    SystemGestureExclusionEffect(
+        enabled = !isInPip && currentSession != null,
+        widthDp = asBundle.fullscreenGestureExclusionWidthDp,
+        leftStartPercent = asBundle.fullscreenGestureExclusionLeftStartPercent,
+        leftEndPercent = asBundle.fullscreenGestureExclusionLeftEndPercent,
+        rightStartPercent = asBundle.fullscreenGestureExclusionRightStartPercent,
+        rightEndPercent = asBundle.fullscreenGestureExclusionRightEndPercent,
+    )
+
     LaunchedEffect(currentSession?.width, currentSession?.height) {
         val session = currentSession ?: return@LaunchedEffect
         onVideoSizeChanged(session.width, session.height)

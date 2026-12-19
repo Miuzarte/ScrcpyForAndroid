@@ -43,6 +43,7 @@ import io.github.miuzarte.scrcpyforandroid.storage.Settings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.adbClientData
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.appSettings
 import io.github.miuzarte.scrcpyforandroid.ui.*
+import io.github.miuzarte.scrcpyforandroid.widgets.parseGestureExclusionWidthDp
 import kotlinx.coroutines.*
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -506,6 +507,109 @@ fun SettingsPage(
                         )
                     },
                 )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    GlassArrowSlider(
+                        title = stringResource(R.string.pref_title_gesture_exclusion_width),
+                        summary = stringResource(R.string.pref_summary_gesture_exclusion_width),
+                        value = asBundle.fullscreenGestureExclusionWidthDp.toFloat(),
+                        onValueChange = {
+                            asBundle = asBundle.copy(
+                                fullscreenGestureExclusionWidthDp =
+                                    it.roundToInt().coerceIn(0, 64),
+                            )
+                        },
+                        valueRange = 0f..64f,
+                        steps = 63,
+                        unit = "dp",
+                        zeroStateText = stringResource(R.string.text_off),
+                        showUnitWhenZeroState = false,
+                        displayFormatter = { it.roundToInt().toString() },
+                        inputInitialValue = asBundle.fullscreenGestureExclusionWidthDp.toString(),
+                        inputFilter = { it.filter(Char::isDigit) },
+                        inputValueRange = 0f..Float.POSITIVE_INFINITY,
+                        onInputConfirm = { input ->
+                            parseGestureExclusionWidthDp(input)?.let {
+                                asBundle = asBundle.copy(
+                                    fullscreenGestureExclusionWidthDp = it,
+                                )
+                            }
+                        },
+                    )
+                    AnimatedVisibility(asBundle.fullscreenGestureExclusionWidthDp > 0) {
+                        Column {
+                            GlassArrowSlider(
+                                title = stringResource(R.string.pref_title_gesture_exclusion_left),
+                                summary = stringResource(R.string.pref_summary_gesture_exclusion_left),
+                                value = asBundle.fullscreenGestureExclusionLeftStartPercent.toFloat()..
+                                        asBundle.fullscreenGestureExclusionLeftEndPercent.toFloat(),
+                                onValueChange = { range ->
+                                    asBundle = asBundle.copy(
+                                        fullscreenGestureExclusionLeftStartPercent =
+                                            range.start.roundToInt().coerceIn(0, 100),
+                                        fullscreenGestureExclusionLeftEndPercent =
+                                            range.endInclusive.roundToInt().coerceIn(0, 100),
+                                    )
+                                },
+                                valueRange = 0f..100f,
+                                steps = 19,
+                                unit = "%",
+                                displayFormatter = { it.roundToInt().toString() },
+                                inputInitialValues =
+                                    asBundle.fullscreenGestureExclusionLeftStartPercent.toString() to
+                                            asBundle.fullscreenGestureExclusionLeftEndPercent.toString(),
+                                inputFilter = { it.filter(Char::isDigit) },
+                                inputValueRange = 0f..100f,
+                                onInputConfirm = { firstInput, secondInput ->
+                                    firstInput.toIntOrNull()?.let { first ->
+                                        secondInput.toIntOrNull()?.let { second ->
+                                            asBundle = asBundle.copy(
+                                                fullscreenGestureExclusionLeftStartPercent =
+                                                    minOf(first, second).coerceIn(0, 100),
+                                                fullscreenGestureExclusionLeftEndPercent =
+                                                    maxOf(first, second).coerceIn(0, 100),
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                            GlassArrowSlider(
+                                title = stringResource(R.string.pref_title_gesture_exclusion_right),
+                                summary = stringResource(R.string.pref_summary_gesture_exclusion_right),
+                                value = asBundle.fullscreenGestureExclusionRightStartPercent.toFloat()..
+                                        asBundle.fullscreenGestureExclusionRightEndPercent.toFloat(),
+                                onValueChange = { range ->
+                                    asBundle = asBundle.copy(
+                                        fullscreenGestureExclusionRightStartPercent =
+                                            range.start.roundToInt().coerceIn(0, 100),
+                                        fullscreenGestureExclusionRightEndPercent =
+                                            range.endInclusive.roundToInt().coerceIn(0, 100),
+                                    )
+                                },
+                                valueRange = 0f..100f,
+                                steps = 19,
+                                unit = "%",
+                                displayFormatter = { it.roundToInt().toString() },
+                                inputInitialValues =
+                                    asBundle.fullscreenGestureExclusionRightStartPercent.toString() to
+                                            asBundle.fullscreenGestureExclusionRightEndPercent.toString(),
+                                inputFilter = { it.filter(Char::isDigit) },
+                                inputValueRange = 0f..100f,
+                                onInputConfirm = { firstInput, secondInput ->
+                                    firstInput.toIntOrNull()?.let { first ->
+                                        secondInput.toIntOrNull()?.let { second ->
+                                            asBundle = asBundle.copy(
+                                                fullscreenGestureExclusionRightStartPercent =
+                                                    minOf(first, second).coerceIn(0, 100),
+                                                fullscreenGestureExclusionRightEndPercent =
+                                                    maxOf(first, second).coerceIn(0, 100),
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
                 SwitchPreference(
                     title = stringResource(R.string.pref_title_show_virtual_buttons),
                     summary = stringResource(R.string.pref_summary_show_virtual_buttons),
