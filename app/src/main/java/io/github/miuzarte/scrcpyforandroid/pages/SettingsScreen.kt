@@ -71,6 +71,12 @@ private val languageLabelRes = mapOf(
 private val languages = listOf(AppLocale.FOLLOW_SYSTEM) + AppLocale.SUPPORTED_TAGS
 private const val TERMINAL_FONT_RELATIVE_PATH = "terminal/font.ttf"
 
+internal fun filterAdbKeyNameInput(value: String): String =
+    value.filter {
+        it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' ||
+            it == '_' || it == '-' || it == '.'
+    }
+
 suspend fun clearTerminalFont(context: Context) =
     withContext(Dispatchers.IO) {
         val target = File(
@@ -972,7 +978,7 @@ fun SettingsPage(
                         )
                         SuperTextField(
                             value = adbKeyNameInput,
-                            onValueChange = { adbKeyNameInput = it },
+                            onValueChange = { adbKeyNameInput = filterAdbKeyNameInput(it) },
                             onFocusLost = {
                                 if (adbKeyNameInput == AppSettings.ADB_KEY_NAME.defaultValue)
                                     adbKeyNameInput = ""
@@ -985,6 +991,11 @@ fun SettingsPage(
                             useLabelAsPlaceholder = true,
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = stringResource(R.string.pref_summary_custom_adb_key),
+                            color = colorScheme.onSurfaceVariantSummary,
+                            fontSize = textStyles.body2.fontSize,
                         )
                     }
                     Column(

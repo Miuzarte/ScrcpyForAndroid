@@ -251,6 +251,7 @@
     <string name="pref_summary_battery_optimization">Fix ADB disconnection when Scrcpy switches to background and cannot reach the network.\nApp battery usage -> Allow background usage -> Unrestricted.\nModified power settings in domestic ROMs can generally be found in the corresponding modified app settings</string>
     <string name="pref_title_app_info">App info</string>
     <string name="pref_title_custom_adb_key">Custom ADB key name</string>
+    <string name="pref_summary_custom_adb_key">Only ASCII letters, digits, underscores, hyphens and dots are allowed</string>
     <string name="pref_title_adb_private_key">ADB private key</string>
     <string name="pref_title_adb_public_key">ADB public key</string>
     <string name="pref_adb_key_not_imported">Not imported</string>

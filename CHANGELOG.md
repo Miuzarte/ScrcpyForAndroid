@@ -5,6 +5,7 @@
 - 重构: 更新 miuix 引入 OS4 玻璃组件
 - 新增: 全屏时屏蔽左右两侧边缘手势
   - 参考: [tiann/iDroid](https://github.com/tiann/iDroid)
+- 修复: ADB 密钥名白名单过滤输入字符
 
 ## 0.7.3
 

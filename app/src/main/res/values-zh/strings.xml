@@ -250,6 +250,7 @@
     <string name="pref_summary_battery_optimization">解决 Scrcpy 切换到后台时无法联网导致 ADB 断连\n应用的电池使用情况 -> 允许后台使用 -> 无限制\n国产ROM魔改的电源设置一般都可在对应的魔改应用设置中找到</string>
     <string name="pref_title_app_info">应用信息</string>
     <string name="pref_title_custom_adb_key">自定义 ADB 密钥名</string>
+    <string name="pref_summary_custom_adb_key">仅允许 ASCII 字母、数字、下划线、连字符、点号</string>
     <string name="pref_title_adb_private_key">ADB 私钥</string>
     <string name="pref_title_adb_public_key">ADB 公钥</string>
     <string name="pref_adb_key_not_imported">未导入</string>
