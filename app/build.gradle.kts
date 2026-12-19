@@ -22,6 +22,7 @@ val singleAbi = configuredAbiList.singleOrNull()
 android {
     namespace = "io.github.miuzarte.scrcpyforandroid"
     compileSdk = 37
+    compileSdkMinor = 2
 
     signingConfigs {
         create("release") {
