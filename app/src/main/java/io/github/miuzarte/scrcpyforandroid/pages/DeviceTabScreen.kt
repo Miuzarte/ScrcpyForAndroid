@@ -534,7 +534,7 @@ internal fun DeviceTabPage(
         // USB 设备条目置顶, 与无线设备构成同一列表
         UsbDevicesSection()
         // 两个列表之间补上 LazyColumn 的 item 间隔 (原来各自是一个 item 时由 itemSpacing 提供);
-        // 无 USB 设备时容器高度为 0, 不再额外占位
+        // 无 USB 设备时容器高度为 0, 不额外占位
         if (usbDevices.isNotEmpty()) Spacer(Modifier.height(UiSpacing.PageItem))
         DeviceTileList(
             devices = savedShortcuts,

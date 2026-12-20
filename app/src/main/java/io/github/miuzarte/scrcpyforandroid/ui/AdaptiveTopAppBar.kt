@@ -1,6 +1,8 @@
 package io.github.miuzarte.scrcpyforandroid.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -47,6 +49,11 @@ fun AdaptiveTopAppBar(
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
 ) {
+    val spacedActions: @Composable RowScope.() -> Unit = {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            actions()
+        }
+    }
     if (LocalTopAppBarStyle.current == AppSettings.TopAppBarStyle.GLASS) {
         val backdrop = LocalTopAppBarBackdrop.current
         val surfaceColor = colorScheme.surface
@@ -73,7 +80,7 @@ fun AdaptiveTopAppBar(
             defaultWindowInsetsPadding = defaultWindowInsetsPadding,
             titleAlpha = titleAlpha,
             navigationIcon = navigationIcon,
-            actions = actions,
+            actions = spacedActions,
             bottomContent = bottomContent,
         )
     } else if (compact) {
@@ -85,7 +92,7 @@ fun AdaptiveTopAppBar(
             scrollBehavior = scrollBehavior,
             defaultWindowInsetsPadding = defaultWindowInsetsPadding,
             navigationIcon = navigationIcon,
-            actions = actions,
+            actions = spacedActions,
             bottomContent = bottomContent,
         )
     } else {
@@ -98,7 +105,7 @@ fun AdaptiveTopAppBar(
             scrollBehavior = scrollBehavior,
             defaultWindowInsetsPadding = defaultWindowInsetsPadding,
             navigationIcon = navigationIcon,
-            actions = actions,
+            actions = spacedActions,
             bottomContent = bottomContent,
         )
     }

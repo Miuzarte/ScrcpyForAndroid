@@ -16,6 +16,7 @@
 ## 顶栏与滚动
 
 - `AdaptiveTopAppBar` 根据 `LocalTopAppBarStyle` 选择 Original 或 Glass; compact 的 Glass 顶栏传 `stroke = null`
+- `AdaptiveTopAppBar` 的 actions 统一用 `Row` 和 8dp 间距排列
 - Glass 顶栏的 `isContentScrolled` 取 `scrollBehavior.state.contentOffset < -1f || overscrollOffset < -1f`; 没有 `ScrollBehavior` 时始终为 `false`
 - 项目共享 `LazyColumn` 把 `.overScrollVertical(...)` 的偏移写入 `scrollBehavior.state.overscrollOffset`, 并接入 `nestedScrollConnection`; 需要滚动驱动 Glass 状态的页面, 顶栏和列表必须共用同一个 `ScrollBehavior`
 - `LazyColumn` 在回到首项顶部时清除残留的 `contentOffset`, 避免可折叠顶栏在 fling 后保持负偏移
@@ -30,7 +31,7 @@
 - Miuix 的 `GlassDropdownPreference` 只接受扁平 `items`; 分组下拉使用 `miuix/GlassGroupedDropdownPreference`, 它在一个 popup 中按组绘制分隔线, 并在箭头前显示已选值
 - Glass 浮层必须显式接收 `backdrop: Backdrop?`; 调用方通常传 `LocalPageBackdrop.current`, `null` 使用不透明回退
 - 模糊采样时 `layerBackdrop(blurBackdrop)` 只放在内容 `Box` 上, 不放在顶栏的 `modifier` 上
-- 共享 `LazyColumn` 已应用 `.imePadding().consumeWindowInsets(WindowInsets.ime)`; 页面 `Scaffold` 不再重复加 IME padding
+- 共享 `LazyColumn` 已应用 `.imePadding().consumeWindowInsets(WindowInsets.ime)`; 页面 `Scaffold` 不重复加 IME padding
 - `GlassDialog` 与 `GlassBottomSheet` 保持 `defaultWindowInsetsPadding = true`, 由宿主处理 IME 与系统栏 inset; `AdaptiveTopAppBar` 默认同样处理; `GlassNavigationBar` 在 `MainScreen` 中手动定位, 因此传 `false`
 
 数据流和导航结构见 [architecture.md](architecture.md)。

@@ -37,7 +37,7 @@ internal class DeviceAdbConnectionCoordinator(
     suspend fun connectWithTimeout(host: String, port: Int, timeoutMs: Long) {
         withContext(Dispatchers.IO) {
             val resolved = resolveHost(host)
-            // 不再使用 withTimeout 包裹, 因为 Java 阻塞 Socket 无法被协程取消中断
+            // 不使用 withTimeout 包裹, 因为 Java 阻塞 Socket 无法被协程取消中断
             // 超时由 socket.connect(address, timeoutMs) 自身控制, 取消由
             // NativeAdbService.cancelPendingConnect() 处理
             adbService.connect(resolved, port, timeout = timeoutMs.milliseconds)

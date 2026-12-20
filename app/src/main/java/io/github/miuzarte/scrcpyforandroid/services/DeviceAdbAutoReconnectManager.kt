@@ -34,7 +34,7 @@ internal class DeviceAdbAutoReconnectManager(
         onReconnectSuccess: suspend (host: String, port: Int) -> Unit,
         onReconnectFailure: suspend (Throwable) -> Unit,
     ) {
-        // 启动前记录连接类型, 后续不再依赖 stateStore
+        // 启动前记录连接类型, 后续不依赖 stateStore
         val initialTarget = stateStore.state.value.adbSession.currentTarget
         val connectionType = initialTarget?.connectionType ?: DeviceConnectionType.LAN
 
