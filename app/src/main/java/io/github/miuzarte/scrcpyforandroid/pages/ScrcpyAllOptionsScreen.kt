@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.ScrcpyPresets
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
+import io.github.miuzarte.scrcpyforandroid.miuix.GlassGroupedDropdownPreference
 import io.github.miuzarte.scrcpyforandroid.miuix.SpinnerEntry
 import io.github.miuzarte.scrcpyforandroid.models.DeviceShortcuts
 import io.github.miuzarte.scrcpyforandroid.models.ScrcpyOptions.Crop
@@ -449,6 +450,11 @@ internal fun ScrcpyAllOptionsPage(
             .indexOfFirst { it.string == soBundle.videoSource }
             .coerceAtLeast(0)
     }
+
+    val captureOrientation = remember(soBundle.captureOrientation) {
+        Orientation.entries.getOrNull(soBundle.captureOrientation) ?: Orientation.ORIENT_0
+    }
+    val captureFlipLabel = stringResource(R.string.scrcpyopt_capture_orientation_flip)
 
     val textAuto = stringResource(R.string.text_auto)
     val textDefault = stringResource(R.string.text_default)
@@ -1200,6 +1206,41 @@ internal fun ScrcpyAllOptionsPage(
                             videoSource = VideoSource.entries[it].string,
                         )
                     },
+                )
+                GlassGroupedDropdownPreference(
+                    backdrop = LocalPageBackdrop.current,
+                    title = stringResource(R.string.scrcpyopt_capture_orientation),
+                    summary = "--capture-orientation",
+                    entries = listOf(
+                        DropdownEntry(
+                            items = listOf(
+                                DropdownItem(
+                                    text = captureFlipLabel,
+                                    selected = captureOrientation.isMirror(),
+                                    onClick = {
+                                        soBundle = soBundle.copy(
+                                            captureOrientation = captureOrientation.ordinal xor 4,
+                                        )
+                                    },
+                                ),
+                            ),
+                        ),
+                        DropdownEntry(
+                            items = Orientation.entries.take(4).map { direction ->
+                                DropdownItem(
+                                    text = direction.string,
+                                    selected = captureOrientation.getRotation() == direction,
+                                    onClick = {
+                                        val mirrorBit = if (captureOrientation.isMirror()) 4 else 0
+                                        soBundle = soBundle.copy(
+                                            captureOrientation = direction.ordinal or mirrorBit,
+                                        )
+                                    },
+                                )
+                            },
+                        ),
+                    ),
+                    dismissOnClick = { groupIndex, _ -> groupIndex != 0 },
                 )
                 AnimatedVisibility(soBundle.videoSource == "display") {
                     Column {

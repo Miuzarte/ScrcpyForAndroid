@@ -59,6 +59,7 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
  * @param insideMargin Row padding.
  * @param sizing Popup size limits and window margin.
  * @param visuals Popup material, stroke, shadow and fallback color.
+ * @param dismissOnClick Whether clicking an item closes the popup; receives the non-empty group index and item index.
  * @param onExpandedChange Called when the popup opens or closes.
  */
 @Composable
@@ -78,6 +79,7 @@ fun GlassGroupedDropdownPreference(
     insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    dismissOnClick: (groupIndex: Int, itemIndex: Int) -> Boolean = { _, _ -> true },
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -184,7 +186,7 @@ fun GlassGroupedDropdownPreference(
                 visuals = visuals,
             ) {
                 nonEmptyEntries.forEachIndexed { groupIndex, entry ->
-                    entry.items.forEach { item ->
+                    entry.items.forEachIndexed { itemIndex, item ->
                         GlassPopupItem(
                             text = item.text,
                             summary = item.summary,
@@ -192,7 +194,9 @@ fun GlassGroupedDropdownPreference(
                             selected = item.selected,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                setExpanded(false)
+                                if (dismissOnClick(groupIndex, itemIndex)) {
+                                    setExpanded(false)
+                                }
                                 item.onClick?.invoke()
                             },
                         )

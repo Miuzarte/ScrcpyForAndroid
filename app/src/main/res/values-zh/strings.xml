@@ -544,6 +544,8 @@
     <string name="scrcpyopt_video_codec">视频编码</string>
     <string name="scrcpyopt_video_bitrate">视频码率</string>
     <string name="scrcpyopt_video_source">视频来源</string>
+    <string name="scrcpyopt_capture_orientation">捕获方向</string>
+    <string name="scrcpyopt_capture_orientation_flip">flip</string>
     <string name="scrcpyopt_display_id">监视器 ID</string>
     <string name="scrcpyopt_min_size_alignment">最小尺寸对齐</string>
     <string name="scrcpyopt_min_size_alignment_invalid">对齐值必须是 2 的次方 (1, 2, 4, 8, 16)</string>

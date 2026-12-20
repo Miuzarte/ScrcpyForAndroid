@@ -545,6 +545,8 @@
     <string name="scrcpyopt_video_codec">Video codec</string>
     <string name="scrcpyopt_video_bitrate">Video bitrate</string>
     <string name="scrcpyopt_video_source">Video source</string>
+    <string name="scrcpyopt_capture_orientation">Capture orientation</string>
+    <string name="scrcpyopt_capture_orientation_flip">flip</string>
     <string name="scrcpyopt_display_id">Display ID</string>
     <string name="scrcpyopt_min_size_alignment">Min size alignment</string>
     <string name="scrcpyopt_min_size_alignment_invalid">Alignment must be a power of 2 (1, 2, 4, 8, or 16)</string>
