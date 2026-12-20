@@ -11,7 +11,7 @@ val audioTrack = AudioTrack.Builder()
         .setFlags(AudioAttributes.FLAG_LOW_LATENCY) 
         .build())
     .setAudioFormat(AudioFormat.Builder()
-        .setEncoding(AudioFormat.ENCODING_PCM_16BIT) // TODO: 查看 scrcpy 官方仓库了解实际 PCM 参数 `B:\Git\scrcpy`
+        .setEncoding(AudioFormat.ENCODING_PCM_16BIT) // TODO: 查看 Genymobile/scrcpy 官方仓库了解实际 PCM 参数
         .setSampleRate(48000) // 匹配硬件原生采样率
         .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
         .build())
