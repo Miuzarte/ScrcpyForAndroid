@@ -10,7 +10,7 @@
 
 ## 格式检查
 
-- 提交前由 `.githooks/pre-commit` 运行 `spotlessCheck`
+- 提交前由 `.githooks/pre-commit` 运行 `spotlessCheck` 检查暂存的 Kotlin 与 Gradle Kotlin 脚本
 - 如果检查失败, 先运行 `spotlessApply`, 检查 diff 并重新暂存; 不要用 `--no-verify` 绕过
 - 只改了文档或未暂存 Kotlin 文件时, hook 不运行
 

@@ -1,11 +1,41 @@
 #!/bin/sh
 set -eu
 
-staged_kotlin="$(git diff --cached --name-only --diff-filter=ACMR -- '*.kt' '*.gradle.kts')"
-if [ -z "$staged_kotlin" ]; then
+cd "$(git rev-parse --show-toplevel)"
+
+staged_kotlin="$(
+    git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -- '*.kt' |
+        while IFS= read -r file; do
+            case "$file" in
+                app/src/main/java/io/github/miuzarte/*.kt | app/src/test/java/io/github/miuzarte/*.kt | app/src/androidTest/java/io/github/miuzarte/*.kt)
+                    printf '%s\n' "$file"
+                    ;;
+            esac
+        done
+)"
+staged_kotlin_gradle="$(
+    git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -- '*.gradle.kts' |
+        while IFS= read -r file; do
+            case "$file" in
+                build.gradle.kts | settings.gradle.kts | app/*.gradle.kts)
+                    printf '%s\n' "$file"
+                    ;;
+            esac
+        done
+)"
+
+tasks=""
+if [ -n "$staged_kotlin" ]; then
+    export SPOTLESS_STAGED_KT="$staged_kotlin"
+    tasks="spotlessKotlinCheck"
+fi
+if [ -n "$staged_kotlin_gradle" ]; then
+    export SPOTLESS_STAGED_KTS="$staged_kotlin_gradle"
+    tasks="${tasks:+$tasks }spotlessKotlinGradleCheck"
+fi
+if [ -z "$tasks" ]; then
     exit 0
 fi
 
-cd "$(git rev-parse --show-toplevel)"
-echo "Checking Kotlin formatting with Spotless..."
-exec sh ./gradlew spotlessCheck --console=plain
+echo "Checking staged Kotlin formatting with Spotless..."
+exec sh ./gradlew $tasks --console=plain

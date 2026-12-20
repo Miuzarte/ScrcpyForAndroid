@@ -34,7 +34,8 @@
 
 - 根 `build.gradle.kts` 配置 Spotless 8.12.0 + ktfmt 0.64, 使用 Kotlinlang 风格和 4 空格缩进
 - 只格式化 `io.github.miuzarte` 下的 main/test/androidTest Kotlin 文件和根目录、`app` 的 Gradle Kotlin 脚本; 不处理 `submodule/miuix`、`com.termux` 和生成目录
-- `.githooks/pre-commit` 在暂存区包含 `.kt` 或 `.gradle.kts` 时运行 `spotlessCheck`; 检查失败会阻止提交
+- `.githooks/pre-commit` 在暂存区包含 `.kt` 或 `.gradle.kts` 时只检查这些已暂存文件; 检查失败会阻止提交
+- hook 通过环境变量 `SPOTLESS_STAGED_KT` 和 `SPOTLESS_STAGED_KTS` 限定 Spotless target; 手动运行 `spotlessCheck` 时仍检查全部目标文件
 - 新克隆仓库后执行一次 `git config core.hooksPath .githooks` 启用 hook
 
 测试约定见 [testing.md](testing.md), scrcpy 服务端约束见 [scrcpy.md](scrcpy.md)。
