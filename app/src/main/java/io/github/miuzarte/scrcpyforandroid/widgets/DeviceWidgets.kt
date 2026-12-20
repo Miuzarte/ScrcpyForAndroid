@@ -84,8 +84,8 @@ import top.yukonga.miuix.kmp.glass.*
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import top.yukonga.miuix.kmp.icon.symbol.FullScreen
 import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.MoreConnections
 import top.yukonga.miuix.kmp.icon.symbol.NoNetwork1
-import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Scan
 import top.yukonga.miuix.kmp.icon.symbol.Wlan
 
@@ -135,7 +135,7 @@ internal fun StatusCard(
                     containerColor = streamCardColor,
                     titleColor = streamTextColor,
                     subtitleColor = streamTextColor,
-                    icon = MiuixIcons.Symbol.Ok.toImageVector(),
+                    icon = MiuixIcons.Symbol.MoreConnections.toImageVector(),
                     iconTint = streamIconColor,
                 ),
                 firstSmall = StatusSmallCardSpec(
