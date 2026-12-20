@@ -1,5 +1,6 @@
 package io.github.miuzarte.scrcpyforandroid.widgets
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -43,34 +44,36 @@ fun RecordPreferences(
         stringResource(R.string.text_off)
     }
 
-    ArrowPreference(
-        title = stringResource(R.string.record_title),
-        summary = "--record",
-        enabled = enabled,
-        onClick = {
-            haptic.contextClick()
-            navigator.push(RootScreen.ScrcpyOptionRecord(profileId))
-        },
-        endActions = {
-            Text(
-                text = currentTemplateSummary,
-                color = colorScheme.onSurfaceVariantActions,
-                fontSize = textStyles.body2.fontSize,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-    )
+    Column {
+        ArrowPreference(
+            title = stringResource(R.string.record_title),
+            summary = "--record",
+            enabled = enabled,
+            onClick = {
+                haptic.contextClick()
+                navigator.push(RootScreen.ScrcpyOptionRecord(profileId))
+            },
+            endActions = {
+                Text(
+                    text = currentTemplateSummary,
+                    color = colorScheme.onSurfaceVariantActions,
+                    fontSize = textStyles.body2.fontSize,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+        )
 
-    GlassDropdownPreference(
-        backdrop = LocalPageBackdrop.current,
-        title = stringResource(R.string.record_format),
-        summary = "--record-format",
-        items = formatItems,
-        selectedIndex = formatIndex,
-        enabled = enabled,
-        onSelectedIndexChange = { index ->
-            onRecordFormatChange(supportedFormats[index].string)
-        },
-    )
+        GlassDropdownPreference(
+            backdrop = LocalPageBackdrop.current,
+            title = stringResource(R.string.record_format),
+            summary = "--record-format",
+            items = formatItems,
+            selectedIndex = formatIndex,
+            enabled = enabled,
+            onSelectedIndexChange = { index ->
+                onRecordFormatChange(supportedFormats[index].string)
+            },
+        )
+    }
 }

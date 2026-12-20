@@ -39,8 +39,12 @@ import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 
@@ -66,6 +70,8 @@ fun GlassSpinnerPreference(
     val backdrop = LocalPageBackdrop.current
     var expanded by rememberSaveable { mutableStateOf(false) }
     val mounted = remember { mutableStateOf(false) }
+    var resizeTick by remember { mutableStateOf(false) }
+    val anchor = rememberGlassPopupAnchor()
     var rowBounds by remember { mutableStateOf(Rect.Zero) }
     val actualEnabled = enabled && items.isNotEmpty()
     val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
@@ -82,10 +88,25 @@ fun GlassSpinnerPreference(
         if (expanded) {
             mounted.value = true
         } else if (mounted.value) {
-            delay(350)
+            delay(400)
             mounted.value = false
         }
     }
+
+    LaunchedEffect(actualEnabled) {
+        if (!actualEnabled) setExpanded(false)
+    }
+
+    // 动态列表变化时改变 sizing, 绕过 Miuix 的 intrinsic 尺寸缓存并重新测量
+    LaunchedEffect(items) {
+        resizeTick = !resizeTick
+    }
+    val popupSizing =
+        remember(resizeTick) {
+            GlassPopupSizing(
+                maxHeight = GlassPopupDefaults.MaxHeight + if (resizeTick) 1.dp else 0.dp
+            )
+        }
 
     val actionColor =
         if (actualEnabled) {
@@ -102,19 +123,24 @@ fun GlassSpinnerPreference(
         summaryColor = summaryColor,
         startAction = startAction,
         endActions = {
-            if (showValue && items.isNotEmpty()) {
-                Text(
-                    text = items.getOrNull(selectedIndex)?.title ?: "",
-                    modifier =
-                        Modifier.padding(end = 8.dp)
-                            .align(Alignment.CenterVertically)
-                            .weight(1f, fill = false),
-                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                    color = actionColor,
-                    textAlign = TextAlign.End,
-                )
+            Row(
+                modifier = Modifier.glassPopupAnchorValue(anchor),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (showValue && items.isNotEmpty()) {
+                    Text(
+                        text = items.getOrNull(selectedIndex)?.title ?: "",
+                        modifier =
+                            Modifier.padding(end = 8.dp)
+                                .align(Alignment.CenterVertically)
+                                .weight(1f, fill = false),
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = actionColor,
+                        textAlign = TextAlign.End,
+                    )
+                }
+                DropdownArrowEndAction(actionColor = actionColor)
             }
-            DropdownArrowEndAction(actionColor = actionColor)
         },
         bottomAction = bottomAction,
         insideMargin = insideMargin,
@@ -124,7 +150,7 @@ fun GlassSpinnerPreference(
                 setExpanded(!expanded)
             }
         },
-        holdDownState = expanded,
+        holdDownState = mounted.value,
         enabled = actualEnabled,
     )
 
@@ -139,11 +165,13 @@ fun GlassSpinnerPreference(
         renderInRootScaffold = renderInRootScaffold,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            GlassPopup(
+            GlassDropdownPopup(
                 show = expanded && actualEnabled,
                 onDismissRequest = { setExpanded(false) },
                 anchorBounds = rowBounds,
                 backdrop = backdrop,
+                anchor = anchor,
+                sizing = popupSizing,
             ) {
                 items.forEachIndexed { index, entry ->
                     if (entry.icon != null) {
