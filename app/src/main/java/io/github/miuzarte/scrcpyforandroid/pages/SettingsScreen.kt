@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,45 +45,44 @@ import io.github.miuzarte.scrcpyforandroid.storage.Storage.adbClientData
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.appSettings
 import io.github.miuzarte.scrcpyforandroid.ui.*
 import io.github.miuzarte.scrcpyforandroid.widgets.parseGestureExclusionWidthDp
+import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.Clear
 import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
-import java.io.File
-import kotlin.math.roundToInt
-import android.provider.Settings as AndroidSettings
-import top.yukonga.miuix.kmp.icon.symbol.Clear
-import top.yukonga.miuix.kmp.icon.symbol.File
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
 
-private val languageLabelRes = mapOf(
-    AppLocale.FOLLOW_SYSTEM to R.string.language_follow_system,
-    "en" to R.string.language_english,
-    "zh" to R.string.language_chinese,
-)
+private val languageLabelRes =
+    mapOf(
+        AppLocale.FOLLOW_SYSTEM to R.string.language_follow_system,
+        "en" to R.string.language_english,
+        "zh" to R.string.language_chinese,
+    )
 private val languages = listOf(AppLocale.FOLLOW_SYSTEM) + AppLocale.SUPPORTED_TAGS
 private const val TERMINAL_FONT_RELATIVE_PATH = "terminal/font.ttf"
 
-internal fun filterAdbKeyNameInput(value: String): String =
-    value.filter {
-        it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' ||
-            it == '_' || it == '-' || it == '.'
-    }
+internal fun filterAdbKeyNameInput(value: String): String = value.filter {
+    it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' || it == '-' || it == '.'
+}
 
 suspend fun clearTerminalFont(context: Context) =
     withContext(Dispatchers.IO) {
-        val target = File(
-            context.filesDir,
-            TERMINAL_FONT_RELATIVE_PATH,
-        )
+        val target =
+            File(
+                context.filesDir,
+                TERMINAL_FONT_RELATIVE_PATH,
+            )
         target.exists() && target.delete()
     }
 
@@ -97,8 +97,7 @@ fun queryAdbKeyDisplayName(context: Context, uri: Uri): String? =
         .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
         ?.use { cursor ->
             val columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (columnIndex >= 0 && cursor.moveToFirst()) cursor.getString(columnIndex)
-            else null
+            if (columnIndex >= 0 && cursor.moveToFirst()) cursor.getString(columnIndex) else null
         }
 
 @Composable
@@ -115,19 +114,13 @@ fun SettingsScreen(
             BlurredBar(backdrop = blurBackdrop) {
                 AdaptiveTopAppBar(
                     title = stringResource(R.string.settings_title),
-                    color =
-                        if (blurActive) Color.Transparent
-                        else colorScheme.surface,
+                    color = if (blurActive) Color.Transparent else colorScheme.surface,
                     scrollBehavior = scrollBehavior,
                 )
             }
-        },
+        }
     ) { pagePadding ->
-        Box(
-            modifier =
-                if (blurActive) Modifier.layerBackdrop(blurBackdrop)
-                else Modifier,
-        ) {
+        Box(modifier = if (blurActive) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
             CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
                 SettingsPage(
                     contentPadding = pagePadding,
@@ -167,13 +160,11 @@ fun SettingsPage(
     var asBundle by rememberSaveable(asBundleShared) { mutableStateOf(asBundleShared) }
     val asBundleLatest by rememberUpdatedState(asBundle)
     LaunchedEffect(asBundleShared) {
-        if (asBundle != asBundleShared)
-            asBundle = asBundleShared
+        if (asBundle != asBundleShared) asBundle = asBundleShared
     }
     LaunchedEffect(asBundle) {
         delay(Settings.BUNDLE_SAVE_DELAY)
-        if (asBundle != asBundleSharedLatest)
-            appSettings.saveBundle(asBundle)
+        if (asBundle != asBundleSharedLatest) appSettings.saveBundle(asBundle)
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -183,152 +174,174 @@ fun SettingsPage(
         }
     }
 
-    val fullscreenVirtualButtonDock = remember(asBundle.fullscreenVirtualButtonDock) {
-        FullscreenVirtualButtonDock.fromStoredValue(asBundle.fullscreenVirtualButtonDock)
-    }
+    val fullscreenVirtualButtonDock =
+        remember(asBundle.fullscreenVirtualButtonDock) {
+            FullscreenVirtualButtonDock.fromStoredValue(asBundle.fullscreenVirtualButtonDock)
+        }
 
-    val customServerVersionShowInput = rememberSaveable(asBundle.customServerUri) {
-        asBundle.customServerUri.isNotBlank()
-    }
-    var customServerVersionInput by rememberSaveable(asBundle.customServerVersion) {
-        mutableStateOf(asBundle.customServerVersion)
-    }
-    var serverRemotePathInput by rememberSaveable(asBundle.serverRemotePath) {
-        mutableStateOf(
-            if (asBundle.serverRemotePath == AppSettings.SERVER_REMOTE_PATH.defaultValue) ""
-            else asBundle.serverRemotePath,
-        )
-    }
+    val customServerVersionShowInput =
+        rememberSaveable(asBundle.customServerUri) {
+            asBundle.customServerUri.isNotBlank()
+        }
+    var customServerVersionInput by
+        rememberSaveable(asBundle.customServerVersion) {
+            mutableStateOf(asBundle.customServerVersion)
+        }
+    var serverRemotePathInput by
+        rememberSaveable(asBundle.serverRemotePath) {
+            mutableStateOf(
+                if (asBundle.serverRemotePath == AppSettings.SERVER_REMOTE_PATH.defaultValue) ""
+                else asBundle.serverRemotePath
+            )
+        }
 
-    var adbKeyNameInput by rememberSaveable(asBundle.adbKeyName) {
-        mutableStateOf(
-            if (asBundle.adbKeyName == AppSettings.ADB_KEY_NAME.defaultValue) ""
-            else asBundle.adbKeyName,
-        )
-    }
+    var adbKeyNameInput by
+        rememberSaveable(asBundle.adbKeyName) {
+            mutableStateOf(
+                if (asBundle.adbKeyName == AppSettings.ADB_KEY_NAME.defaultValue) ""
+                else asBundle.adbKeyName
+            )
+        }
 
-    var gamepadDeviceNameInput by rememberSaveable(asBundle.gamepadDeviceName) {
-        mutableStateOf(
-            if (asBundle.gamepadDeviceName == AppSettings.GAMEPAD_DEVICE_NAME.defaultValue) ""
-            else asBundle.gamepadDeviceName,
-        )
-    }
+    var gamepadDeviceNameInput by
+        rememberSaveable(asBundle.gamepadDeviceName) {
+            mutableStateOf(
+                if (asBundle.gamepadDeviceName == AppSettings.GAMEPAD_DEVICE_NAME.defaultValue) ""
+                else asBundle.gamepadDeviceName
+            )
+        }
 
-    val adbPrivateKeyPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            runCatching {
-                val fileName = queryAdbKeyDisplayName(context, uri)
-                    ?.takeIf { it.isNotBlank() }
-                    ?: uri.lastPathSegment.orEmpty()
-                DirectAdbTransport.importPrivateKey(readTextFromUri(context, uri), fileName)
-            }.onSuccess {
-                AppRuntime.snackbar(R.string.pref_adb_private_key_imported, it.fingerprint)
-            }.onFailure { e ->
-                AppRuntime.snackbar(
-                    R.string.pref_adb_key_import_failed,
-                    e.message ?: e.javaClass.simpleName,
-                )
+    val adbPrivateKeyPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                runCatching {
+                    val fileName =
+                        queryAdbKeyDisplayName(context, uri)?.takeIf { it.isNotBlank() }
+                            ?: uri.lastPathSegment.orEmpty()
+                    DirectAdbTransport.importPrivateKey(readTextFromUri(context, uri), fileName)
+                }
+                    .onSuccess {
+                        AppRuntime.snackbar(R.string.pref_adb_private_key_imported, it.fingerprint)
+                    }
+                    .onFailure { e ->
+                        AppRuntime.snackbar(
+                            R.string.pref_adb_key_import_failed,
+                            e.message ?: e.javaClass.simpleName,
+                        )
+                    }
             }
         }
-    }
-    val adbPublicKeyPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            runCatching {
-                val fileName = queryAdbKeyDisplayName(context, uri)
-                    ?.takeIf { it.isNotBlank() }
-                    ?: uri.lastPathSegment.orEmpty()
-                DirectAdbTransport.importPublicKey(readTextFromUri(context, uri), fileName)
-            }.onSuccess {
-                AppRuntime.snackbar(R.string.pref_adb_public_key_imported_snackbar, it.fingerprint)
-            }.onFailure { e ->
-                AppRuntime.snackbar(
-                    R.string.pref_adb_key_import_failed,
-                    e.message ?: e.javaClass.simpleName,
-                )
+    val adbPublicKeyPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                runCatching {
+                    val fileName =
+                        queryAdbKeyDisplayName(context, uri)?.takeIf { it.isNotBlank() }
+                            ?: uri.lastPathSegment.orEmpty()
+                    DirectAdbTransport.importPublicKey(readTextFromUri(context, uri), fileName)
+                }
+                    .onSuccess {
+                        AppRuntime.snackbar(
+                            R.string.pref_adb_public_key_imported_snackbar,
+                            it.fingerprint,
+                        )
+                    }
+                    .onFailure { e ->
+                        AppRuntime.snackbar(
+                            R.string.pref_adb_key_import_failed,
+                            e.message ?: e.javaClass.simpleName,
+                        )
+                    }
             }
         }
-    }
 
     var exportingKey by rememberSaveable { mutableStateOf<String?>(null) }
     var showResetKeyConfirm by rememberSaveable { mutableStateOf(false) }
 
-    val exportPrivateKeyPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("*/*"),
-    ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    DirectAdbTransport.privateKey
-                    val pem = DirectAdbTransport.getPrivateKeyPem()
-                        ?: error("Private key not available")
-                    context.contentResolver.openOutputStream(uri)?.use { os ->
-                        os.write(pem.toByteArray())
-                    } ?: error("Cannot open output stream")
+    val exportPrivateKeyPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri: Uri?
+            ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        DirectAdbTransport.privateKey
+                        val pem =
+                            DirectAdbTransport.getPrivateKeyPem()
+                                ?: error("Private key not available")
+                        context.contentResolver.openOutputStream(uri)?.use { os ->
+                            os.write(pem.toByteArray())
+                        } ?: error("Cannot open output stream")
+                    }
                 }
-            }.onSuccess {
-                AppRuntime.snackbar(R.string.pref_adb_key_exported_file)
-            }.onFailure { e ->
-                AppRuntime.snackbar(
-                    R.string.pref_adb_key_export_failed,
-                    e.message ?: e.javaClass.simpleName,
-                )
+                    .onSuccess {
+                        AppRuntime.snackbar(R.string.pref_adb_key_exported_file)
+                    }
+                    .onFailure { e ->
+                        AppRuntime.snackbar(
+                            R.string.pref_adb_key_export_failed,
+                            e.message ?: e.javaClass.simpleName,
+                        )
+                    }
             }
         }
-    }
 
-    val exportPublicKeyPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("*/*"),
-    ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    DirectAdbTransport.publicKeyX509
-                    val pem = DirectAdbTransport.getPublicKeyPem()
-                        ?: error("Public key not available")
-                    context.contentResolver.openOutputStream(uri)?.use { os ->
-                        os.write(pem.toByteArray())
-                    } ?: error("Cannot open output stream")
+    val exportPublicKeyPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri: Uri?
+            ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        DirectAdbTransport.publicKeyX509
+                        val pem =
+                            DirectAdbTransport.getPublicKeyPem()
+                                ?: error("Public key not available")
+                        context.contentResolver.openOutputStream(uri)?.use { os ->
+                            os.write(pem.toByteArray())
+                        } ?: error("Cannot open output stream")
+                    }
                 }
-            }.onSuccess {
-                AppRuntime.snackbar(R.string.pref_adb_key_exported_file)
-            }.onFailure { e ->
-                AppRuntime.snackbar(
-                    R.string.pref_adb_key_export_failed,
-                    e.message ?: e.javaClass.simpleName,
-                )
+                    .onSuccess {
+                        AppRuntime.snackbar(R.string.pref_adb_key_exported_file)
+                    }
+                    .onFailure { e ->
+                        AppRuntime.snackbar(
+                            R.string.pref_adb_key_export_failed,
+                            e.message ?: e.javaClass.simpleName,
+                        )
+                    }
             }
         }
-    }
 
-    val updateSummary = stringResource(R.string.pref_update_current, BuildConfig.VERSION_NAME) +
+    val updateSummary =
+        stringResource(R.string.pref_update_current, BuildConfig.VERSION_NAME) +
             when (val state = updateState) {
                 AppUpdateChecker.State.Idle -> ""
                 AppUpdateChecker.State.Checking -> stringResource(R.string.pref_update_checking)
                 AppUpdateChecker.State.Error -> stringResource(R.string.pref_update_failed)
 
-                is AppUpdateChecker.State.Ready -> when {
-                    state.release.hasUpdate ->
-                        stringResource(R.string.pref_update_found, state.release.latestVersion)
+                is AppUpdateChecker.State.Ready ->
+                    when {
+                        state.release.hasUpdate ->
+                            stringResource(R.string.pref_update_found, state.release.latestVersion)
 
-                    state.release.currentVersion == state.release.latestVersion.removePrefix("v")
-                            || state.release.currentVersion == state.release.latestVersion ->
-                        stringResource(R.string.pref_update_latest)
+                        state.release.currentVersion ==
+                            state.release.latestVersion.removePrefix("v") ||
+                            state.release.currentVersion == state.release.latestVersion ->
+                            stringResource(R.string.pref_update_latest)
 
-                    else -> stringResource(R.string.pref_update_newer, state.release.latestVersion)
-                }
+                        else ->
+                            stringResource(R.string.pref_update_newer, state.release.latestVersion)
+                    }
             }
 
-    val listState = rememberSaveable(saver = LazyListState.Saver) {
-        LazyListState()
-    }
+    val listState =
+        rememberSaveable(saver = LazyListState.Saver) {
+            LazyListState()
+        }
 
     // 语言选择不走 bundle: AppLocale 是唯一来源
     var selectedLanguageTag by rememberSaveable { mutableStateOf(AppLocale.currentTag(context)) }
@@ -347,9 +360,10 @@ fun SettingsPage(
                     backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.pref_title_language),
                     summary = stringResource(R.string.pref_summary_language),
-                    items = languages.map { tag ->
-                        languageLabelRes[tag]?.let { stringResource(it) } ?: tag
-                    },
+                    items =
+                        languages.map { tag ->
+                            languageLabelRes[tag]?.let { stringResource(it) } ?: tag
+                        },
                     selectedIndex = languages.indexOf(selectedLanguageTag).coerceAtLeast(0),
                     onSelectedIndexChange = { index ->
                         val tag = languages[index]
@@ -381,10 +395,7 @@ fun SettingsPage(
                     enabled = !isScrcpyStreaming,
                     checked = asBundle.lowLatency,
                     onCheckedChange = {
-                        if (!isScrcpyStreaming)
-                            asBundle = asBundle.copy(
-                                lowLatency = it,
-                            )
+                        if (!isScrcpyStreaming) asBundle = asBundle.copy(lowLatency = it)
                     },
                 )
                 SwitchPreference(
@@ -392,9 +403,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_downsize_on_decode_error),
                     checked = asBundle.downsizeOnDecodeError,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            downsizeOnDecodeError = it,
-                        )
+                        asBundle = asBundle.copy(downsizeOnDecodeError = it)
                     },
                 )
                 SwitchPreference(
@@ -402,9 +411,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_debug_info),
                     checked = asBundle.fullscreenDebugInfo,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            fullscreenDebugInfo = it,
-                        )
+                        asBundle = asBundle.copy(fullscreenDebugInfo = it)
                     },
                 )
                 SwitchPreference(
@@ -412,9 +419,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_hide_simple_settings),
                     checked = asBundle.hideSimpleConfigItems,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            hideSimpleConfigItems = it,
-                        )
+                        asBundle = asBundle.copy(hideSimpleConfigItems = it)
                     },
                 )
                 SwitchPreference(
@@ -422,9 +427,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_preview_card_on_top),
                     checked = asBundle.previewCardOnTop,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            previewCardOnTop = it,
-                        )
+                        asBundle = asBundle.copy(previewCardOnTop = it)
                         if (it) AppRuntime.snackbar(R.string.pref_tips_preview_card_on_top)
                     },
                 )
@@ -433,10 +436,10 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_preview_card_height),
                     value = asBundle.devicePreviewCardHeightDp.toFloat(),
                     onValueChange = {
-                        asBundle = asBundle.copy(
-                            devicePreviewCardHeightDp =
-                                it.roundToInt().coerceAtLeast(120),
-                        )
+                        asBundle =
+                            asBundle.copy(
+                                devicePreviewCardHeightDp = it.roundToInt().coerceAtLeast(120)
+                            )
                     },
                     valueRange = 160f..600f,
                     steps = 600 - 160 - 1,
@@ -447,9 +450,8 @@ fun SettingsPage(
                     inputValueRange = 120f..UShort.MAX_VALUE.toFloat(),
                     onInputConfirm = { input ->
                         input.toIntOrNull()?.let {
-                            asBundle = asBundle.copy(
-                                devicePreviewCardHeightDp = it.coerceAtLeast(120),
-                            )
+                            asBundle =
+                                asBundle.copy(devicePreviewCardHeightDp = it.coerceAtLeast(120))
                         }
                     },
                 )
@@ -482,9 +484,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_clipboard_sync),
                     checked = asBundle.realtimeClipboardSyncToDevice,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            realtimeClipboardSyncToDevice = it,
-                        )
+                        asBundle = asBundle.copy(realtimeClipboardSyncToDevice = it)
                     },
                 )
             }
@@ -498,9 +498,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_ignore_rotation_lock),
                     checked = asBundle.fullscreenControlIgnoreSystemRotationLock,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            fullscreenControlIgnoreSystemRotationLock = it,
-                        )
+                        asBundle = asBundle.copy(fullscreenControlIgnoreSystemRotationLock = it)
                     },
                 )
                 SwitchPreference(
@@ -508,9 +506,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_back_to_device),
                     checked = asBundle.fullscreenControlBackToDevice,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            fullscreenControlBackToDevice = it,
-                        )
+                        asBundle = asBundle.copy(fullscreenControlBackToDevice = it)
                     },
                 )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -519,10 +515,11 @@ fun SettingsPage(
                         summary = stringResource(R.string.pref_summary_gesture_exclusion_width),
                         value = asBundle.fullscreenGestureExclusionWidthDp.toFloat(),
                         onValueChange = {
-                            asBundle = asBundle.copy(
-                                fullscreenGestureExclusionWidthDp =
-                                    it.roundToInt().coerceIn(0, 64),
-                            )
+                            asBundle =
+                                asBundle.copy(
+                                    fullscreenGestureExclusionWidthDp =
+                                        it.roundToInt().coerceIn(0, 64)
+                                )
                         },
                         valueRange = 0f..64f,
                         steps = 63,
@@ -535,9 +532,7 @@ fun SettingsPage(
                         inputValueRange = 0f..Float.POSITIVE_INFINITY,
                         onInputConfirm = { input ->
                             parseGestureExclusionWidthDp(input)?.let {
-                                asBundle = asBundle.copy(
-                                    fullscreenGestureExclusionWidthDp = it,
-                                )
+                                asBundle = asBundle.copy(fullscreenGestureExclusionWidthDp = it)
                             }
                         },
                     )
@@ -545,70 +540,86 @@ fun SettingsPage(
                         Column {
                             GlassArrowSlider(
                                 title = stringResource(R.string.pref_title_gesture_exclusion_left),
-                                summary = stringResource(R.string.pref_summary_gesture_exclusion_left),
-                                value = asBundle.fullscreenGestureExclusionLeftStartPercent.toFloat()..
-                                        asBundle.fullscreenGestureExclusionLeftEndPercent.toFloat(),
+                                summary =
+                                    stringResource(R.string.pref_summary_gesture_exclusion_left),
+                                value =
+                                    asBundle.fullscreenGestureExclusionLeftStartPercent
+                                        .toFloat()..asBundle
+                                            .fullscreenGestureExclusionLeftEndPercent
+                                            .toFloat(),
                                 onValueChange = { range ->
-                                    asBundle = asBundle.copy(
-                                        fullscreenGestureExclusionLeftStartPercent =
-                                            range.start.roundToInt().coerceIn(0, 100),
-                                        fullscreenGestureExclusionLeftEndPercent =
-                                            range.endInclusive.roundToInt().coerceIn(0, 100),
-                                    )
+                                    asBundle =
+                                        asBundle.copy(
+                                            fullscreenGestureExclusionLeftStartPercent =
+                                                range.start.roundToInt().coerceIn(0, 100),
+                                            fullscreenGestureExclusionLeftEndPercent =
+                                                range.endInclusive.roundToInt().coerceIn(0, 100),
+                                        )
                                 },
                                 valueRange = 0f..100f,
                                 steps = 19,
                                 unit = "%",
                                 displayFormatter = { it.roundToInt().toString() },
                                 inputInitialValues =
-                                    asBundle.fullscreenGestureExclusionLeftStartPercent.toString() to
-                                            asBundle.fullscreenGestureExclusionLeftEndPercent.toString(),
+                                    asBundle.fullscreenGestureExclusionLeftStartPercent
+                                        .toString() to
+                                        asBundle.fullscreenGestureExclusionLeftEndPercent
+                                            .toString(),
                                 inputFilter = { it.filter(Char::isDigit) },
                                 inputValueRange = 0f..100f,
                                 onInputConfirm = { firstInput, secondInput ->
                                     firstInput.toIntOrNull()?.let { first ->
                                         secondInput.toIntOrNull()?.let { second ->
-                                            asBundle = asBundle.copy(
-                                                fullscreenGestureExclusionLeftStartPercent =
-                                                    minOf(first, second).coerceIn(0, 100),
-                                                fullscreenGestureExclusionLeftEndPercent =
-                                                    maxOf(first, second).coerceIn(0, 100),
-                                            )
+                                            asBundle =
+                                                asBundle.copy(
+                                                    fullscreenGestureExclusionLeftStartPercent =
+                                                        minOf(first, second).coerceIn(0, 100),
+                                                    fullscreenGestureExclusionLeftEndPercent =
+                                                        maxOf(first, second).coerceIn(0, 100),
+                                                )
                                         }
                                     }
                                 },
                             )
                             GlassArrowSlider(
                                 title = stringResource(R.string.pref_title_gesture_exclusion_right),
-                                summary = stringResource(R.string.pref_summary_gesture_exclusion_right),
-                                value = asBundle.fullscreenGestureExclusionRightStartPercent.toFloat()..
-                                        asBundle.fullscreenGestureExclusionRightEndPercent.toFloat(),
+                                summary =
+                                    stringResource(R.string.pref_summary_gesture_exclusion_right),
+                                value =
+                                    asBundle.fullscreenGestureExclusionRightStartPercent
+                                        .toFloat()..asBundle
+                                            .fullscreenGestureExclusionRightEndPercent
+                                            .toFloat(),
                                 onValueChange = { range ->
-                                    asBundle = asBundle.copy(
-                                        fullscreenGestureExclusionRightStartPercent =
-                                            range.start.roundToInt().coerceIn(0, 100),
-                                        fullscreenGestureExclusionRightEndPercent =
-                                            range.endInclusive.roundToInt().coerceIn(0, 100),
-                                    )
+                                    asBundle =
+                                        asBundle.copy(
+                                            fullscreenGestureExclusionRightStartPercent =
+                                                range.start.roundToInt().coerceIn(0, 100),
+                                            fullscreenGestureExclusionRightEndPercent =
+                                                range.endInclusive.roundToInt().coerceIn(0, 100),
+                                        )
                                 },
                                 valueRange = 0f..100f,
                                 steps = 19,
                                 unit = "%",
                                 displayFormatter = { it.roundToInt().toString() },
                                 inputInitialValues =
-                                    asBundle.fullscreenGestureExclusionRightStartPercent.toString() to
-                                            asBundle.fullscreenGestureExclusionRightEndPercent.toString(),
+                                    asBundle.fullscreenGestureExclusionRightStartPercent
+                                        .toString() to
+                                        asBundle.fullscreenGestureExclusionRightEndPercent
+                                            .toString(),
                                 inputFilter = { it.filter(Char::isDigit) },
                                 inputValueRange = 0f..100f,
                                 onInputConfirm = { firstInput, secondInput ->
                                     firstInput.toIntOrNull()?.let { first ->
                                         secondInput.toIntOrNull()?.let { second ->
-                                            asBundle = asBundle.copy(
-                                                fullscreenGestureExclusionRightStartPercent =
-                                                    minOf(first, second).coerceIn(0, 100),
-                                                fullscreenGestureExclusionRightEndPercent =
-                                                    maxOf(first, second).coerceIn(0, 100),
-                                            )
+                                            asBundle =
+                                                asBundle.copy(
+                                                    fullscreenGestureExclusionRightStartPercent =
+                                                        minOf(first, second).coerceIn(0, 100),
+                                                    fullscreenGestureExclusionRightEndPercent =
+                                                        maxOf(first, second).coerceIn(0, 100),
+                                                )
                                         }
                                     }
                                 },
@@ -621,9 +632,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_show_virtual_buttons),
                     checked = asBundle.showFullscreenVirtualButtons,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            showFullscreenVirtualButtons = it,
-                        )
+                        asBundle = asBundle.copy(showFullscreenVirtualButtons = it)
                     },
                 )
                 AnimatedVisibility(asBundle.showFullscreenVirtualButtons) {
@@ -631,61 +640,81 @@ fun SettingsPage(
                         GlassGroupedDropdownPreference(
                             backdrop = LocalPageBackdrop.current,
                             title = stringResource(R.string.pref_title_virtual_button_direction),
-                            summary = stringResource(
-                                if (fullscreenVirtualButtonDock.isFixed) R.string.dock_fixed
-                                else R.string.dock_follow,
-                            ) +
+                            summary =
+                                stringResource(
+                                    if (fullscreenVirtualButtonDock.isFixed) R.string.dock_fixed
+                                    else R.string.dock_follow
+                                ) +
                                     stringResource(R.string.dock_display_on) +
                                     stringResource(fullscreenVirtualButtonDock.directionLabelResId),
-                            entries = listOf(
-                                DropdownEntry(
-                                    items = FullscreenVirtualButtonDock
-                                        .modeItemsResIds.mapIndexed { index, id ->
-                                            DropdownItem(
-                                                text = stringResource(id),
-                                                selected = index == fullscreenVirtualButtonDock.modeIndex,
-                                                onClick = {
-                                                    asBundle = asBundle.copy(
-                                                        fullscreenVirtualButtonDock = FullscreenVirtualButtonDock
-                                                            .fromModeAndDirection(
-                                                                modeIndex = index,
-                                                                directionIndex = fullscreenVirtualButtonDock.directionIndex,
-                                                            )
-                                                            .toStoredValue(),
+                            entries =
+                                listOf(
+                                    DropdownEntry(
+                                        items =
+                                            FullscreenVirtualButtonDock.modeItemsResIds
+                                                .mapIndexed { index, id ->
+                                                    DropdownItem(
+                                                        text = stringResource(id),
+                                                        selected =
+                                                            index ==
+                                                                fullscreenVirtualButtonDock
+                                                                    .modeIndex,
+                                                        onClick = {
+                                                            asBundle =
+                                                                asBundle.copy(
+                                                                    fullscreenVirtualButtonDock =
+                                                                        FullscreenVirtualButtonDock
+                                                                            .fromModeAndDirection(
+                                                                                modeIndex = index,
+                                                                                directionIndex =
+                                                                                    fullscreenVirtualButtonDock
+                                                                                        .directionIndex,
+                                                                            )
+                                                                            .toStoredValue()
+                                                                )
+                                                        },
                                                     )
-                                                },
-                                            )
-                                        },
-                                ),
-                                DropdownEntry(
-                                    items = FullscreenVirtualButtonDock
-                                        .directionItemsResIds.mapIndexed { index, id ->
-                                            DropdownItem(
-                                                text = stringResource(id),
-                                                selected = index == fullscreenVirtualButtonDock.directionIndex,
-                                                onClick = {
-                                                    asBundle = asBundle.copy(
-                                                        fullscreenVirtualButtonDock = FullscreenVirtualButtonDock
-                                                            .fromModeAndDirection(
-                                                                modeIndex = fullscreenVirtualButtonDock.modeIndex,
-                                                                directionIndex = index,
-                                                            )
-                                                            .toStoredValue(),
+                                                }
+                                    ),
+                                    DropdownEntry(
+                                        items =
+                                            FullscreenVirtualButtonDock.directionItemsResIds
+                                                .mapIndexed { index, id ->
+                                                    DropdownItem(
+                                                        text = stringResource(id),
+                                                        selected =
+                                                            index ==
+                                                                fullscreenVirtualButtonDock
+                                                                    .directionIndex,
+                                                        onClick = {
+                                                            asBundle =
+                                                                asBundle.copy(
+                                                                    fullscreenVirtualButtonDock =
+                                                                        FullscreenVirtualButtonDock
+                                                                            .fromModeAndDirection(
+                                                                                modeIndex =
+                                                                                    fullscreenVirtualButtonDock
+                                                                                        .modeIndex,
+                                                                                directionIndex =
+                                                                                    index,
+                                                                            )
+                                                                            .toStoredValue()
+                                                                )
+                                                        },
                                                     )
-                                                },
-                                            )
-                                        },
+                                                }
+                                    ),
                                 ),
-                            ),
                         )
                         GlassArrowSlider(
                             title = stringResource(R.string.pref_title_virtual_button_height),
                             value = asBundle.fullscreenVirtualButtonHeightDp.toFloat(),
                             onValueChange = {
-                                asBundle = asBundle.copy(
-                                    fullscreenVirtualButtonHeightDp =
-                                        it.roundToInt().coerceIn(16, 80),
-                                )
+                                asBundle =
+                                    asBundle.copy(
+                                        fullscreenVirtualButtonHeightDp =
+                                            it.roundToInt().coerceIn(16, 80)
+                                    )
                             },
                             valueRange = 16f..80f,
                             steps = 80 - 16 - 1,
@@ -696,10 +725,10 @@ fun SettingsPage(
                             inputValueRange = 1f..160f,
                             onInputConfirm = { input ->
                                 input.toIntOrNull()?.let {
-                                    asBundle = asBundle.copy(
-                                        fullscreenVirtualButtonHeightDp =
-                                            it.coerceIn(1, 160),
-                                    )
+                                    asBundle =
+                                        asBundle.copy(
+                                            fullscreenVirtualButtonHeightDp = it.coerceIn(1, 160)
+                                        )
                                 }
                             },
                         )
@@ -710,9 +739,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_show_floating_button),
                     checked = asBundle.showFullscreenFloatingButton,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            showFullscreenFloatingButton = it,
-                        )
+                        asBundle = asBundle.copy(showFullscreenFloatingButton = it)
                     },
                 )
                 AnimatedVisibility(asBundle.showFullscreenFloatingButton) {
@@ -721,10 +748,11 @@ fun SettingsPage(
                             title = stringResource(R.string.pref_title_floating_button_size),
                             value = asBundle.fullscreenFloatingButtonSizeDp.toFloat(),
                             onValueChange = {
-                                asBundle = asBundle.copy(
-                                    fullscreenFloatingButtonSizeDp =
-                                        it.roundToInt().coerceIn(32, 64),
-                                )
+                                asBundle =
+                                    asBundle.copy(
+                                        fullscreenFloatingButtonSizeDp =
+                                            it.roundToInt().coerceIn(32, 64)
+                                    )
                             },
                             valueRange = 32f..64f,
                             steps = 64 - 32 - 1,
@@ -735,60 +763,68 @@ fun SettingsPage(
                             inputValueRange = 16f..96f,
                             onInputConfirm = { input ->
                                 input.toIntOrNull()?.let {
-                                    asBundle = asBundle.copy(
-                                        fullscreenFloatingButtonSizeDp =
-                                            it.coerceIn(16, 96),
-                                    )
+                                    asBundle =
+                                        asBundle.copy(
+                                            fullscreenFloatingButtonSizeDp = it.coerceIn(16, 96)
+                                        )
                                 }
                             },
                         )
                         GlassArrowSlider(
                             title = stringResource(R.string.pref_title_floating_button_bg_opacity),
-                            value = asBundle.fullscreenFloatingButtonBackgroundAlphaPercent.toFloat(),
+                            value =
+                                asBundle.fullscreenFloatingButtonBackgroundAlphaPercent.toFloat(),
                             onValueChange = {
-                                asBundle = asBundle.copy(
-                                    fullscreenFloatingButtonBackgroundAlphaPercent =
-                                        it.roundToInt().coerceIn(10, 100),
-                                )
+                                asBundle =
+                                    asBundle.copy(
+                                        fullscreenFloatingButtonBackgroundAlphaPercent =
+                                            it.roundToInt().coerceIn(10, 100)
+                                    )
                             },
                             valueRange = 10f..100f,
                             steps = 100 - 10 - 1,
                             unit = "%",
                             displayFormatter = { it.roundToInt().toString() },
-                            inputInitialValue = asBundle.fullscreenFloatingButtonBackgroundAlphaPercent.toString(),
+                            inputInitialValue =
+                                asBundle.fullscreenFloatingButtonBackgroundAlphaPercent.toString(),
                             inputFilter = { it.filter(Char::isDigit) },
                             inputValueRange = 10f..100f,
                             onInputConfirm = { input ->
                                 input.toIntOrNull()?.let {
-                                    asBundle = asBundle.copy(
-                                        fullscreenFloatingButtonBackgroundAlphaPercent =
-                                            it.coerceIn(10, 100),
-                                    )
+                                    asBundle =
+                                        asBundle.copy(
+                                            fullscreenFloatingButtonBackgroundAlphaPercent =
+                                                it.coerceIn(10, 100)
+                                        )
                                 }
                             },
                         )
                         GlassArrowSlider(
-                            title = stringResource(R.string.pref_title_floating_button_ring_opacity),
+                            title =
+                                stringResource(R.string.pref_title_floating_button_ring_opacity),
                             value = asBundle.fullscreenFloatingButtonRingAlphaPercent.toFloat(),
                             onValueChange = {
-                                asBundle = asBundle.copy(
-                                    fullscreenFloatingButtonRingAlphaPercent =
-                                        it.roundToInt().coerceIn(0, 100),
-                                )
+                                asBundle =
+                                    asBundle.copy(
+                                        fullscreenFloatingButtonRingAlphaPercent =
+                                            it.roundToInt().coerceIn(0, 100)
+                                    )
                             },
                             valueRange = 0f..100f,
                             steps = 100 - 0 - 1,
                             unit = "%",
                             displayFormatter = { it.roundToInt().toString() },
-                            inputInitialValue = asBundle.fullscreenFloatingButtonRingAlphaPercent.toString(),
+                            inputInitialValue =
+                                asBundle.fullscreenFloatingButtonRingAlphaPercent.toString(),
                             inputFilter = { it.filter(Char::isDigit) },
                             inputValueRange = 0f..100f,
                             onInputConfirm = { input ->
                                 input.toIntOrNull()?.let {
-                                    asBundle = asBundle.copy(
-                                        fullscreenFloatingButtonRingAlphaPercent =
-                                            it.coerceIn(0, 100),
-                                    )
+                                    asBundle =
+                                        asBundle.copy(
+                                            fullscreenFloatingButtonRingAlphaPercent =
+                                                it.coerceIn(0, 100)
+                                        )
                                 }
                             },
                         )
@@ -799,9 +835,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_fullscreen_compat_mode),
                     checked = asBundle.fullscreenCompatibilityMode,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            fullscreenCompatibilityMode = it,
-                        )
+                        asBundle = asBundle.copy(fullscreenCompatibilityMode = it)
                     },
                 )
             }
@@ -830,34 +864,35 @@ fun SettingsPage(
                             useLabelAsPlaceholder = true,
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
-                                Row(
-                                    modifier = Modifier
-                                        .padding(end = UiSpacing.Medium),
-                                ) {
+                                Row(modifier = Modifier.padding(end = UiSpacing.Medium)) {
                                     if (asBundle.customServerUri.isNotBlank())
                                         IconButton(
                                             onClick = {
                                                 haptic.contextClick()
-                                                asBundle = asBundle.copy(
-                                                    customServerUri = "",
-                                                    customServerVersion = "",
-                                                )
-                                            },
+                                                asBundle =
+                                                    asBundle.copy(
+                                                        customServerUri = "",
+                                                        customServerVersion = "",
+                                                    )
+                                            }
                                         ) {
                                             Icon(
-                                                imageVector = MiuixIcons.Symbol.Clear.toImageVector(),
-                                                contentDescription = stringResource(R.string.cd_clear),
+                                                imageVector =
+                                                    MiuixIcons.Symbol.Clear.toImageVector(),
+                                                contentDescription =
+                                                    stringResource(R.string.cd_clear),
                                             )
                                         }
                                     IconButton(
                                         onClick = {
                                             haptic.contextClick()
                                             serverPicker.pick()
-                                        },
+                                        }
                                     ) {
                                         Icon(
                                             imageVector = MiuixIcons.Symbol.File.toImageVector(),
-                                            contentDescription = stringResource(R.string.cd_select_file),
+                                            contentDescription =
+                                                stringResource(R.string.cd_select_file),
                                         )
                                     }
                                 }
@@ -877,12 +912,18 @@ fun SettingsPage(
                                 value = customServerVersionInput,
                                 onValueChange = { customServerVersionInput = it },
                                 onFocusLost = {
-                                    if (customServerVersionInput == AppSettings.CUSTOM_SERVER_VERSION.defaultValue)
-                                        customServerVersionInput = ""
-                                    asBundle = asBundle.copy(
-                                        customServerVersion = customServerVersionInput
-                                            .ifBlank { AppSettings.CUSTOM_SERVER_VERSION.defaultValue },
+                                    if (
+                                        customServerVersionInput ==
+                                            AppSettings.CUSTOM_SERVER_VERSION.defaultValue
                                     )
+                                        customServerVersionInput = ""
+                                    asBundle =
+                                        asBundle.copy(
+                                            customServerVersion =
+                                                customServerVersionInput.ifBlank {
+                                                    AppSettings.CUSTOM_SERVER_VERSION.defaultValue
+                                                }
+                                        )
                                 },
                                 label = Scrcpy.DEFAULT_SERVER_VERSION,
                                 useLabelAsPlaceholder = true,
@@ -903,12 +944,18 @@ fun SettingsPage(
                             value = serverRemotePathInput,
                             onValueChange = { serverRemotePathInput = it },
                             onFocusLost = {
-                                if (serverRemotePathInput == AppSettings.SERVER_REMOTE_PATH.defaultValue)
-                                    serverRemotePathInput = ""
-                                asBundle = asBundle.copy(
-                                    serverRemotePath = serverRemotePathInput
-                                        .ifBlank { AppSettings.SERVER_REMOTE_PATH.defaultValue },
+                                if (
+                                    serverRemotePathInput ==
+                                        AppSettings.SERVER_REMOTE_PATH.defaultValue
                                 )
+                                    serverRemotePathInput = ""
+                                asBundle =
+                                    asBundle.copy(
+                                        serverRemotePath =
+                                            serverRemotePathInput.ifBlank {
+                                                AppSettings.SERVER_REMOTE_PATH.defaultValue
+                                            }
+                                    )
                             },
                             label = Scrcpy.DEFAULT_REMOTE_PATH,
                             useLabelAsPlaceholder = true,
@@ -929,35 +976,37 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_battery_optimization),
                     onClick = {
                         haptic.contextClick()
-                        val appInfoArgs = Bundle().apply {
-                            putString("package", context.packageName)
-                            putInt("uid", context.applicationInfo.uid)
-                        }
-                        val appDetailsIntent = Intent(Intent.ACTION_MAIN).apply {
-                            setClassName(
-                                "com.android.settings",
-                                "com.android.settings.SubSettings",
+                        val appInfoArgs =
+                            Bundle().apply {
+                                putString("package", context.packageName)
+                                putInt("uid", context.applicationInfo.uid)
+                            }
+                        val appDetailsIntent =
+                            Intent(Intent.ACTION_MAIN).apply {
+                                setClassName(
+                                    "com.android.settings",
+                                    "com.android.settings.SubSettings",
+                                )
+                                putExtra(
+                                    ":settings:show_fragment",
+                                    "com.android.settings.applications.appinfo.AppInfoDashboardFragment",
+                                )
+                                putExtra(
+                                    ":settings:show_fragment_title",
+                                    textTitleAppInfo,
+                                )
+                                putExtra(":settings:show_fragment_args", appInfoArgs)
+                                putExtra("package", context.packageName)
+                                putExtra("uid", context.applicationInfo.uid)
+                                putExtra("android.provider.extra.APP_PACKAGE", context.packageName)
+                            }
+                        val requestIntent =
+                            Intent(
+                                AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                "package:${context.packageName}".toUri(),
                             )
-                            putExtra(
-                                ":settings:show_fragment",
-                                "com.android.settings.applications.appinfo.AppInfoDashboardFragment",
-                            )
-                            putExtra(
-                                ":settings:show_fragment_title",
-                                textTitleAppInfo,
-                            )
-                            putExtra(":settings:show_fragment_args", appInfoArgs)
-                            putExtra("package", context.packageName)
-                            putExtra("uid", context.applicationInfo.uid)
-                            putExtra("android.provider.extra.APP_PACKAGE", context.packageName)
-                        }
-                        val requestIntent = Intent(
-                            AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                            "package:${context.packageName}".toUri(),
-                        )
-                        val fallbackIntent = Intent(
-                            AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
-                        )
+                        val fallbackIntent =
+                            Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                         runCatching { context.startActivity(appDetailsIntent) }
                             .recoverCatching { context.startActivity(requestIntent) }
                             .recoverCatching { context.startActivity(fallbackIntent) }
@@ -982,10 +1031,13 @@ fun SettingsPage(
                             onFocusLost = {
                                 if (adbKeyNameInput == AppSettings.ADB_KEY_NAME.defaultValue)
                                     adbKeyNameInput = ""
-                                asBundle = asBundle.copy(
-                                    adbKeyName = adbKeyNameInput
-                                        .ifBlank { AppSettings.ADB_KEY_NAME.defaultValue },
-                                )
+                                asBundle =
+                                    asBundle.copy(
+                                        adbKeyName =
+                                            adbKeyNameInput.ifBlank {
+                                                AppSettings.ADB_KEY_NAME.defaultValue
+                                            }
+                                    )
                             },
                             label = AppSettings.ADB_KEY_NAME.defaultValue,
                             useLabelAsPlaceholder = true,
@@ -1004,7 +1056,7 @@ fun SettingsPage(
                     ) {
                         val hasImportedAdbKey =
                             acBundle.importedPrivateKey.isNotBlank() ||
-                                    acBundle.importedPublicKeyX509.isNotBlank()
+                                acBundle.importedPublicKeyX509.isNotBlank()
                         Text(
                             text = stringResource(R.string.pref_title_adb_private_key),
                             fontWeight = FontWeight.Medium,
@@ -1013,18 +1065,19 @@ fun SettingsPage(
                             value = acBundle.importedPrivateKeyFileName,
                             onValueChange = {},
                             readOnly = true,
-                            label = stringResource(
-                                when {
-                                    acBundle.importedPrivateKey.isBlank() &&
+                            label =
+                                stringResource(
+                                    when {
+                                        acBundle.importedPrivateKey.isBlank() &&
                                             acBundle.rsaPrivateKey.isBlank() ->
-                                        R.string.pref_adb_key_not_imported
+                                            R.string.pref_adb_key_not_imported
 
-                                    acBundle.importedPrivateKey.isNotBlank() ->
-                                        R.string.pref_adb_key_imported
+                                        acBundle.importedPrivateKey.isNotBlank() ->
+                                            R.string.pref_adb_key_imported
 
-                                    else -> R.string.pref_adb_key_generated
-                                },
-                            ),
+                                        else -> R.string.pref_adb_key_generated
+                                    }
+                                ),
                             useLabelAsPlaceholder = true,
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
@@ -1033,38 +1086,44 @@ fun SettingsPage(
                                         onClick = {
                                             haptic.contextClick()
                                             showResetKeyConfirm = true
-                                        },
+                                        }
                                     ) {
                                         Icon(
                                             imageVector =
-                                                if (hasImportedAdbKey) MiuixIcons.Symbol.Clear.toImageVector()
+                                                if (hasImportedAdbKey)
+                                                    MiuixIcons.Symbol.Clear.toImageVector()
                                                 else MiuixIcons.Symbol.Refresh.toImageVector(),
-                                            contentDescription = stringResource(
-                                                if (hasImportedAdbKey) R.string.pref_adb_key_remove
-                                                else R.string.pref_adb_key_regenerate,
-                                            ),
+                                            contentDescription =
+                                                stringResource(
+                                                    if (hasImportedAdbKey)
+                                                        R.string.pref_adb_key_remove
+                                                    else R.string.pref_adb_key_regenerate
+                                                ),
                                         )
                                     }
                                     IconButton(
                                         onClick = {
                                             haptic.contextClick()
                                             exportingKey = "private"
-                                        },
+                                        }
                                     ) {
                                         Icon(
                                             imageVector = MiuixIcons.Symbol.Share.toImageVector(),
-                                            contentDescription = stringResource(R.string.cd_export_adb_key),
+                                            contentDescription =
+                                                stringResource(R.string.cd_export_adb_key),
                                         )
                                     }
                                     IconButton(
                                         onClick = {
                                             haptic.contextClick()
                                             adbPrivateKeyPicker.launch(arrayOf("*/*"))
-                                        },
+                                        }
                                     ) {
                                         Icon(
-                                            imageVector = MiuixIcons.Symbol.Download.toImageVector(),
-                                            contentDescription = stringResource(R.string.cd_select_file),
+                                            imageVector =
+                                                MiuixIcons.Symbol.Download.toImageVector(),
+                                            contentDescription =
+                                                stringResource(R.string.cd_select_file),
                                         )
                                     }
                                 }
@@ -1075,18 +1134,19 @@ fun SettingsPage(
                         modifier = Modifier.padding(horizontal = UiSpacing.Large),
                         verticalArrangement = Arrangement.spacedBy(UiSpacing.Medium),
                     ) {
-                        val publicKeyLabel = stringResource(
-                            when {
-                                acBundle.importedPublicKeyX509.isBlank() &&
+                        val publicKeyLabel =
+                            stringResource(
+                                when {
+                                    acBundle.importedPublicKeyX509.isBlank() &&
                                         acBundle.rsaPublicKeyX509.isBlank() ->
-                                    R.string.pref_adb_key_not_imported
+                                        R.string.pref_adb_key_not_imported
 
-                                acBundle.importedPublicKeyFileName.isNotBlank() ->
-                                    R.string.pref_adb_key_imported
+                                    acBundle.importedPublicKeyFileName.isNotBlank() ->
+                                        R.string.pref_adb_key_imported
 
-                                else -> R.string.pref_adb_key_generated
-                            },
-                        )
+                                    else -> R.string.pref_adb_key_generated
+                                }
+                            )
                         Text(
                             text = stringResource(R.string.pref_title_adb_public_key),
                             fontWeight = FontWeight.Medium,
@@ -1104,22 +1164,25 @@ fun SettingsPage(
                                         onClick = {
                                             haptic.contextClick()
                                             exportingKey = "public"
-                                        },
+                                        }
                                     ) {
                                         Icon(
                                             imageVector = MiuixIcons.Symbol.Share.toImageVector(),
-                                            contentDescription = stringResource(R.string.cd_export_adb_key),
+                                            contentDescription =
+                                                stringResource(R.string.cd_export_adb_key),
                                         )
                                     }
                                     IconButton(
                                         onClick = {
                                             haptic.contextClick()
                                             adbPublicKeyPicker.launch(arrayOf("*/*"))
-                                        },
+                                        }
                                     ) {
                                         Icon(
-                                            imageVector = MiuixIcons.Symbol.Download.toImageVector(),
-                                            contentDescription = stringResource(R.string.cd_select_file),
+                                            imageVector =
+                                                MiuixIcons.Symbol.Download.toImageVector(),
+                                            contentDescription =
+                                                stringResource(R.string.cd_select_file),
                                         )
                                     }
                                 }
@@ -1132,9 +1195,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_auto_discovery),
                     checked = asBundle.adbPairingAutoDiscoverOnDialogOpen,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            adbPairingAutoDiscoverOnDialogOpen = it,
-                        )
+                        asBundle = asBundle.copy(adbPairingAutoDiscoverOnDialogOpen = it)
                     },
                 )
                 SwitchPreference(
@@ -1142,9 +1203,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_auto_reconnect),
                     checked = asBundle.adbAutoReconnectPairedDevice,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            adbAutoReconnectPairedDevice = it,
-                        )
+                        asBundle = asBundle.copy(adbAutoReconnectPairedDevice = it)
                     },
                 )
                 SwitchPreference(
@@ -1152,12 +1211,8 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_auto_load_apps),
                     checked = asBundle.adbAutoLoadAppListOnConnect,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            adbAutoLoadAppListOnConnect = it,
-                        )
-                        if (it) AppRuntime.snackbar(
-                            R.string.pref_warning_list_apps,
-                        )
+                        asBundle = asBundle.copy(adbAutoLoadAppListOnConnect = it)
+                        if (it) AppRuntime.snackbar(R.string.pref_warning_list_apps)
                     },
                 )
                 GlassArrowSlider(
@@ -1165,9 +1220,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_adb_flow_control),
                     value = asBundle.adbFlowControlWindow.toFloat(),
                     onValueChange = {
-                        asBundle = asBundle.copy(
-                            adbFlowControlWindow = it.roundToInt(),
-                        )
+                        asBundle = asBundle.copy(adbFlowControlWindow = it.roundToInt())
                     },
                     valueRange = 0f..4f,
                     steps = 4 - 0 - 1,
@@ -1178,9 +1231,7 @@ fun SettingsPage(
                     inputValueRange = 0f..4f,
                     onInputConfirm = { input ->
                         input.toIntOrNull()?.let {
-                            asBundle = asBundle.copy(
-                                adbFlowControlWindow = it.coerceIn(0, 4),
-                            )
+                            asBundle = asBundle.copy(adbFlowControlWindow = it.coerceIn(0, 4))
                         }
                     },
                 )
@@ -1195,9 +1246,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_terminal_font_size),
                     value = asBundle.terminalFontSizeSp,
                     onValueChange = {
-                        asBundle = asBundle.copy(
-                            terminalFontSizeSp = it.roundToInt().toFloat(),
-                        )
+                        asBundle = asBundle.copy(terminalFontSizeSp = it.roundToInt().toFloat())
                     },
                     valueRange = 1f..32f,
                     steps = 32 - 1 - 1,
@@ -1208,9 +1257,8 @@ fun SettingsPage(
                     inputValueRange = 1f..32f,
                     onInputConfirm = { input ->
                         input.toIntOrNull()?.let {
-                            asBundle = asBundle.copy(
-                                terminalFontSizeSp = it.coerceIn(1, 32).toFloat(),
-                            )
+                            asBundle =
+                                asBundle.copy(terminalFontSizeSp = it.coerceIn(1, 32).toFloat())
                         }
                     },
                 )
@@ -1241,19 +1289,20 @@ fun SettingsPage(
                                                 haptic.contextClick()
                                                 scope.launch {
                                                     val cleared = clearTerminalFont(context)
-                                                    asBundle = asBundle.copy(
-                                                        terminalFontDisplayName = "",
-                                                    )
+                                                    asBundle =
+                                                        asBundle.copy(terminalFontDisplayName = "")
                                                     AppRuntime.snackbar(
                                                         if (cleared) R.string.pref_font_restored
-                                                        else R.string.pref_no_custom_font,
+                                                        else R.string.pref_no_custom_font
                                                     )
                                                 }
-                                            },
+                                            }
                                         ) {
                                             Icon(
-                                                imageVector = MiuixIcons.Symbol.Clear.toImageVector(),
-                                                contentDescription = stringResource(R.string.cd_clear),
+                                                imageVector =
+                                                    MiuixIcons.Symbol.Clear.toImageVector(),
+                                                contentDescription =
+                                                    stringResource(R.string.cd_clear),
                                             )
                                         }
                                     }
@@ -1261,11 +1310,12 @@ fun SettingsPage(
                                         onClick = {
                                             haptic.contextClick()
                                             terminalFontPicker.pick()
-                                        },
+                                        }
                                     ) {
                                         Icon(
                                             imageVector = MiuixIcons.Symbol.File.toImageVector(),
-                                            contentDescription = stringResource(R.string.cd_select_font),
+                                            contentDescription =
+                                                stringResource(R.string.cd_select_font),
                                         )
                                     }
                                 }
@@ -1284,9 +1334,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_clear_logs_on_exit),
                     checked = asBundle.clearLogsOnExit,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            clearLogsOnExit = it,
-                        )
+                        asBundle = asBundle.copy(clearLogsOnExit = it)
                     },
                 )
                 SwitchPreference(
@@ -1294,9 +1342,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_hide_log_box),
                     checked = asBundle.hideDeviceLogs,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            hideDeviceLogs = it,
-                        )
+                        asBundle = asBundle.copy(hideDeviceLogs = it)
                     },
                 )
                 Column(
@@ -1315,12 +1361,18 @@ fun SettingsPage(
                             value = gamepadDeviceNameInput,
                             onValueChange = { gamepadDeviceNameInput = it },
                             onFocusLost = {
-                                if (gamepadDeviceNameInput == AppSettings.GAMEPAD_DEVICE_NAME.defaultValue)
-                                    gamepadDeviceNameInput = ""
-                                asBundle = asBundle.copy(
-                                    gamepadDeviceName = gamepadDeviceNameInput
-                                        .ifBlank { AppSettings.GAMEPAD_DEVICE_NAME.defaultValue },
+                                if (
+                                    gamepadDeviceNameInput ==
+                                        AppSettings.GAMEPAD_DEVICE_NAME.defaultValue
                                 )
+                                    gamepadDeviceNameInput = ""
+                                asBundle =
+                                    asBundle.copy(
+                                        gamepadDeviceName =
+                                            gamepadDeviceNameInput.ifBlank {
+                                                AppSettings.GAMEPAD_DEVICE_NAME.defaultValue
+                                            }
+                                    )
                             },
                             label = AppSettings.GAMEPAD_DEVICE_NAME.defaultValue,
                             useLabelAsPlaceholder = true,
@@ -1334,9 +1386,7 @@ fun SettingsPage(
                     summary = stringResource(R.string.pref_summary_restore_overwritten_clipboard),
                     checked = asBundle.autoRestoreOverwrittenClipboard,
                     onCheckedChange = {
-                        asBundle = asBundle.copy(
-                            autoRestoreOverwrittenClipboard = it,
-                        )
+                        asBundle = asBundle.copy(autoRestoreOverwrittenClipboard = it)
                     },
                 )
             }
@@ -1375,15 +1425,17 @@ fun SettingsPage(
                             DirectAdbTransport.getPublicKeyPem()
                         } ?: error("Key not available")
                     }
-                }.onSuccess { pem ->
-                    LocalInputService.setClipboardText(context, pem)
-                    AppRuntime.snackbar(R.string.pref_adb_key_exported_clipboard)
-                }.onFailure { e ->
-                    AppRuntime.snackbar(
-                        R.string.pref_adb_key_export_failed,
-                        e.message ?: e.javaClass.simpleName,
-                    )
                 }
+                    .onSuccess { pem ->
+                        LocalInputService.setClipboardText(context, pem)
+                        AppRuntime.snackbar(R.string.pref_adb_key_exported_clipboard)
+                    }
+                    .onFailure { e ->
+                        AppRuntime.snackbar(
+                            R.string.pref_adb_key_export_failed,
+                            e.message ?: e.javaClass.simpleName,
+                        )
+                    }
             }
         },
         onExportToFile = {
@@ -1427,20 +1479,20 @@ fun SettingsPage(
                             withContext(Dispatchers.IO) {
                                 DirectAdbTransport.resetKeys()
                             }
-                        }.onSuccess {
-                            AppRuntime.snackbar(
-                                if (it.removedImportedKey)
-                                    R.string.pref_adb_key_removed
-                                else
-                                    R.string.pref_adb_key_reset,
-                                it.fingerprint,
-                            )
-                        }.onFailure { e ->
-                            AppRuntime.snackbar(
-                                R.string.pref_adb_key_import_failed,
-                                e.message ?: e.javaClass.simpleName,
-                            )
                         }
+                            .onSuccess {
+                                AppRuntime.snackbar(
+                                    if (it.removedImportedKey) R.string.pref_adb_key_removed
+                                    else R.string.pref_adb_key_reset,
+                                    it.fingerprint,
+                                )
+                            }
+                            .onFailure { e ->
+                                AppRuntime.snackbar(
+                                    R.string.pref_adb_key_import_failed,
+                                    e.message ?: e.javaClass.simpleName,
+                                )
+                            }
                     }
                 },
                 modifier = Modifier.weight(1f),
@@ -1469,17 +1521,16 @@ private fun ExportAdbKeyDialog(
         show = show,
         backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.pref_adb_key_export),
-        summary = stringResource(
-            if (isPrivateKey) R.string.pref_adb_key_export_private_summary
-            else R.string.pref_adb_key_export_public_summary,
-        ),
+        summary =
+            stringResource(
+                if (isPrivateKey) R.string.pref_adb_key_export_private_summary
+                else R.string.pref_adb_key_export_public_summary
+            ),
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
     ) {
         Spacer(Modifier.height(UiSpacing.ContentVertical * 2))
-        Column(
-            verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical)) {
             GlassDialogButton(
                 onClick = {
                     haptic.contextClick()

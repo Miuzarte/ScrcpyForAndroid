@@ -66,19 +66,20 @@ fun ReorderDevicesScreen(
         onDismissRequest = onDismissRequest,
     ) {
         ReorderableList(
-            itemsProvider = {
-                savedShortcuts.map { device ->
-                    ReorderableList.Item(
-                        id = device.id,
-                        title = device.name.ifBlank { device.host },
-                        subtitle = "${device.host}:${device.port}",
-                    )
-                }
-            },
-            onSettle = { fromIndex, toIndex ->
-                savedShortcuts = savedShortcuts.move(fromIndex, toIndex)
-            },
-        ).invoke()
+                itemsProvider = {
+                    savedShortcuts.map { device ->
+                        ReorderableList.Item(
+                            id = device.id,
+                            title = device.name.ifBlank { device.host },
+                            subtitle = "${device.host}:${device.port}",
+                        )
+                    }
+                },
+                onSettle = { fromIndex, toIndex ->
+                    savedShortcuts = savedShortcuts.move(fromIndex, toIndex)
+                },
+            )
+            .invoke()
         Spacer(Modifier.height(UiSpacing.SheetBottom))
     }
 }

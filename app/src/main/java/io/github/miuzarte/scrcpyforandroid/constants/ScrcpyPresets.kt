@@ -3,37 +3,45 @@ package io.github.miuzarte.scrcpyforandroid.constants
 import kotlin.math.abs
 
 /**
- * A generic preset class that holds a list of preset values and provides
- * methods to find the index of a value or its nearest match.
+ * A generic preset class that holds a list of preset values and provides methods to find the index
+ * of a value or its nearest match.
  *
  * @param T The type of preset values (typically Int)
  * @param values The list of preset values
  */
-class Preset<T: Comparable<T>>(val values: List<T>) {
-    val lastIndex: Int get() = values.lastIndex
-    val size: Int get() = values.size
-    val indices: IntRange get() = values.indices
+class Preset<T : Comparable<T>>(val values: List<T>) {
+    val lastIndex: Int
+        get() = values.lastIndex
+
+    val size: Int
+        get() = values.size
+
+    val indices: IntRange
+        get() = values.indices
 
     operator fun get(index: Int): T = values[index]
 
     /**
-     * Find the index of the exact value or the nearest preset.
-     * For numeric types, finds the closest value by absolute difference.
+     * Find the index of the exact value or the nearest preset. For numeric types, finds the closest
+     * value by absolute difference.
      */
     fun indexOfOrNearest(value: T): Int {
         val exact = values.indexOf(value)
         if (exact >= 0) return exact
 
         // For numeric types, find nearest by comparing
-        return values.withIndex().minByOrNull { (_, preset) ->
-            when {
-                preset is Number && value is Number -> {
-                    abs(preset.toDouble() - value.toDouble())
-                }
+        return values
+            .withIndex()
+            .minByOrNull { (_, preset) ->
+                when {
+                    preset is Number && value is Number -> {
+                        abs(preset.toDouble() - value.toDouble())
+                    }
 
-                else -> if (preset > value) 1.0 else -1.0
+                    else -> if (preset > value) 1.0 else -1.0
+                }
             }
-        }?.index ?: 0
+            ?.index ?: 0
     }
 }
 

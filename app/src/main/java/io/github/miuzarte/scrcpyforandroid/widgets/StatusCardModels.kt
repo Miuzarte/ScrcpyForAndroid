@@ -53,25 +53,19 @@ internal fun StatusCardLayout(
     val haptic = LocalHapticFeedback.current
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(UiSpacing.PageItem),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Card(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
             colors = defaultColors(color = spec.big.containerColor),
             pressFeedbackType = PressFeedbackType.Tilt,
             onClick = haptic::contextClick,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .offset(38.dp, 45.dp),
+                    modifier = Modifier.fillMaxSize().offset(38.dp, 45.dp),
                     contentAlignment = Alignment.BottomEnd,
                 ) {
                     Icon(
@@ -81,11 +75,7 @@ internal fun StatusCardLayout(
                         tint = spec.big.iconTint,
                     )
                 }
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(UiSpacing.Large),
-                ) {
+                Column(modifier = Modifier.fillMaxSize().padding(UiSpacing.Large)) {
                     Text(
                         text = spec.big.title,
                         fontSize = 20.sp,
@@ -113,22 +103,14 @@ internal fun StatusCardLayout(
             }
         }
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-        ) {
+        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             StatusMetricCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 spec = spec.firstSmall,
             )
             Spacer(Modifier.height(UiSpacing.PageItem))
             StatusMetricCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 spec = spec.secondSmall,
             )
         }

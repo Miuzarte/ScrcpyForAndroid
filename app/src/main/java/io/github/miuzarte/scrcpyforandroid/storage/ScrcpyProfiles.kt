@@ -4,17 +4,18 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.miuzarte.scrcpyforandroid.services.AppRuntime
+import java.util.UUID
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.UUID
 
-class ScrcpyProfiles(context: Context): Settings(context, "ScrcpyProfiles") {
+class ScrcpyProfiles(context: Context) : Settings(context, "ScrcpyProfiles") {
     companion object {
-        private val PROFILES_JSON = Pair(
-            stringPreferencesKey("profiles_json"),
-            "",
-        )
+        private val PROFILES_JSON =
+            Pair(
+                stringPreferencesKey("profiles_json"),
+                "",
+            )
     }
 
     data class Profile(
@@ -24,10 +25,9 @@ class ScrcpyProfiles(context: Context): Settings(context, "ScrcpyProfiles") {
         val isBuiltinGlobal: Boolean = false,
     )
 
-    data class State(
-        val profiles: List<Profile>,
-    ) {
-        val globalProfile: Profile get() = profiles.first()
+    data class State(val profiles: List<Profile>) {
+        val globalProfile: Profile
+            get() = profiles.first()
     }
 
     private val profilesJson by setting(PROFILES_JSON)
@@ -36,9 +36,7 @@ class ScrcpyProfiles(context: Context): Settings(context, "ScrcpyProfiles") {
 
     private fun stateFromPreferences(preferences: Preferences): State {
         val raw = preferences.read(PROFILES_JSON)
-        return normalizeState(
-            runCatching { decodeState(raw) }.getOrNull() ?: State(emptyList()),
-        )
+        return normalizeState(runCatching { decodeState(raw) }.getOrNull() ?: State(emptyList()))
     }
 
     suspend fun loadState() = loadBundle(::stateFromPreferences)
@@ -56,15 +54,14 @@ class ScrcpyProfiles(context: Context): Settings(context, "ScrcpyProfiles") {
         return state.profiles.firstOrNull { it.id == id } ?: state.globalProfile
     }
 
-    suspend fun getBundleOrGlobal(id: String?): ScrcpyOptions.Bundle =
-        getProfileOrGlobal(id).bundle
+    suspend fun getBundleOrGlobal(id: String?): ScrcpyOptions.Bundle = getProfileOrGlobal(id).bundle
 
     suspend fun updateBundle(id: String, bundle: ScrcpyOptions.Bundle): State {
         val current = loadState()
-        val profiles = current.profiles.map {
-            if (it.id == id) it.copy(bundle = bundle)
-            else it
-        }
+        val profiles =
+            current.profiles.map {
+                if (it.id == id) it.copy(bundle = bundle) else it
+            }
         val next = normalizeState(current.copy(profiles = profiles))
         saveState(next)
         return next
@@ -75,11 +72,12 @@ class ScrcpyProfiles(context: Context): Settings(context, "ScrcpyProfiles") {
         bundle: ScrcpyOptions.Bundle = ScrcpyOptions.defaultBundle(),
     ): Profile {
         val current = loadState()
-        val profile = Profile(
-            id = UUID.randomUUID().toString(),
-            name = ensureUniqueName(current, requestedName),
-            bundle = bundle,
-        )
+        val profile =
+            Profile(
+                id = UUID.randomUUID().toString(),
+                name = ensureUniqueName(current, requestedName),
+                bundle = bundle,
+            )
         val next = normalizeState(current.copy(profiles = current.profiles + profile))
         saveState(next)
         return next.profiles.first { it.id == profile.id }
@@ -101,16 +99,16 @@ class ScrcpyProfiles(context: Context): Settings(context, "ScrcpyProfiles") {
         if (id == ScrcpyOptions.GLOBAL_PROFILE_ID) return null
         val current = loadState()
         val existing = current.profiles.firstOrNull { it.id == id } ?: return null
-        val updated = existing.copy(
-            name = ensureUniqueName(current, requestedName, excludeId = id),
-        )
-        val next = normalizeState(
-            current.copy(
-                profiles = current.profiles.map {
-                    if (it.id == id) updated else it
-                },
-            ),
-        )
+        val updated = existing.copy(name = ensureUniqueName(current, requestedName, excludeId = id))
+        val next =
+            normalizeState(
+                current.copy(
+                    profiles =
+                        current.profiles.map {
+                            if (it.id == id) updated else it
+                        }
+                )
+            )
         saveState(next)
         return next.profiles.firstOrNull { it.id == id }
     }
@@ -119,11 +117,8 @@ class ScrcpyProfiles(context: Context): Settings(context, "ScrcpyProfiles") {
         if (id == ScrcpyOptions.GLOBAL_PROFILE_ID) return false
         val current = loadState()
         if (current.profiles.none { it.id == id }) return false
-        val next = normalizeState(
-            current.copy(
-                profiles = current.profiles.filterNot { it.id == id },
-            ),
-        )
+        val next =
+            normalizeState(current.copy(profiles = current.profiles.filterNot { it.id == id }))
         saveState(next)
         return true
     }
@@ -153,12 +148,8 @@ class ScrcpyProfiles(context: Context): Settings(context, "ScrcpyProfiles") {
         val textGlobal = AppRuntime.stringResource(ScrcpyOptions.GLOBAL_PROFILE_NAME_RES_ID)
         val textNewProfile = AppRuntime.stringResource(ScrcpyOptions.NEW_PROFILE_NAME_RES_ID)
         val baseName = requestedName.trim().ifBlank { textNewProfile }
-        if (baseName == textGlobal)
-            return ensureUniqueName(state, textNewProfile, excludeId)
-        val existingNames = state.profiles
-            .filterNot { it.id == excludeId }
-            .map { it.name }
-            .toSet()
+        if (baseName == textGlobal) return ensureUniqueName(state, textNewProfile, excludeId)
+        val existingNames = state.profiles.filterNot { it.id == excludeId }.map { it.name }.toSet()
         if (baseName !in existingNames) return baseName
         var suffix = 1
         while (true) {
@@ -171,23 +162,27 @@ class ScrcpyProfiles(context: Context): Settings(context, "ScrcpyProfiles") {
     private fun normalizeState(state: State): State {
         val textGlobal = AppRuntime.stringResource(ScrcpyOptions.GLOBAL_PROFILE_NAME_RES_ID)
         val textNewProfile = AppRuntime.stringResource(ScrcpyOptions.NEW_PROFILE_NAME_RES_ID)
-        val global = state.profiles.firstOrNull { it.id == ScrcpyOptions.GLOBAL_PROFILE_ID }
-            ?.copy(name = textGlobal, isBuiltinGlobal = true)
-            ?: Profile(
-                id = ScrcpyOptions.GLOBAL_PROFILE_ID,
-                name = textGlobal,
-                bundle = ScrcpyOptions.defaultBundle(),
-                isBuiltinGlobal = true,
-            )
+        val global =
+            state.profiles
+                .firstOrNull { it.id == ScrcpyOptions.GLOBAL_PROFILE_ID }
+                ?.copy(name = textGlobal, isBuiltinGlobal = true)
+                ?: Profile(
+                    id = ScrcpyOptions.GLOBAL_PROFILE_ID,
+                    name = textGlobal,
+                    bundle = ScrcpyOptions.defaultBundle(),
+                    isBuiltinGlobal = true,
+                )
         val usedNames = linkedSetOf(global.name)
         val others = buildList {
             state.profiles
                 .asSequence()
                 .filterNot { it.id == ScrcpyOptions.GLOBAL_PROFILE_ID }
                 .forEach { profile ->
-                    val baseName = profile.name.trim().ifBlank { textNewProfile }
-                        .takeUnless { it == textGlobal }
-                        ?: textNewProfile
+                    val baseName =
+                        profile.name
+                            .trim()
+                            .ifBlank { textNewProfile }
+                            .takeUnless { it == textGlobal } ?: textNewProfile
                     var normalizedName = baseName
                     if (normalizedName in usedNames) {
                         var suffix = 1
@@ -214,7 +209,7 @@ class ScrcpyProfiles(context: Context): Settings(context, "ScrcpyProfiles") {
                 JSONObject()
                     .put("id", profile.id)
                     .put("name", profile.name)
-                    .put("bundle", encodeBundleToJson(profile.bundle)),
+                    .put("bundle", encodeBundleToJson(profile.bundle))
             )
         }
         return array.toString()
@@ -237,7 +232,7 @@ class ScrcpyProfiles(context: Context): Settings(context, "ScrcpyProfiles") {
                         name = name.ifBlank { textNewProfile },
                         bundle = decodeBundleFromJson(item.optJSONObject("bundle")),
                         isBuiltinGlobal = id == ScrcpyOptions.GLOBAL_PROFILE_ID,
-                    ),
+                    )
                 )
             }
         }

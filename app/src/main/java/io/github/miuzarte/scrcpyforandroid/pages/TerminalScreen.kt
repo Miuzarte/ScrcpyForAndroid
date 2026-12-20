@@ -41,24 +41,21 @@ import io.github.miuzarte.scrcpyforandroid.ui.LocalEnableBlur
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
 import io.github.miuzarte.scrcpyforandroid.ui.rememberBlurBackdrop
+import java.io.File
+import kotlin.math.abs
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import java.io.File
-import kotlin.math.abs
-import kotlin.math.max
 import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 private const val FONT_SCALE_STEP_THRESHOLD = 1.08f
 private const val LOG_TAG = "TerminalScreen"
 
-private fun terminalFontFile(context: Context) =
-    File(context.filesDir, "terminal/font.ttf")
+private fun terminalFontFile(context: Context) = File(context.filesDir, "terminal/font.ttf")
 
 private fun loadTerminalTypeface(context: Context): Typeface? {
     val file = terminalFontFile(context)
@@ -80,85 +77,81 @@ fun TerminalScreen(
     var output by rememberSaveable { mutableStateOf("") }
     var showMenu by remember { mutableStateOf(false) }
     val menuAnchor = rememberGlassPopupAnchor()
-    val menuEntries = listOf(
-        DropdownEntry(
-            items = listOf(
-                DropdownItem(
-                    text = stringResource(R.string.terminal_menu_free_copy),
-                    enabled = output.isNotBlank(),
-                    onClick = {
-                        showOutputSheet = true
-                    },
-                ),
-                DropdownItem(
-                    text = stringResource(R.string.terminal_menu_clear_screen),
-                    onClick = {
-                        output = ""
-                    },
-                ),
-            ),
-        ),
-    )
+    val menuEntries =
+        listOf(
+            DropdownEntry(
+                items =
+                    listOf(
+                        DropdownItem(
+                            text = stringResource(R.string.terminal_menu_free_copy),
+                            enabled = output.isNotBlank(),
+                            onClick = {
+                                showOutputSheet = true
+                            },
+                        ),
+                        DropdownItem(
+                            text = stringResource(R.string.terminal_menu_clear_screen),
+                            onClick = {
+                                output = ""
+                            },
+                        ),
+                    )
+            )
+        )
 
     CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
-    Box(modifier = Modifier.fillMaxSize()) {
-    Scaffold(
-        topBar = {
-            BlurredBar(backdrop = blurBackdrop) {
-                AdaptiveTopAppBar(
-                    title = stringResource(R.string.terminal_title),
-                    compact = true,
-                    color =
-                        if (blurActive) Color.Transparent
-                        else colorScheme.surface,
-                    actions = {
-                        AdaptiveTopAppBarMenuButton(
-                            entries = menuEntries,
-                            anchor = menuAnchor,
-                            onClick = { showMenu = true },
-                            imageVector = MiuixIcons.Symbol.More.toImageVector(),
-                            contentDescription = stringResource(R.string.cd_more),
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                topBar = {
+                    BlurredBar(backdrop = blurBackdrop) {
+                        AdaptiveTopAppBar(
+                            title = stringResource(R.string.terminal_title),
+                            compact = true,
+                            color = if (blurActive) Color.Transparent else colorScheme.surface,
+                            actions = {
+                                AdaptiveTopAppBarMenuButton(
+                                    entries = menuEntries,
+                                    anchor = menuAnchor,
+                                    onClick = { showMenu = true },
+                                    imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                                    contentDescription = stringResource(R.string.cd_more),
+                                )
+                            },
                         )
-                    },
-                )
+                    }
+                }
+            ) { pagePadding ->
+                Box(modifier = if (blurActive) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
+                    TerminalPage(
+                        viewModel = viewModel,
+                        contentPadding = pagePadding,
+                        bottomInnerPadding = bottomInnerPadding,
+                        isActive = isActive,
+                        onTerminalGestureLockChanged = onTerminalGestureLockChanged,
+                        output = output,
+                        onOutputChange = { output = it },
+                    )
+                    TerminalOutputBottomSheet(
+                        show = showOutputSheet,
+                        output = output,
+                        onDismissRequest = { showOutputSheet = false },
+                        onCopyAll = {
+                            LocalInputService.setClipboardText(context, output)
+                            AppRuntime.snackbar(R.string.terminal_copied_all)
+                        },
+                    )
+                }
             }
-        },
-    ) { pagePadding ->
-        Box(
-            modifier =
-                if (blurActive) Modifier.layerBackdrop(blurBackdrop)
-                else Modifier,
-        ) {
-            TerminalPage(
-                viewModel = viewModel,
-                contentPadding = pagePadding,
-                bottomInnerPadding = bottomInnerPadding,
-                isActive = isActive,
-                onTerminalGestureLockChanged = onTerminalGestureLockChanged,
-                output = output,
-                onOutputChange = { output = it },
-            )
-            TerminalOutputBottomSheet(
-                show = showOutputSheet,
-                output = output,
-                onDismissRequest = { showOutputSheet = false },
-                onCopyAll = {
-                    LocalInputService.setClipboardText(context, output)
-                    AppRuntime.snackbar(R.string.terminal_copied_all)
-                },
+            AdaptiveTopAppBarMenuHost(
+                show = showMenu,
+                onDismissRequest = { showMenu = false },
+                anchor = menuAnchor,
+                entries = menuEntries,
+                imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                contentDescription = stringResource(R.string.cd_more),
+                backdrop = blurBackdrop,
             )
         }
-    }
-    AdaptiveTopAppBarMenuHost(
-        show = showMenu,
-        onDismissRequest = { showMenu = false },
-        anchor = menuAnchor,
-        entries = menuEntries,
-        imageVector = MiuixIcons.Symbol.More.toImageVector(),
-        contentDescription = stringResource(R.string.cd_more),
-        backdrop = blurBackdrop,
-    )
-    }
     }
 }
 
@@ -191,25 +184,25 @@ private fun TerminalPage(
     val terminalSurfaceColorArgb = colorScheme.surface.toArgb()
     val terminalOnSurfaceColorArgb = colorScheme.onSurface.toArgb()
     val terminalCursorColorArgb =
-        if (colorScheme.surface.luminance() < 0.5f) 0xffffffff.toInt()
-        else 0xff000000.toInt()
+        if (colorScheme.surface.luminance() < 0.5f) 0xffffffff.toInt() else 0xff000000.toInt()
 
     val terminalSession = remember {
         TerminalSession(
-            shellWriter = { data, offset, count ->
-                viewModel.writeBytesToShell(data, offset, count)
-            },
-            onScreenUpdated = {
-                viewModel.syncOutput { onOutputChange(it) }
-                terminalView?.onScreenUpdated()
-            },
-            onCopyTextToClipboardRequested = { text ->
-                LocalInputService.setClipboardText(context, text)
-                AppRuntime.snackbar(R.string.terminal_copied)
-            },
-            onPasteTextFromClipboardRequested = { viewModel.writeClipboardToShell(context) },
-            onBellRequested = {},
-        ).also { viewModel.sessionHolder[0] = it }
+                shellWriter = { data, offset, count ->
+                    viewModel.writeBytesToShell(data, offset, count)
+                },
+                onScreenUpdated = {
+                    viewModel.syncOutput { onOutputChange(it) }
+                    terminalView?.onScreenUpdated()
+                },
+                onCopyTextToClipboardRequested = { text ->
+                    LocalInputService.setClipboardText(context, text)
+                    AppRuntime.snackbar(R.string.terminal_copied)
+                },
+                onPasteTextFromClipboardRequested = { viewModel.writeClipboardToShell(context) },
+                onBellRequested = {},
+            )
+            .also { viewModel.sessionHolder[0] = it }
     }
 
     fun requestTerminalFocus() {
@@ -282,7 +275,8 @@ private fun TerminalPage(
                 }
             }
         }
-        val shouldUnlock = event.actionMasked == MotionEvent.ACTION_UP ||
+        val shouldUnlock =
+            event.actionMasked == MotionEvent.ACTION_UP ||
                 event.actionMasked == MotionEvent.ACTION_CANCEL ||
                 (event.actionMasked == MotionEvent.ACTION_POINTER_UP && event.pointerCount <= 2)
         if (shouldUnlock) {
@@ -296,7 +290,7 @@ private fun TerminalPage(
     }
 
     val terminalViewClient = remember {
-        object: TerminalViewClient {
+        object : TerminalViewClient {
             override fun onScale(scale: Float): Float {
                 when {
                     scale >= FONT_SCALE_STEP_THRESHOLD -> {
@@ -319,16 +313,24 @@ private fun TerminalPage(
             }
 
             override fun shouldBackButtonBeMappedToEscape() = false
+
             override fun shouldEnforceCharBasedInput() = false
+
             override fun shouldUseCtrlSpaceWorkaround() = false
+
             override fun isTerminalViewSelected() = true
+
             override fun copyModeChanged(copyMode: Boolean) = Unit
+
             override fun onKeyDown(
                 keyCode: Int,
                 e: KeyEvent,
                 session: TerminalSession,
             ): Boolean {
-                if (e.action == KeyEvent.ACTION_DOWN && (viewModel.ctrlLatched || viewModel.altLatched))
+                if (
+                    e.action == KeyEvent.ACTION_DOWN &&
+                        (viewModel.ctrlLatched || viewModel.altLatched)
+                )
                     viewModel.pendingLatchedConsume = true
                 return false
             }
@@ -340,16 +342,23 @@ private fun TerminalPage(
             }
 
             override fun onLongPress(event: MotionEvent) = false
+
             override fun readControlKey() = viewModel.ctrlLatched
+
             override fun readAltKey() = viewModel.altLatched
+
             override fun readShiftKey() = false
+
             override fun readFnKey() = false
+
             override fun onCodePoint(
                 codePoint: Int,
                 ctrlDown: Boolean,
                 session: TerminalSession,
             ): Boolean {
-                if (viewModel.ctrlLatched || viewModel.altLatched || viewModel.pendingLatchedConsume)
+                if (
+                    viewModel.ctrlLatched || viewModel.altLatched || viewModel.pendingLatchedConsume
+                )
                     viewModel.consumeLatchedVisualState()
                 return false
             }
@@ -439,15 +448,17 @@ private fun TerminalPage(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding)
-            .padding(
-                start = UiSpacing.PageHorizontal,
-                end = UiSpacing.PageHorizontal,
-                bottom = (maxOf(bottomInnerPadding, imeBottomDp) - contentPadding.calculateBottomPadding())
-                    .coerceAtLeast(0.dp),
-            ),
+        modifier =
+            Modifier.fillMaxSize()
+                .padding(contentPadding)
+                .padding(
+                    start = UiSpacing.PageHorizontal,
+                    end = UiSpacing.PageHorizontal,
+                    bottom =
+                        (maxOf(bottomInnerPadding, imeBottomDp) -
+                                contentPadding.calculateBottomPadding())
+                            .coerceAtLeast(0.dp),
+                )
     ) {
         AndroidView(
             factory = { viewContext ->
@@ -475,9 +486,7 @@ private fun TerminalPage(
                 it.setOnTouchListener { _, event -> handleTerminalTouchInterception(it, event) }
                 applyTheme()
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
+            modifier = Modifier.fillMaxWidth().weight(1f),
         )
 
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -595,13 +604,9 @@ private fun TerminalExtraKeyButton(
     active: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val content =
-        if (active) colorScheme.primary
-        else colorScheme.onSurface
+    val content = if (active) colorScheme.primary else colorScheme.onSurface
     Box(
-        modifier = modifier
-            .height(32.dp)
-            .clickable(onClick = onClick),
+        modifier = modifier.height(32.dp).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -642,19 +647,14 @@ private fun TerminalOutputBottomSheet(
             }
         },
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(2f / 3f),
-        ) {
+        Box(modifier = Modifier.fillMaxWidth().fillMaxHeight(2f / 3f)) {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item {
                     GlassTextField(
                         value = output.ifBlank { stringResource(R.string.terminal_no_output) },
                         onValueChange = {},
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = UiSpacing.PageVertical),
+                        modifier =
+                            Modifier.fillMaxWidth().padding(vertical = UiSpacing.PageVertical),
                         readOnly = true,
                         label = stringResource(R.string.terminal_output_label),
                         useLabelAsPlaceholder = true,

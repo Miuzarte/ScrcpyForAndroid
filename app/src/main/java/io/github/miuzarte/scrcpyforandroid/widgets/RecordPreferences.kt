@@ -10,13 +10,13 @@ import io.github.miuzarte.scrcpyforandroid.pages.LocalRootNavigator
 import io.github.miuzarte.scrcpyforandroid.pages.RootScreen
 import io.github.miuzarte.scrcpyforandroid.scrcpy.ClientOptions.RecordFormat
 import io.github.miuzarte.scrcpyforandroid.services.NativeRecordingSupport
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 
 @Composable
 fun RecordPreferences(
@@ -32,16 +32,16 @@ fun RecordPreferences(
     val supportedFormats = remember { NativeRecordingSupport.supportedFormats }
 
     val formatItems = supportedFormats.map {
-        if (it == RecordFormat.AUTO) stringResource(R.string.text_auto)
-        else it.string
+        if (it == RecordFormat.AUTO) stringResource(R.string.text_auto) else it.string
     }
 
-    val formatIndex = remember(recordFormat) {
-        supportedFormats.indexOfFirst { it.string == recordFormat }
-            .coerceAtLeast(0)
+    val formatIndex =
+        remember(recordFormat) {
+            supportedFormats.indexOfFirst { it.string == recordFormat }.coerceAtLeast(0)
+        }
+    val currentTemplateSummary = recordFilenameTemplate.ifBlank {
+        stringResource(R.string.text_off)
     }
-    val currentTemplateSummary = recordFilenameTemplate
-        .ifBlank { stringResource(R.string.text_off) }
 
     ArrowPreference(
         title = stringResource(R.string.record_title),
@@ -62,7 +62,8 @@ fun RecordPreferences(
         },
     )
 
-    GlassDropdownPreference(backdrop = LocalPageBackdrop.current,
+    GlassDropdownPreference(
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.record_format),
         summary = "--record-format",
         items = formatItems,

@@ -19,7 +19,7 @@ internal suspend fun submitImeText(
         Log.d(
             IME_LOG_TAG,
             "submitImeText skipped: reason=${if (text.isEmpty()) "empty" else "raw-mode"} " +
-                    "mode=$keyInjectMode",
+                "mode=$keyInjectMode",
         )
         return
     }
@@ -41,10 +41,11 @@ internal suspend fun submitImeText(
                 Log.d(IME_LOG_TAG, "submitImeText injectText request returned")
             }
         }
-    }.onFailure { error ->
-        Log.w(IME_LOG_TAG, "submitImeText failed: mode=$keyInjectMode route=$route", error)
-        onFailure(error, useClipboardPaste)
     }
+        .onFailure { error ->
+            Log.w(IME_LOG_TAG, "submitImeText failed: mode=$keyInjectMode route=$route", error)
+            onFailure(error, useClipboardPaste)
+        }
 }
 
 internal suspend fun submitImeKeyEvent(
@@ -57,7 +58,7 @@ internal suspend fun submitImeKeyEvent(
         Log.d(
             IME_LOG_TAG,
             "submitImeKeyEvent skipped: reason=prefer-text mode=$keyInjectMode " +
-                    "action=${event.action} keyCode=${event.keyCode}",
+                "action=${event.action} keyCode=${event.keyCode}",
         )
         return false
     }
@@ -65,14 +66,14 @@ internal suspend fun submitImeKeyEvent(
         Log.d(
             IME_LOG_TAG,
             "submitImeKeyEvent skipped: reason=repeat mode=$keyInjectMode " +
-                    "action=${event.action} keyCode=${event.keyCode} repeat=${event.repeatCount}",
+                "action=${event.action} keyCode=${event.keyCode} repeat=${event.repeatCount}",
         )
         return true
     }
     Log.d(
         IME_LOG_TAG,
         "submitImeKeyEvent start: mode=$keyInjectMode action=${event.action} " +
-                "keyCode=${event.keyCode} repeat=${event.repeatCount} metaState=${event.metaState}",
+            "keyCode=${event.keyCode} repeat=${event.repeatCount} metaState=${event.metaState}",
     )
     withContext(Dispatchers.IO) {
         scrcpy.injectKeycode(

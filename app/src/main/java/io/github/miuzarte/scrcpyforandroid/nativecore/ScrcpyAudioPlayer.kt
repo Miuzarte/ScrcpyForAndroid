@@ -15,8 +15,8 @@ import kotlin.math.max
 /**
  * Decodes and plays scrcpy audio stream (OPUS / AAC / FLAC / RAW PCM).
  *
- * All [feedPacket] calls are expected from a single background thread.
- * [release] may be called from any thread.
+ * All [feedPacket] calls are expected from a single background thread. [release] may be called from
+ * any thread.
  */
 class ScrcpyAudioPlayer(
     context: Context,
@@ -27,18 +27,15 @@ class ScrcpyAudioPlayer(
     private var mediaCodec: MediaCodec? = null
     private var audioTrack: AudioTrack? = null
     private val bufferInfo = MediaCodec.BufferInfo()
-    private val audioManager = context.applicationContext
-        .getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    private val audioManager =
+        context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private var reusablePcmBuffer = ByteArray(0)
 
-    @Volatile
-    private var audioThreadPriorityApplied = false
+    @Volatile private var audioThreadPriorityApplied = false
 
-    @Volatile
-    private var prepared = false
+    @Volatile private var prepared = false
 
-    @Volatile
-    private var released = false
+    @Volatile private var released = false
     private var packetCount = 0L
 
     fun feedPacket(data: ByteArray, ptsUs: Long, isConfig: Boolean) {
@@ -56,7 +53,7 @@ class ScrcpyAudioPlayer(
                 Codec.OPUS.id -> prepareOpus(data)
                 Codec.AAC.id -> prepareAac(data)
                 Codec.FLAC.id -> prepareFlac(data)
-                // RAW has no config packet
+            // RAW has no config packet
             }
             return
         }
@@ -94,11 +91,12 @@ class ScrcpyAudioPlayer(
     private fun prepareOpus(opusHead: ByteArray) {
         if (prepared || released) return
         runCatching {
-            val format = MediaFormat.createAudioFormat(
-                MediaFormat.MIMETYPE_AUDIO_OPUS,
-                SAMPLE_RATE,
-                CHANNELS,
-            )
+            val format =
+                MediaFormat.createAudioFormat(
+                    MediaFormat.MIMETYPE_AUDIO_OPUS,
+                    SAMPLE_RATE,
+                    CHANNELS,
+                )
             format.setByteBuffer("csd-0", ByteBuffer.wrap(opusHead))
             // pre-skip field: 2 bytes LE at offset 10 of the OpusHead
             if (opusHead.size >= 12) {
@@ -109,7 +107,8 @@ class ScrcpyAudioPlayer(
                 format.setByteBuffer("csd-2", longBuffer(OPUS_SEEK_PREROLL_NS))
             }
             startCodecAndTrack(format)
-        }.onFailure { Log.w(TAG, "prepareOpus failed", it) }
+        }
+            .onFailure { Log.w(TAG, "prepareOpus failed", it) }
     }
 
     private fun prepareAac(aacConfig: ByteArray) {
@@ -119,22 +118,25 @@ class ScrcpyAudioPlayer(
                 MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, SAMPLE_RATE, CHANNELS)
             format.setByteBuffer("csd-0", ByteBuffer.wrap(aacConfig))
             startCodecAndTrack(format)
-        }.onFailure { Log.w(TAG, "prepareAac failed", it) }
+        }
+            .onFailure { Log.w(TAG, "prepareAac failed", it) }
     }
 
     private fun prepareFlac(flacConfig: ByteArray) {
         if (prepared || released) return
         runCatching {
-            val format = MediaFormat.createAudioFormat(
-                MediaFormat.MIMETYPE_AUDIO_FLAC,
-                SAMPLE_RATE,
-                CHANNELS,
-            )
+            val format =
+                MediaFormat.createAudioFormat(
+                    MediaFormat.MIMETYPE_AUDIO_FLAC,
+                    SAMPLE_RATE,
+                    CHANNELS,
+                )
             if (flacConfig.isNotEmpty()) {
                 format.setByteBuffer("csd-0", ByteBuffer.wrap(flacConfig))
             }
             startCodecAndTrack(format)
-        }.onFailure { Log.w(TAG, "prepareFlac failed", it) }
+        }
+            .onFailure { Log.w(TAG, "prepareFlac failed", it) }
     }
 
     /**
@@ -168,56 +170,61 @@ class ScrcpyAudioPlayer(
     }
 
     private fun buildAudioTrack(): AudioTrack {
-        val minBuf = AudioTrack.getMinBufferSize(
-            SAMPLE_RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT,
-        ).coerceAtLeast(1)
-        val framesPerBurst = audioManager
-            ?.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)
-            ?.toIntOrNull()
-            ?.takeIf { it > 0 }
-            ?: DEFAULT_FRAMES_PER_BURST
-        val nativeSampleRate = audioManager
-            ?.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)
-            ?.toIntOrNull()
-            ?.takeIf { it > 0 }
-            ?: SAMPLE_RATE
+        val minBuf =
+            AudioTrack.getMinBufferSize(
+                    SAMPLE_RATE,
+                    AudioFormat.CHANNEL_OUT_STEREO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                )
+                .coerceAtLeast(1)
+        val framesPerBurst =
+            audioManager
+                ?.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)
+                ?.toIntOrNull()
+                ?.takeIf { it > 0 } ?: DEFAULT_FRAMES_PER_BURST
+        val nativeSampleRate =
+            audioManager
+                ?.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)
+                ?.toIntOrNull()
+                ?.takeIf { it > 0 } ?: SAMPLE_RATE
 
-        val bufferSize = if (lowLatency) {
-            val targetBuffer = framesPerBurst * 2 * BYTES_PER_FRAME_PCM16_STEREO
-            max(minBuf, targetBuffer)
-        } else {
-            (minBuf * 4).coerceAtLeast(DEFAULT_BUFFER_SIZE_BYTES)
-        }
+        val bufferSize =
+            if (lowLatency) {
+                val targetBuffer = framesPerBurst * 2 * BYTES_PER_FRAME_PCM16_STEREO
+                max(minBuf, targetBuffer)
+            } else {
+                (minBuf * 4).coerceAtLeast(DEFAULT_BUFFER_SIZE_BYTES)
+            }
 
-        val attributesBuilder = AudioAttributes.Builder()
-            .setUsage(
-                if (lowLatency) AudioAttributes.USAGE_GAME
-                else AudioAttributes.USAGE_MEDIA,
-            )
-            .setContentType(
-                if (lowLatency) AudioAttributes.CONTENT_TYPE_SONIFICATION
-                else AudioAttributes.CONTENT_TYPE_MOVIE,
-            )
+        val attributesBuilder =
+            AudioAttributes.Builder()
+                .setUsage(
+                    if (lowLatency) AudioAttributes.USAGE_GAME else AudioAttributes.USAGE_MEDIA
+                )
+                .setContentType(
+                    if (lowLatency) AudioAttributes.CONTENT_TYPE_SONIFICATION
+                    else AudioAttributes.CONTENT_TYPE_MOVIE
+                )
         if (lowLatency) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 attributesBuilder.setAllowedCapturePolicy(AudioAttributes.ALLOW_CAPTURE_BY_NONE)
             }
         }
 
-        val trackBuilder = AudioTrack.Builder()
-            .setAudioAttributes(attributesBuilder.build())
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(SAMPLE_RATE)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
-                    .build(),
-            )
-            .setBufferSizeInBytes(bufferSize)
-            .setTransferMode(AudioTrack.MODE_STREAM)
-            .setSessionId(AudioManager.AUDIO_SESSION_ID_GENERATE)
-        if (lowLatency)
-            trackBuilder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+        val trackBuilder =
+            AudioTrack.Builder()
+                .setAudioAttributes(attributesBuilder.build())
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(SAMPLE_RATE)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                        .build()
+                )
+                .setBufferSizeInBytes(bufferSize)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .setSessionId(AudioManager.AUDIO_SESSION_ID_GENERATE)
+        if (lowLatency) trackBuilder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
 
         val track = trackBuilder.build()
 
@@ -225,7 +232,7 @@ class ScrcpyAudioPlayer(
             Log.i(
                 TAG,
                 "low-latency audio requested: nativeSampleRate=$nativeSampleRate streamSampleRate=$SAMPLE_RATE " +
-                        "framesPerBurst=$framesPerBurst bufferSize=$bufferSize performanceMode=${track.performanceMode}",
+                    "framesPerBurst=$framesPerBurst bufferSize=$bufferSize performanceMode=${track.performanceMode}",
             )
         }
         return track
@@ -258,9 +265,7 @@ class ScrcpyAudioPlayer(
         }
     }
 
-    /**
-     * Release media and audio resources. Safe to call from any thread.
-     */
+    /** Release media and audio resources. Safe to call from any thread. */
     fun release() {
         if (released) return
         released = true
@@ -278,9 +283,10 @@ class ScrcpyAudioPlayer(
         runCatching {
             Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
             audioThreadPriorityApplied = true
-        }.onFailure {
-            Log.w(TAG, "set audio thread priority failed", it)
         }
+            .onFailure {
+                Log.w(TAG, "set audio thread priority failed", it)
+            }
     }
 
     private fun ensurePcmBufferCapacity(requiredSize: Int) {
@@ -290,7 +296,10 @@ class ScrcpyAudioPlayer(
     }
 
     private fun longBuffer(value: Long): ByteBuffer =
-        ByteBuffer.allocate(8).order(ByteOrder.nativeOrder()).apply { putLong(value); flip() }
+        ByteBuffer.allocate(8).order(ByteOrder.nativeOrder()).apply {
+            putLong(value)
+            flip()
+        }
 
     companion object {
         private const val TAG = "ScrcpyAudioPlayer"

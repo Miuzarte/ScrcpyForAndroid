@@ -40,42 +40,47 @@ fun LazyColumn(
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val focusManager = LocalFocusManager.current
-    val onOverscrollChanged = remember(scrollBehavior) {
-        scrollBehavior?.let { behavior ->
-            { offset: Float -> behavior.state.overscrollOffset = offset }
+    val onOverscrollChanged =
+        remember(scrollBehavior) {
+            scrollBehavior?.let { behavior ->
+                { offset: Float -> behavior.state.overscrollOffset = offset }
+            }
         }
-    }
     LaunchedEffect(state, scrollBehavior) {
         if (scrollBehavior == null) return@LaunchedEffect
         snapshotFlow {
             state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0
-        }.collect { atTop ->
-            if (atTop) scrollBehavior.state.contentOffset = 0f
         }
+            .collect { atTop ->
+                if (atTop) scrollBehavior.state.contentOffset = 0f
+            }
     }
 
-    val mergedContentPadding = PaddingValues(
-        start = contentPadding.calculateLeftPadding(layoutDirection) + horizontalPadding,
-        top = contentPadding.calculateTopPadding() + verticalPadding,
-        end = contentPadding.calculateRightPadding(layoutDirection) + horizontalPadding,
-        bottom = contentPadding.calculateBottomPadding() + verticalPadding,
-    )
+    val mergedContentPadding =
+        PaddingValues(
+            start = contentPadding.calculateLeftPadding(layoutDirection) + horizontalPadding,
+            top = contentPadding.calculateTopPadding() + verticalPadding,
+            end = contentPadding.calculateRightPadding(layoutDirection) + horizontalPadding,
+            bottom = contentPadding.calculateBottomPadding() + verticalPadding,
+        )
 
     BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .imePadding()
-            .consumeWindowInsets(WindowInsets.ime)
-            .then(
-                if (clearFocusOnTap)
-                    Modifier.pointerInput(Unit) {
-                        detectTapGestures(onTap = { focusManager.clearFocus() })
-                    }
-                else Modifier,
-            ),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .imePadding()
+                .consumeWindowInsets(WindowInsets.ime)
+                .then(
+                    if (clearFocusOnTap)
+                        Modifier.pointerInput(Unit) {
+                            detectTapGestures(onTap = { focusManager.clearFocus() })
+                        }
+                    else Modifier
+                )
     ) {
         val contentWidthModifier =
-            if (limitLandscapeWidth && maxWidth > maxHeight) Modifier.widthIn(max = landscapeMaxWidth)
+            if (limitLandscapeWidth && maxWidth > maxHeight)
+                Modifier.widthIn(max = landscapeMaxWidth)
             else Modifier.fillMaxWidth()
 
         Box(
@@ -83,15 +88,16 @@ fun LazyColumn(
             contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(
-                modifier = contentWidthModifier
-                    .fillMaxSize()
-                    .overScrollVertical(onOffsetChanged = onOverscrollChanged)
-                    .scrollEndHaptic()
-                    .then(
-                        if (scrollBehavior != null)
-                            Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                        else Modifier,
-                    ),
+                modifier =
+                    contentWidthModifier
+                        .fillMaxSize()
+                        .overScrollVertical(onOffsetChanged = onOverscrollChanged)
+                        .scrollEndHaptic()
+                        .then(
+                            if (scrollBehavior != null)
+                                Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                            else Modifier
+                        ),
                 state = state,
                 contentPadding = mergedContentPadding,
                 verticalArrangement = Arrangement.spacedBy(itemSpacing),

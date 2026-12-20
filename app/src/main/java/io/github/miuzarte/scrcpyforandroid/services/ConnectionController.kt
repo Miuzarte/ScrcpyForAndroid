@@ -6,9 +6,7 @@ import io.github.miuzarte.scrcpyforandroid.nativecore.UsbAdbSession
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
 import io.github.miuzarte.scrcpyforandroid.storage.ScrcpyOptions
 
-internal data class ConnectionDisconnectResult(
-    val clearedTarget: ConnectionTarget?,
-)
+internal data class ConnectionDisconnectResult(val clearedTarget: ConnectionTarget?)
 
 internal data class ConnectedAdbResult(
     val target: ConnectionTarget,
@@ -83,14 +81,17 @@ internal class ConnectionController(
     }
 
     suspend fun disconnectCurrentTargetBeforeConnectingAny(
-        addresses: List<String>,
+        addresses: List<String>
     ): ConnectionTarget? {
         val current = state.adbSession.currentTarget ?: return null
         if (!state.adbSession.isConnected) return null
-        if (addresses.any { addr ->
+        if (
+            addresses.any { addr ->
                 val ct = ConnectionTarget.unmarshalFrom(addr)
                 ct != null && ct.host == current.host && ct.port == current.port
-            }) return null
+            }
+        )
+            return null
 
         disconnectAdbConnection(
             clearQuickOnlineForTarget = current,
@@ -116,15 +117,16 @@ internal class ConnectionController(
         return runCatching {
             connectWithTimeout(host, port, timeoutMs)
             true
-        }.getOrElse { error ->
-            stateStore.update {
-                it.copy(
-                    disconnectCause = DisconnectCause.AutoReconnectFailed,
-                    lastError = error.message,
-                )
-            }
-            false
         }
+            .getOrElse { error ->
+                stateStore.update {
+                    it.copy(
+                        disconnectCause = DisconnectCause.AutoReconnectFailed,
+                        lastError = error.message,
+                    )
+                }
+                false
+            }
     }
 
     suspend fun handleAdbConnected(
@@ -177,10 +179,11 @@ internal class ConnectionController(
     fun markKeepAliveReconnectSuccess(host: String, port: Int) {
         stateStore.update {
             it.copy(
-                adbSession = it.adbSession.copy(
-                    isConnected = true,
-                    statusLine = "$host:$port",
-                ),
+                adbSession =
+                    it.adbSession.copy(
+                        isConnected = true,
+                        statusLine = "$host:$port",
+                    ),
                 disconnectCause = null,
                 lastError = null,
             )
@@ -196,10 +199,11 @@ internal class ConnectionController(
     suspend fun stopScrcpySession(killAdbOnClose: Boolean): StopScrcpyResult {
         scrcpy.stop()
         if (killAdbOnClose) {
-            val disconnected = disconnectAdbConnection(
-                clearQuickOnlineForTarget = state.adbSession.currentTarget,
-                cause = DisconnectCause.KillAdbOnClose,
-            )
+            val disconnected =
+                disconnectAdbConnection(
+                    clearQuickOnlineForTarget = state.adbSession.currentTarget,
+                    cause = DisconnectCause.KillAdbOnClose,
+                )
             return StopScrcpyResult(
                 disconnectedAdb = true,
                 clearedTarget = disconnected.clearedTarget,

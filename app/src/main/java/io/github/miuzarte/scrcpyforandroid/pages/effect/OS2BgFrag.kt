@@ -1,6 +1,7 @@
 package io.github.miuzarte.scrcpyforandroid.pages.effect
 
-internal const val OS2_BG_FRAG = """
+internal const val OS2_BG_FRAG =
+    """
     uniform vec2 uResolution;
     uniform shader uTex;
     uniform float uAnimTime;

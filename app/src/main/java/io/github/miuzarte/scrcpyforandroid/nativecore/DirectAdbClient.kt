@@ -5,7 +5,6 @@ import android.util.Log
 import io.github.miuzarte.scrcpyforandroid.storage.AdbClientData
 import io.github.miuzarte.scrcpyforandroid.storage.AppSettings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage
-import kotlinx.coroutines.runBlocking
 import java.io.*
 import java.math.BigInteger
 import java.net.InetSocketAddress
@@ -27,57 +26,62 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLSocket
 import kotlin.concurrent.thread
+import kotlinx.coroutines.runBlocking
 
 /**
- * Low-level transport helper that manages local RSA keys and creates
- * `DirectAdbConnection` instances for direct TCP/TLS ADB connections.
+ * Low-level transport helper that manages local RSA keys and creates `DirectAdbConnection`
+ * instances for direct TCP/TLS ADB connections.
  *
- * This type is responsible for persisting the private key and performing
- * pairing/connect discovery helpers.
+ * This type is responsible for persisting the private key and performing pairing/connect discovery
+ * helpers.
  */
 internal object DirectAdbTransport {
 
     private val keyLock = Any()
 
-    @Volatile
-    private var cachedKeys: Pair<PrivateKey, ByteArray>? = null
+    @Volatile private var cachedKeys: Pair<PrivateKey, ByteArray>? = null
 
     private fun keys(): Pair<PrivateKey, ByteArray> =
-        cachedKeys ?: synchronized(keyLock) {
-            cachedKeys ?: runBlocking { loadOrCreate() }.also { cachedKeys = it }
-        }
+        cachedKeys
+            ?: synchronized(keyLock) {
+                cachedKeys ?: runBlocking { loadOrCreate() }.also { cachedKeys = it }
+            }
 
-    val privateKey: PrivateKey get() = keys().first
-    val publicKeyX509: ByteArray get() = keys().second
+    val privateKey: PrivateKey
+        get() = keys().first
+
+    val publicKeyX509: ByteArray
+        get() = keys().second
 
     fun getPrivateKeyPem(): String? = cachedKeys?.let { (priv, _) ->
         "-----BEGIN PRIVATE KEY-----\n" +
-                Base64.encodeToString(priv.encoded, Base64.DEFAULT) +
-                "-----END PRIVATE KEY-----"
+            Base64.encodeToString(priv.encoded, Base64.DEFAULT) +
+            "-----END PRIVATE KEY-----"
     }
 
     fun getPublicKeyPem(): String? = cachedKeys?.let { (_, pub) ->
         "-----BEGIN PUBLIC KEY-----\n" +
-                Base64.encodeToString(pub, Base64.DEFAULT) +
-                "-----END PUBLIC KEY-----"
+            Base64.encodeToString(pub, Base64.DEFAULT) +
+            "-----END PUBLIC KEY-----"
     }
 
-    @Volatile
-    var keyName: String = AppSettings.ADB_KEY_NAME.defaultValue
+    @Volatile var keyName: String = AppSettings.ADB_KEY_NAME.defaultValue
 
-    /**
-     * 通过 TCP 连接 ADB 设备
-     */
+    /** 通过 TCP 连接 ADB 设备 */
     fun connect(host: String, port: Int, timeoutMs: Int = 10_000): DirectAdbConnection {
-        Log.i(TAG, "connect(): opening direct adbd transport to $host:$port (timeout=${timeoutMs}ms)")
-        val conn = DirectAdbConnection(
-            host,
-            port,
-            privateKey,
-            publicKeyX509,
-            keyName.ifBlank { AppSettings.ADB_KEY_NAME.defaultValue },
-            tcpMarker = true,
+        Log.i(
+            TAG,
+            "connect(): opening direct adbd transport to $host:$port (timeout=${timeoutMs}ms)",
         )
+        val conn =
+            DirectAdbConnection(
+                host,
+                port,
+                privateKey,
+                publicKeyX509,
+                keyName.ifBlank { AppSettings.ADB_KEY_NAME.defaultValue },
+                tcpMarker = true,
+            )
         conn.handshake(timeoutMs)
         Log.i(TAG, "connect(): handshake success for $host:$port")
         return conn
@@ -97,14 +101,15 @@ internal object DirectAdbTransport {
         deviceId: Int? = null,
     ): DirectAdbConnection {
         Log.i(TAG, "connectUsb(): opening USB ADB transport (deviceId=$deviceId)")
-        val conn = DirectAdbConnection(
-            inputStream,
-            outputStream,
-            privateKey,
-            publicKeyX509,
-            keyName.ifBlank { AppSettings.ADB_KEY_NAME.defaultValue },
-            deviceId,
-        )
+        val conn =
+            DirectAdbConnection(
+                inputStream,
+                outputStream,
+                privateKey,
+                publicKeyX509,
+                keyName.ifBlank { AppSettings.ADB_KEY_NAME.defaultValue },
+                deviceId,
+            )
         conn.handshake()
         Log.i(TAG, "connectUsb(): handshake success for USB device $deviceId")
         return conn
@@ -116,10 +121,11 @@ internal object DirectAdbTransport {
         require(targetHost.isNotBlank()) { "host is blank" }
         require(targetCode.isNotBlank()) { "pairing code is blank" }
 
-        val pairingKey = AdbPairingKey(
-            privateKey = privateKey,
-            alias = keyName.ifBlank { AppSettings.ADB_KEY_NAME.defaultValue },
-        )
+        val pairingKey =
+            AdbPairingKey(
+                privateKey = privateKey,
+                alias = keyName.ifBlank { AppSettings.ADB_KEY_NAME.defaultValue },
+            )
         return DirectAdbPairingClient(targetHost, port, targetCode, pairingKey).use {
             val success = it.start()
             AdbPairingResult(success = success, deviceGuid = it.deviceGuid)
@@ -146,9 +152,7 @@ internal object DirectAdbTransport {
             matchHostAddress,
         )
 
-    data class ImportedKeyInfo(
-        val fingerprint: String,
-    )
+    data class ImportedKeyInfo(val fingerprint: String)
 
     data class KeyResetInfo(
         val fingerprint: String,
@@ -167,7 +171,7 @@ internal object DirectAdbTransport {
                 importedPrivateKeyFileName = fileName,
                 importedPublicKeyX509 = Base64.encodeToString(publicKeyX509, Base64.NO_WRAP),
                 importedPublicKeyFileName = "",
-            ),
+            )
         )
         synchronized(keyLock) {
             cachedKeys = Pair(privateKey, publicKeyX509)
@@ -176,15 +180,21 @@ internal object DirectAdbTransport {
     }
 
     suspend fun importPublicKey(content: String, fileName: String): ImportedKeyInfo {
-        val privateKey = loadActivePrivateKey()
-            ?: throw IllegalArgumentException("Import private key first")
+        val privateKey =
+            loadActivePrivateKey() ?: throw IllegalArgumentException("Import private key first")
         val importedPublicKey = parsePublicKey(content)
-        val importedRsa = importedPublicKey as? RSAPublicKey
-            ?: throw IllegalArgumentException("Public key is not RSA")
-        val privateRsa = privateKey as? RSAPrivateCrtKey
-            ?: throw IllegalArgumentException("Stored private key cannot derive an RSA public key")
+        val importedRsa =
+            importedPublicKey as? RSAPublicKey
+                ?: throw IllegalArgumentException("Public key is not RSA")
+        val privateRsa =
+            privateKey as? RSAPrivateCrtKey
+                ?: throw IllegalArgumentException(
+                    "Stored private key cannot derive an RSA public key"
+                )
 
-        require(importedRsa.modulus == privateRsa.modulus) { "Public key does not match private key" }
+        require(importedRsa.modulus == privateRsa.modulus) {
+            "Public key does not match private key"
+        }
         require(importedRsa.publicExponent == privateRsa.publicExponent) {
             "Public key does not match private key"
         }
@@ -195,7 +205,7 @@ internal object DirectAdbTransport {
             Storage.adbClientData.bundleState.value.copy(
                 importedPublicKeyX509 = Base64.encodeToString(publicKeyX509, Base64.NO_WRAP),
                 importedPublicKeyFileName = fileName,
-            ),
+            )
         )
         synchronized(keyLock) {
             cachedKeys = Pair(privateKey, publicKeyX509)
@@ -211,36 +221,37 @@ internal object DirectAdbTransport {
 
     fun resetKeys(): KeyResetInfo {
         val data = Storage.adbClientData.bundleState.value
-        val hasImportedKey = data.importedPrivateKey.isNotBlank() || data.importedPublicKeyX509.isNotBlank()
-        val keys = if (hasImportedKey) {
-            synchronized(keyLock) {
-                runBlocking {
-                    Storage.adbClientData.saveBundle(
-                        data.copy(
-                            importedPrivateKey = "",
-                            importedPrivateKeyFileName = "",
-                            importedPublicKeyX509 = "",
-                            importedPublicKeyFileName = "",
-                        ),
-                    )
-                    loadOrCreate()
-                }.also { cachedKeys = it }
+        val hasImportedKey =
+            data.importedPrivateKey.isNotBlank() || data.importedPublicKeyX509.isNotBlank()
+        val keys =
+            if (hasImportedKey) {
+                synchronized(keyLock) {
+                    runBlocking {
+                        Storage.adbClientData.saveBundle(
+                            data.copy(
+                                importedPrivateKey = "",
+                                importedPrivateKeyFileName = "",
+                                importedPublicKeyX509 = "",
+                                importedPublicKeyFileName = "",
+                            )
+                        )
+                        loadOrCreate()
+                    }
+                        .also { cachedKeys = it }
+                }
+            } else {
+                synchronized(keyLock) {
+                    runBlocking { loadOrCreate(forceNew = true) }.also { cachedKeys = it }
+                }
             }
-        } else {
-            synchronized(keyLock) {
-                runBlocking { loadOrCreate(forceNew = true) }.also { cachedKeys = it }
-            }
-        }
         return KeyResetInfo(fingerprint(keys.second), removedImportedKey = hasImportedKey)
     }
 
     /**
-     * Load persisted RSA keypair from DataStore, or generate a new one.
-     * Returns (privateKey, publicX509Bytes).
+     * Load persisted RSA keypair from DataStore, or generate a new one. Returns (privateKey,
+     * publicX509Bytes).
      */
-    private suspend fun loadOrCreate(
-        forceNew: Boolean = false,
-    ): Pair<PrivateKey, ByteArray> {
+    private suspend fun loadOrCreate(forceNew: Boolean = false): Pair<PrivateKey, ByteArray> {
         val adbClientData = Storage.adbClientData
 
         val importedPrivB64 = adbClientData.importedPrivateKey.get()
@@ -250,31 +261,32 @@ internal object DirectAdbTransport {
         if (privB64.isNotBlank() && !forceNew) {
             try {
                 val priv = generatePkcs8PrivateKey(Base64.decode(privB64, Base64.DEFAULT))
-                val pubB64 = adbClientData.importedPublicKeyX509.get()
-                    .ifBlank { adbClientData.rsaPublicKeyX509.get() }
+                val pubB64 =
+                    adbClientData.importedPublicKeyX509.get().ifBlank {
+                        adbClientData.rsaPublicKeyX509.get()
+                    }
                 val pub =
                     if (pubB64.isNotBlank()) Base64.decode(pubB64, Base64.DEFAULT)
-                    else derivePublicX509(priv).also { derivedPublicKey ->
-                        val encoded = Base64.encodeToString(derivedPublicKey, Base64.NO_WRAP)
-                        val current = adbClientData.bundleState.value
-                        adbClientData.saveBundle(
-                            if (importedPrivB64.isNotBlank()) {
-                                current.copy(
-                                    importedPublicKeyX509 = encoded,
-                                    importedPublicKeyFileName = "",
-                                )
-                            } else {
-                                current.copy(
-                                    rsaPublicKeyX509 = encoded,
-                                )
-                            },
-                        )
-                    }
+                    else
+                        derivePublicX509(priv).also { derivedPublicKey ->
+                            val encoded = Base64.encodeToString(derivedPublicKey, Base64.NO_WRAP)
+                            val current = adbClientData.bundleState.value
+                            adbClientData.saveBundle(
+                                if (importedPrivB64.isNotBlank()) {
+                                    current.copy(
+                                        importedPublicKeyX509 = encoded,
+                                        importedPublicKeyFileName = "",
+                                    )
+                                } else {
+                                    current.copy(rsaPublicKeyX509 = encoded)
+                                }
+                            )
+                        }
 
                 Log.i(
                     TAG,
                     "loadOrCreate(): loaded persisted RSA key pair from DataStore, " +
-                            "fp=${fingerprint(pub)}",
+                        "fp=${fingerprint(pub)}",
                 )
                 return Pair(priv, pub)
             } catch (e: Exception) {
@@ -299,7 +311,7 @@ internal object DirectAdbTransport {
                 importedPrivateKeyFileName = "",
                 importedPublicKeyX509 = "",
                 importedPublicKeyFileName = "",
-            ),
+            )
         )
 
         Log.i(
@@ -311,29 +323,32 @@ internal object DirectAdbTransport {
 
     private suspend fun loadActivePrivateKey(): PrivateKey? {
         val data = Storage.adbClientData
-        val privateKeyB64 = data.importedPrivateKey.get().ifBlank {
-            data.rsaPrivateKey.get()
-        }
+        val privateKeyB64 =
+            data.importedPrivateKey.get().ifBlank {
+                data.rsaPrivateKey.get()
+            }
         if (privateKeyB64.isBlank()) return null
         return generatePkcs8PrivateKey(Base64.decode(privateKeyB64, Base64.DEFAULT))
     }
 
     private fun parsePrivateKey(content: String): PrivateKey {
         val pem = readPem(content)
-        val der = when {
-            pem != null -> {
-                require(pem.label != "ENCRYPTED PRIVATE KEY") {
-                    "Encrypted private keys are not supported"
+        val der =
+            when {
+                pem != null -> {
+                    require(pem.label != "ENCRYPTED PRIVATE KEY") {
+                        "Encrypted private keys are not supported"
+                    }
+                    pem.bytes
                 }
-                pem.bytes
-            }
 
-            else -> Base64.decode(content.filterNot(Char::isWhitespace), Base64.DEFAULT)
-        }
+                else -> Base64.decode(content.filterNot(Char::isWhitespace), Base64.DEFAULT)
+            }
         val kf = KeyFactory.getInstance("RSA")
         return when (pem?.label) {
             "RSA PRIVATE KEY" -> kf.generatePrivate(parsePkcs1PrivateKey(der))
-            "PRIVATE KEY", null -> generatePkcs8PrivateKey(der)
+            "PRIVATE KEY",
+            null -> generatePkcs8PrivateKey(der)
             else -> throw IllegalArgumentException("Unsupported private key format: ${pem.label}")
         }
     }
@@ -348,11 +363,13 @@ internal object DirectAdbTransport {
         val pem = readPem(content)
         val normalized = content.trim()
         val kf = KeyFactory.getInstance("RSA")
-        val der = when {
-            pem != null -> pem.bytes
-            normalized.contains(" ") -> Base64.decode(normalized.substringBefore(' '), Base64.DEFAULT)
-            else -> Base64.decode(normalized.filterNot(Char::isWhitespace), Base64.DEFAULT)
-        }
+        val der =
+            when {
+                pem != null -> pem.bytes
+                normalized.contains(" ") ->
+                    Base64.decode(normalized.substringBefore(' '), Base64.DEFAULT)
+                else -> Base64.decode(normalized.filterNot(Char::isWhitespace), Base64.DEFAULT)
+            }
         return when {
             pem?.label == "RSA PUBLIC KEY" -> kf.generatePublic(parsePkcs1PublicKey(der))
             pem?.label == "PUBLIC KEY" || pem == null && !looksLikeAdbPublicKey(der) ->
@@ -364,8 +381,9 @@ internal object DirectAdbTransport {
     }
 
     private fun validatePrivateKey(privateKey: PrivateKey) {
-        val rsa = privateKey as? RSAPrivateCrtKey
-            ?: throw IllegalArgumentException("Private key must be an RSA CRT key")
+        val rsa =
+            privateKey as? RSAPrivateCrtKey
+                ?: throw IllegalArgumentException("Private key must be an RSA CRT key")
         require(rsa.modulus.bitLength() == 2048) { "ADB RSA key must be 2048-bit" }
         require(rsa.publicExponent.signum() > 0 && rsa.publicExponent.bitLength() <= 31) {
             "Unsupported RSA public exponent"
@@ -379,8 +397,8 @@ internal object DirectAdbTransport {
 
     private fun validatePublicKey(publicX509: ByteArray) {
         val publicKey = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(publicX509))
-        val rsa = publicKey as? RSAPublicKey
-            ?: throw IllegalArgumentException("Public key must be RSA")
+        val rsa =
+            publicKey as? RSAPublicKey ?: throw IllegalArgumentException("Public key must be RSA")
         require(rsa.modulus.bitLength() == 2048) { "ADB RSA key must be 2048-bit" }
         require(rsa.publicExponent.signum() > 0 && rsa.publicExponent.bitLength() <= 31) {
             "Unsupported RSA public exponent"
@@ -388,8 +406,11 @@ internal object DirectAdbTransport {
     }
 
     private fun derivePublicX509(privateKey: PrivateKey): ByteArray {
-        val rsa = privateKey as? RSAPrivateCrtKey
-            ?: throw IllegalStateException("Expected RSAPrivateCrtKey but was ${privateKey.javaClass.name}")
+        val rsa =
+            privateKey as? RSAPrivateCrtKey
+                ?: throw IllegalStateException(
+                    "Expected RSAPrivateCrtKey but was ${privateKey.javaClass.name}"
+                )
         val kf = KeyFactory.getInstance("RSA")
         val public = kf.generatePublic(RSAPublicKeySpec(rsa.modulus, rsa.publicExponent))
         return public.encoded
@@ -465,7 +486,7 @@ internal object DirectAdbTransport {
 
     private fun looksLikeAdbPublicKey(bytes: ByteArray): Boolean =
         bytes.size == ADB_PUBLIC_KEY_BYTES &&
-                ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).int == ADB_PUBLIC_KEY_WORDS
+            ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).int == ADB_PUBLIC_KEY_WORDS
 
     private fun parseAdbPublicKey(bytes: ByteArray): PublicKey {
         require(looksLikeAdbPublicKey(bytes)) { "Invalid ADB public key" }
@@ -478,14 +499,11 @@ internal object DirectAdbTransport {
         buf.get(rrLE)
         val exponent = buf.int.toLong() and 0xffffffffL
         val modulus = BigInteger(1, modulusLE.reversedArray())
-        return KeyFactory.getInstance("RSA").generatePublic(
-            RSAPublicKeySpec(modulus, BigInteger.valueOf(exponent)),
-        )
+        return KeyFactory.getInstance("RSA")
+            .generatePublic(RSAPublicKeySpec(modulus, BigInteger.valueOf(exponent)))
     }
 
-    private class DerReader(
-        private val bytes: ByteArray,
-    ) {
+    private class DerReader(private val bytes: ByteArray) {
         private var offset = 0
 
         fun readSequence(): DerReader {
@@ -493,11 +511,9 @@ internal object DirectAdbTransport {
             return DerReader(content)
         }
 
-        fun readInteger(): BigInteger =
-            BigInteger(readTag(0x02))
+        fun readInteger(): BigInteger = BigInteger(readTag(0x02))
 
-        fun readOctetString(): ByteArray =
-            readTag(0x04)
+        fun readOctetString(): ByteArray = readTag(0x04)
 
         fun readElement(): ByteArray {
             require(offset < bytes.size) { "Invalid ASN.1 DER" }
@@ -561,11 +577,17 @@ internal object DirectAdbTransport {
         buf.putInt(n0inv)
         for (i in ADB_PUBLIC_KEY_WORDS - 1 downTo 0) {
             val o = i * 4
-            buf.put(modBE[o + 3]); buf.put(modBE[o + 2]); buf.put(modBE[o + 1]); buf.put(modBE[o])
+            buf.put(modBE[o + 3])
+            buf.put(modBE[o + 2])
+            buf.put(modBE[o + 1])
+            buf.put(modBE[o])
         }
         for (i in ADB_PUBLIC_KEY_WORDS - 1 downTo 0) {
             val o = i * 4
-            buf.put(rrBE[o + 3]); buf.put(rrBE[o + 2]); buf.put(rrBE[o + 1]); buf.put(rrBE[o])
+            buf.put(rrBE[o + 3])
+            buf.put(rrBE[o + 2])
+            buf.put(rrBE[o + 1])
+            buf.put(rrBE[o])
         }
         buf.putInt(exponent)
         return buf.array()
@@ -574,16 +596,16 @@ internal object DirectAdbTransport {
     private const val TAG = "DirectAdbTransport"
     private const val ADB_PUBLIC_KEY_WORDS = 64
     private const val ADB_PUBLIC_KEY_MODULUS_BYTES = 256
-    private const val ADB_PUBLIC_KEY_BYTES = 4 + 4 + ADB_PUBLIC_KEY_MODULUS_BYTES +
-            ADB_PUBLIC_KEY_MODULUS_BYTES + 4
+    private const val ADB_PUBLIC_KEY_BYTES =
+        4 + 4 + ADB_PUBLIC_KEY_MODULUS_BYTES + ADB_PUBLIC_KEY_MODULUS_BYTES + 4
 }
 
 /**
- * Represents a single direct ADB connection over TCP (optionally upgraded to TLS)
- * or over injected streams (e.g., USB).
+ * Represents a single direct ADB connection over TCP (optionally upgraded to TLS) or over injected
+ * streams (e.g., USB).
  *
- * Exposes framed ADB streams via `openStream` and handles the protocol handshake,
- * reader thread and stream routing.
+ * Exposes framed ADB streams via `openStream` and handles the protocol handshake, reader thread and
+ * stream routing.
  *
  * 支持两种连接方式:
  * 1. TCP 连接: 通过 host:port 建立 Socket 连接
@@ -595,17 +617,31 @@ internal class DirectAdbConnection(
     private val privateKey: PrivateKey,
     private val publicKeyX509: ByteArray,
     private val keyName: String = AppSettings.ADB_KEY_NAME.defaultValue,
-): AutoCloseable {
+) : AutoCloseable {
 
-    private val sha1DigestInfoPrefix = byteArrayOf(
-        0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2B, 0x0E,
-        0x03, 0x02, 0x1A, 0x05, 0x00, 0x04, 0x14,
-    )
+    private val sha1DigestInfoPrefix =
+        byteArrayOf(
+            0x30,
+            0x21,
+            0x30,
+            0x09,
+            0x06,
+            0x05,
+            0x2B,
+            0x0E,
+            0x03,
+            0x02,
+            0x1A,
+            0x05,
+            0x00,
+            0x04,
+            0x14,
+        )
 
     // 连接类型标识
     enum class ConnectionType {
-        TCP,    // TCP Socket 连接
-        STREAM  // 流式连接 (USB 等)
+        TCP, // TCP Socket 连接
+        STREAM, // 流式连接 (USB 等)
     }
 
     var connectionType: ConnectionType = ConnectionType.TCP
@@ -625,29 +661,23 @@ internal class DirectAdbConnection(
     private val nextLocalId = AtomicInteger(1)
     private val streams = ConcurrentHashMap<Int, AdbSocketStream>()
 
-    @Volatile
-    private var closed = false
+    @Volatile private var closed = false
     private var readerThread: Thread? = null
 
-    /**
-     * TCP 连接构造函数
-     */
+    /** TCP 连接构造函数 */
     constructor(
         host: String,
         port: Int,
         privateKey: PrivateKey,
         publicKeyX509: ByteArray,
         keyName: String,
-        @Suppress("UNUSED_PARAMETER") tcpMarker: Boolean = true,  // 用于区分构造函数
-    ): this(host, port, privateKey, publicKeyX509, keyName) {
+        @Suppress("UNUSED_PARAMETER") tcpMarker: Boolean = true, // 用于区分构造函数
+    ) : this(host, port, privateKey, publicKeyX509, keyName) {
         this.connectionType = ConnectionType.TCP
         this.socket = Socket()
     }
 
-    /**
-     * 流式连接构造函数 (用于 USB 等非 TCP 场景)
-     * 通过注入的 InputStream/OutputStream 建立 ADB 连接
-     */
+    /** 流式连接构造函数 (用于 USB 等非 TCP 场景) 通过注入的 InputStream/OutputStream 建立 ADB 连接 */
     constructor(
         inputStream: InputStream,
         outputStream: OutputStream,
@@ -655,9 +685,9 @@ internal class DirectAdbConnection(
         publicKeyX509: ByteArray,
         keyName: String = AppSettings.ADB_KEY_NAME.defaultValue,
         deviceId: Int? = null,
-    ): this(
-        host = "usb:${deviceId ?: "unknown"}",  // 使用 USB 标识作为 host
-        port = 0,  // USB 连接不使用端口
+    ) : this(
+        host = "usb:${deviceId ?: "unknown"}", // 使用 USB 标识作为 host
+        port = 0, // USB 连接不使用端口
         privateKey = privateKey,
         publicKeyX509 = publicKeyX509,
         keyName = keyName,
@@ -709,9 +739,7 @@ internal class DirectAdbConnection(
         }
     }
 
-    /**
-     * TCP 连接握手
-     */
+    /** TCP 连接握手 */
     private fun handshakeTcp(timeoutMs: Int) {
         Log.i(
             TAG,
@@ -727,8 +755,8 @@ internal class DirectAdbConnection(
         // 数据阶段的 soTimeout 在握手成功后清为无限 (该行为不变)
         tcpSocket.soTimeout = maxOf(timeoutMs, HANDSHAKE_READ_SO_TIMEOUT_MS)
         // 增大 Socket 缓冲区, 减少高码率视频传输时的阻塞和卡顿
-        tcpSocket.receiveBufferSize = 1_048_576  // 1MB
-        tcpSocket.sendBufferSize = 1_048_576     // 1MB
+        tcpSocket.receiveBufferSize = 1_048_576 // 1MB
+        tcpSocket.sendBufferSize = 1_048_576 // 1MB
         rawIn = BufferedInputStream(tcpSocket.getInputStream(), 262_144)
         rawOut = tcpSocket.getOutputStream()
 
@@ -738,16 +766,14 @@ internal class DirectAdbConnection(
         readerThread = thread(isDaemon = true, name = "adb-reader-$host:$port") { readLoop() }
     }
 
-    /**
-     * 流式连接握手 (用于 USB 等非 TCP 场景)
-     */
+    /** 流式连接握手 (用于 USB 等非 TCP 场景) */
     private fun handshakeStream() {
         Log.i(TAG, "handshakeStream(): stream connect -> $host")
 
-        val inputStream = injectedInputStream
-            ?: throw IllegalStateException("Injected InputStream is null")
-        val outputStream = injectedOutputStream
-            ?: throw IllegalStateException("Injected OutputStream is null")
+        val inputStream =
+            injectedInputStream ?: throw IllegalStateException("Injected InputStream is null")
+        val outputStream =
+            injectedOutputStream ?: throw IllegalStateException("Injected OutputStream is null")
 
         rawIn = BufferedInputStream(inputStream, 262_144)
         rawOut = outputStream
@@ -784,26 +810,32 @@ internal class DirectAdbConnection(
                     A_CNXN -> Unit
                     A_AUTH -> {
                         if (afterSign.arg0 != AUTH_TOKEN) {
-                            throw IOException("ADB: expected AUTH_TOKEN after rejected signature, got type=${afterSign.arg0}")
+                            throw IOException(
+                                "ADB: expected AUTH_TOKEN after rejected signature, got type=${afterSign.arg0}"
+                            )
                         }
                         sendMsg(A_AUTH, AUTH_RSAPUBLICKEY, 0, buildAdbPubKey())
                         val cnxn = recvMsg()
                         if (cnxn.command != A_CNXN) {
-                            throw IOException("ADB: connection rejected. Please accept the authorisation dialog on the target device.")
+                            throw IOException(
+                                "ADB: connection rejected. Please accept the authorisation dialog on the target device."
+                            )
                         }
                     }
 
-                    else -> throw IOException(
-                        "ADB: unexpected message 0x${
+                    else ->
+                        throw IOException(
+                            "ADB: unexpected message 0x${
                             afterSign.command.toString(
-                                16,
+                                16
                             )
-                        } after AUTH_SIGNATURE",
-                    )
+                        } after AUTH_SIGNATURE"
+                        )
                 }
             }
 
-            else -> throw IOException("ADB: unexpected initial message 0x${first.command.toString(16)}")
+            else ->
+                throw IOException("ADB: unexpected initial message 0x${first.command.toString(16)}")
         }
     }
 
@@ -816,12 +848,14 @@ internal class DirectAdbConnection(
         when (connectionType) {
             ConnectionType.TCP -> {
                 val tcpSocket = socket ?: throw IllegalStateException("TCP socket is null")
-                val pairingKey = AdbPairingKey(
-                    privateKey = privateKey,
-                    alias = keyName,
-                )
-                val sslSocket = pairingKey.sslContext.socketFactory
-                    .createSocket(tcpSocket, host, port, true) as SSLSocket
+                val pairingKey =
+                    AdbPairingKey(
+                        privateKey = privateKey,
+                        alias = keyName,
+                    )
+                val sslSocket =
+                    pairingKey.sslContext.socketFactory.createSocket(tcpSocket, host, port, true)
+                        as SSLSocket
                 sslSocket.startHandshake()
                 tlsSocket = sslSocket
                 rawIn = BufferedInputStream(sslSocket.inputStream, 65_536)
@@ -838,19 +872,20 @@ internal class DirectAdbConnection(
     /**
      * Open a logical ADB stream for `service` and return an [AdbSocketStream].
      *
-     * - Sends an A_OPEN message and waits for remote acknowledgment. The returned
-     *   stream exposes blocking InputStream/OutputStream wrappers usable by callers.
+     * - Sends an A_OPEN message and waits for remote acknowledgment. The returned stream exposes
+     *   blocking InputStream/OutputStream wrappers usable by callers.
      */
     fun openStream(service: String): AdbSocketStream {
         val localId = nextLocalId.getAndIncrement()
         val flowControlWindow = Storage.appSettings.bundleState.value.adbFlowControlWindow
-        val stream = AdbSocketStream(
-            localId,
-            { command, arg0, arg1, data ->
-                sendMsg(command, arg0, arg1, data)
-            },
-            flowControlWindow,
-        )
+        val stream =
+            AdbSocketStream(
+                localId,
+                { command, arg0, arg1, data ->
+                    sendMsg(command, arg0, arg1, data)
+                },
+                flowControlWindow,
+            )
         streams[localId] = stream
         sendMsg(A_OPEN, localId, 0, (service + "\u0000").toByteArray(Charsets.UTF_8))
         try {
@@ -863,8 +898,7 @@ internal class DirectAdbConnection(
     }
 
     fun shell(command: String): String =
-        openStream("shell:$command")
-            .use { it.inputStream.readBytes().toString(Charsets.UTF_8) }
+        openStream("shell:$command").use { it.inputStream.readBytes().toString(Charsets.UTF_8) }
 
     /**
      * Push raw bytes to a remote path using the minimal ADB "sync" protocol.
@@ -878,41 +912,42 @@ internal class DirectAdbConnection(
     }
 
     fun push(input: InputStream, remotePath: String, unixMode: Int = 420) {
-        openStream("sync:")
-            .use { stream ->
-                val out = stream.outputStream
-                val inp = stream.inputStream
-                val pathMode = "$remotePath,$unixMode".toByteArray(Charsets.UTF_8)
+        openStream("sync:").use { stream ->
+            val out = stream.outputStream
+            val inp = stream.inputStream
+            val pathMode = "$remotePath,$unixMode".toByteArray(Charsets.UTF_8)
 
-                out.write("SEND".toByteArray(Charsets.US_ASCII))
-                out.writeIntLE(pathMode.size)
-                out.write(pathMode)
+            out.write("SEND".toByteArray(Charsets.US_ASCII))
+            out.writeIntLE(pathMode.size)
+            out.write(pathMode)
 
-                val chunkBuf = ByteArray(64 * 1024)
-                while (true) {
-                    val len = input.read(chunkBuf)
-                    if (len <= 0) break
+            val chunkBuf = ByteArray(64 * 1024)
+            while (true) {
+                val len = input.read(chunkBuf)
+                if (len <= 0) break
 
-                    out.write("DATA".toByteArray(Charsets.US_ASCII))
-                    out.writeIntLE(len)
-                    out.write(chunkBuf, 0, len)
-                }
-
-                out.write("DONE".toByteArray(Charsets.US_ASCII))
-                out.writeIntLE((System.currentTimeMillis() / 1000).toInt())
-                out.flush()
-
-                val idBuf = ByteArray(4).also { inp.readExact(it) }
-                val msgLen = inp.readIntLE()
-                val id = String(idBuf, Charsets.US_ASCII)
-                if (id != "OKAY") {
-                    val msg = if (msgLen > 0) ByteArray(msgLen).also { inp.readExact(it) }
-                        .toString(Charsets.UTF_8) else id
-                    throw IOException("ADB push failed: $msg")
-                } else if (msgLen > 0) {
-                    inp.skip(msgLen.toLong())
-                }
+                out.write("DATA".toByteArray(Charsets.US_ASCII))
+                out.writeIntLE(len)
+                out.write(chunkBuf, 0, len)
             }
+
+            out.write("DONE".toByteArray(Charsets.US_ASCII))
+            out.writeIntLE((System.currentTimeMillis() / 1000).toInt())
+            out.flush()
+
+            val idBuf = ByteArray(4).also { inp.readExact(it) }
+            val msgLen = inp.readIntLE()
+            val id = String(idBuf, Charsets.US_ASCII)
+            if (id != "OKAY") {
+                val msg =
+                    if (msgLen > 0)
+                        ByteArray(msgLen).also { inp.readExact(it) }.toString(Charsets.UTF_8)
+                    else id
+                throw IOException("ADB push failed: $msg")
+            } else if (msgLen > 0) {
+                inp.skip(msgLen.toLong())
+            }
+        }
     }
 
     fun pull(remotePath: String): ByteArray {
@@ -922,60 +957,60 @@ internal class DirectAdbConnection(
     }
 
     fun pull(remotePath: String, output: OutputStream) {
-        openStream("sync:")
-            .use { stream ->
-                val out = stream.outputStream
-                val inp = stream.inputStream
-                val pathBytes = remotePath.toByteArray(Charsets.UTF_8)
+        openStream("sync:").use { stream ->
+            val out = stream.outputStream
+            val inp = stream.inputStream
+            val pathBytes = remotePath.toByteArray(Charsets.UTF_8)
 
-                out.write("RECV".toByteArray(Charsets.US_ASCII))
-                out.writeIntLE(pathBytes.size)
-                out.write(pathBytes)
-                out.flush()
+            out.write("RECV".toByteArray(Charsets.US_ASCII))
+            out.writeIntLE(pathBytes.size)
+            out.write(pathBytes)
+            out.flush()
 
-                while (true) {
-                    val idBuf = ByteArray(4).also { inp.readExact(it) }
-                    val msgLen = inp.readIntLE()
-                    when (val id = String(idBuf, Charsets.US_ASCII)) {
-                        "DATA" -> {
-                            val chunk = ByteArray(msgLen)
-                            inp.readExact(chunk)
-                            output.write(chunk)
+            while (true) {
+                val idBuf = ByteArray(4).also { inp.readExact(it) }
+                val msgLen = inp.readIntLE()
+                when (val id = String(idBuf, Charsets.US_ASCII)) {
+                    "DATA" -> {
+                        val chunk = ByteArray(msgLen)
+                        inp.readExact(chunk)
+                        output.write(chunk)
+                    }
+
+                    "DONE" -> {
+                        if (msgLen > 0) {
+                            inp.skip(msgLen.toLong())
                         }
+                        return
+                    }
 
-                        "DONE" -> {
+                    "FAIL" -> {
+                        val msg =
                             if (msgLen > 0) {
-                                inp.skip(msgLen.toLong())
-                            }
-                            return
-                        }
-
-                        "FAIL" -> {
-                            val msg = if (msgLen > 0) {
-                                ByteArray(msgLen).also { inp.readExact(it) }
+                                ByteArray(msgLen)
+                                    .also { inp.readExact(it) }
                                     .toString(Charsets.UTF_8)
                             } else {
                                 "unknown error"
                             }
-                            throw IOException("ADB pull failed: $msg")
-                        }
+                        throw IOException("ADB pull failed: $msg")
+                    }
 
-                        else -> {
-                            if (msgLen > 0) {
-                                inp.skip(msgLen.toLong())
-                            }
-                            throw IOException("ADB pull failed: unexpected sync id $id")
+                    else -> {
+                        if (msgLen > 0) {
+                            inp.skip(msgLen.toLong())
                         }
+                        throw IOException("ADB pull failed: unexpected sync id $id")
                     }
                 }
             }
+        }
     }
 
     /**
      * 检查连接是否存活
      *
-     * TCP 连接: 检查 socket 状态
-     * 流式连接: 检查 closed 标志和流是否可用
+     * TCP 连接: 检查 socket 状态 流式连接: 检查 closed 标志和流是否可用
      */
     fun isAlive(): Boolean {
         if (closed) return false
@@ -1066,10 +1101,16 @@ internal class DirectAdbConnection(
         data: ByteArray = ByteArray(0),
     ) {
         val crc = data.fold(0L) { acc, b -> acc + (b.toLong() and 0xFF) }.toInt()
-        val header = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN)
-            .putInt(command).putInt(arg0).putInt(arg1)
-            .putInt(data.size).putInt(crc).putInt(command xor -1)
-            .array()
+        val header =
+            ByteBuffer.allocate(24)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(command)
+                .putInt(arg0)
+                .putInt(arg1)
+                .putInt(data.size)
+                .putInt(crc)
+                .putInt(command xor -1)
+                .array()
         rawOut.write(header)
         if (data.isNotEmpty()) rawOut.write(data)
         rawOut.flush()
@@ -1128,10 +1169,12 @@ internal class DirectAdbConnection(
         val payload = ByteArray(sha1DigestInfoPrefix.size + token.size)
         sha1DigestInfoPrefix.copyInto(payload, destinationOffset = 0)
         token.copyInto(payload, destinationOffset = sha1DigestInfoPrefix.size)
-        return Signature.getInstance("NONEwithRSA").apply {
-            initSign(privateKey)
-            update(payload)
-        }.sign()
+        return Signature.getInstance("NONEwithRSA")
+            .apply {
+                initSign(privateKey)
+                update(payload)
+            }
+            .sign()
     }
 
     private fun buildAdbPubKey(): ByteArray {
@@ -1169,11 +1212,17 @@ internal class DirectAdbConnection(
         buf.putInt(n0inv)
         for (i in words - 1 downTo 0) {
             val o = i * 4
-            buf.put(modBE[o + 3]); buf.put(modBE[o + 2]); buf.put(modBE[o + 1]); buf.put(modBE[o])
+            buf.put(modBE[o + 3])
+            buf.put(modBE[o + 2])
+            buf.put(modBE[o + 1])
+            buf.put(modBE[o])
         }
         for (i in words - 1 downTo 0) {
             val o = i * 4
-            buf.put(rrBE[o + 3]); buf.put(rrBE[o + 2]); buf.put(rrBE[o + 1]); buf.put(rrBE[o])
+            buf.put(rrBE[o + 3])
+            buf.put(rrBE[o + 2])
+            buf.put(rrBE[o + 1])
+            buf.put(rrBE[o])
         }
         buf.putInt(exponent)
         return buf.array()
@@ -1188,18 +1237,16 @@ class AdbSocketStream(
     val localId: Int,
     private val sender: (cmd: Int, arg0: Int, arg1: Int, `data`: ByteArray) -> Unit,
     private val flowControlWindow: Int = 0,
-): Closeable {
+) : Closeable {
 
     companion object {
         private const val A_WRTE = 0x45545257
         private const val A_CLSE = 0x45534c43
     }
 
-    @Volatile
-    var remoteId: Int = 0
+    @Volatile var remoteId: Int = 0
 
-    @Volatile
-    var closed: Boolean = false
+    @Volatile var closed: Boolean = false
 
     private val latch = CountDownLatch(1)
     private val latchOk = AtomicBoolean(false)
@@ -1208,8 +1255,7 @@ class AdbSocketStream(
     // need notifyAll() / wait()
     private val writeLock = Object()
 
-    @Volatile
-    private var inflightWrites = 0
+    @Volatile private var inflightWrites = 0
 
     private object EndOfStreamMarker
 
@@ -1256,16 +1302,17 @@ class AdbSocketStream(
         if (closed) return
 
         closed = true
-        if (remoteId != 0) runCatching {
-            sender(A_CLSE, localId, remoteId, ByteArray(0))
-        }
+        if (remoteId != 0)
+            runCatching {
+                sender(A_CLSE, localId, remoteId, ByteArray(0))
+            }
         queue.offer(EndOfStreamMarker)
         if (flowControlWindow > 0) {
             synchronized(writeLock) { writeLock.notifyAll() }
         }
     }
 
-    private inner class InStream: InputStream() {
+    private inner class InStream : InputStream() {
         private var chunk: ByteArray? = null
         private var off = 0
 
@@ -1296,8 +1343,9 @@ class AdbSocketStream(
         override fun available(): Int = chunk?.let { it.size - off } ?: 0
     }
 
-    private inner class OutStream: OutputStream() {
+    private inner class OutStream : OutputStream() {
         override fun write(b: Int) = write(byteArrayOf(b.toByte()))
+
         override fun write(b: ByteArray, off: Int, len: Int) {
             if (closed) throw IOException("ADB stream closed")
             if (len == 0) return

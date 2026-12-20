@@ -9,14 +9,18 @@ import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 
-class TerminalInputView @JvmOverloads constructor(
+class TerminalInputView
+@JvmOverloads
+constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
-): View(context, attrs, defStyleAttr) {
+) : View(context, attrs, defStyleAttr) {
     interface InputCallbacks {
         fun handleKeyEvent(event: KeyEvent): Boolean
+
         fun handleCommitText(text: CharSequence): Boolean
+
         fun handleDeleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean
     }
 
@@ -51,7 +55,7 @@ class TerminalInputView @JvmOverloads constructor(
 
         outAttrs.inputType = InputType.TYPE_CLASS_TEXT
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
-        return object: BaseInputConnection(this, false) {
+        return object : BaseInputConnection(this, false) {
             override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
                 if (inputCallbacks?.handleCommitText(text) == true) return true
                 return super.commitText(text, newCursorPosition)
@@ -66,9 +70,8 @@ class TerminalInputView @JvmOverloads constructor(
             }
 
             override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
-                if (inputCallbacks
-                        ?.handleDeleteSurroundingText(beforeLength, afterLength) == true
-                ) return true
+                if (inputCallbacks?.handleDeleteSurroundingText(beforeLength, afterLength) == true)
+                    return true
 
                 return super.deleteSurroundingText(beforeLength, afterLength)
             }
@@ -84,8 +87,7 @@ class TerminalInputView @JvmOverloads constructor(
                     EditorInfo.IME_ACTION_GO,
                     EditorInfo.IME_ACTION_NEXT,
                     EditorInfo.IME_ACTION_SEARCH,
-                    EditorInfo.IME_ACTION_SEND,
-                        -> inputCallbacks?.handleCommitText("\n") == true
+                    EditorInfo.IME_ACTION_SEND -> inputCallbacks?.handleCommitText("\n") == true
 
                     else -> super.performEditorAction(actionCode)
                 }

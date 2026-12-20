@@ -36,7 +36,6 @@ import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.scaffolds.LazyColumn
 import io.github.miuzarte.scrcpyforandroid.scaffolds.SectionSmallTitle
-import io.github.miuzarte.scrcpyforandroid.storage.AppSettings
 import io.github.miuzarte.scrcpyforandroid.storage.Settings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.appSettings
 import io.github.miuzarte.scrcpyforandroid.ui.*
@@ -58,14 +57,16 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 private val monetPaletteStyleOptions = ThemePaletteStyle.entries.map { it.name }
 private val monetColorSpecOptions = ThemeColorSpec.entries.map { it.name }
 private val monetKeyColorOptions = MonetKeyColorOptions
-private val navTransitionStyleOptions = listOf(
-    R.string.pref_transition_style_miuix,
-    R.string.pref_transition_style_aosp,
-)
-private val topAppBarStyleOptions = listOf(
-    R.string.pref_top_bar_style_original,
-    R.string.pref_top_bar_style_glass,
-)
+private val navTransitionStyleOptions =
+    listOf(
+        R.string.pref_transition_style_miuix,
+        R.string.pref_transition_style_aosp,
+    )
+private val topAppBarStyleOptions =
+    listOf(
+        R.string.pref_top_bar_style_original,
+        R.string.pref_top_bar_style_glass,
+    )
 
 @Composable
 internal fun ThemeSettingsScreen() {
@@ -95,11 +96,12 @@ internal fun ThemeSettingsScreen() {
     val blurBackdrop = rememberBlurBackdrop(asBundle.blur)
     val blurActive = blurBackdrop != null
     val systemDark = isSystemInDarkTheme()
-    val isDark = when (asBundle.themeBaseIndex) {
-        2 -> true
-        1 -> false
-        else -> systemDark
-    }
+    val isDark =
+        when (asBundle.themeBaseIndex) {
+            2 -> true
+            1 -> false
+            else -> systemDark
+        }
 
     CompositionLocalProvider(
         LocalEnableBlur provides asBundle.blur,
@@ -111,9 +113,7 @@ internal fun ThemeSettingsScreen() {
                     AdaptiveTopAppBar(
                         title = stringResource(R.string.pref_title_theme_settings),
                         scrollBehavior = scrollBehavior,
-                        color =
-                            if (blurActive) Color.Transparent
-                            else colorScheme.surface,
+                        color = if (blurActive) Color.Transparent else colorScheme.surface,
                         defaultWindowInsetsPadding = false,
                         navigationIcon = {
                             AdaptiveBackButton(
@@ -126,13 +126,9 @@ internal fun ThemeSettingsScreen() {
                         },
                     )
                 }
-            },
+            }
         ) { innerPadding ->
-            Box(
-                modifier =
-                    if (blurActive) Modifier.layerBackdrop(blurBackdrop)
-                    else Modifier,
-            ) {
+            Box(modifier = if (blurActive) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
                 LazyColumn(
                     contentPadding = innerPadding,
                     scrollBehavior = scrollBehavior,
@@ -140,31 +136,31 @@ internal fun ThemeSettingsScreen() {
                 ) {
                     item {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectableGroup(),
+                            modifier = Modifier.fillMaxWidth().selectableGroup(),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            val lightPreviewColors = if (asBundle.monet) {
-                                rememberMonetPreviewColors(
-                                    asBundle.monetSeedIndex,
-                                    asBundle.monetColorSpec,
-                                    asBundle.monetPaletteStyle,
-                                    dark = false,
-                                )
-                            } else {
-                                null
-                            }
-                            val darkPreviewColors = if (asBundle.monet) {
-                                rememberMonetPreviewColors(
-                                    asBundle.monetSeedIndex,
-                                    asBundle.monetColorSpec,
-                                    asBundle.monetPaletteStyle,
-                                    dark = true,
-                                )
-                            } else {
-                                null
-                            }
+                            val lightPreviewColors =
+                                if (asBundle.monet) {
+                                    rememberMonetPreviewColors(
+                                        asBundle.monetSeedIndex,
+                                        asBundle.monetColorSpec,
+                                        asBundle.monetPaletteStyle,
+                                        dark = false,
+                                    )
+                                } else {
+                                    null
+                                }
+                            val darkPreviewColors =
+                                if (asBundle.monet) {
+                                    rememberMonetPreviewColors(
+                                        asBundle.monetSeedIndex,
+                                        asBundle.monetColorSpec,
+                                        asBundle.monetPaletteStyle,
+                                        dark = true,
+                                    )
+                                } else {
+                                    null
+                                }
                             ThemeModePreview(
                                 title = stringResource(R.string.theme_light),
                                 dark = false,
@@ -190,9 +186,10 @@ internal fun ThemeSettingsScreen() {
                                 title = stringResource(R.string.theme_follow_system),
                                 checked = asBundle.themeBaseIndex == 0,
                                 onCheckedChange = { follow ->
-                                    asBundle = asBundle.copy(
-                                        themeBaseIndex = if (follow) 0 else if (isDark) 2 else 1,
-                                    )
+                                    asBundle =
+                                        asBundle.copy(
+                                            themeBaseIndex = if (follow) 0 else if (isDark) 2 else 1
+                                        )
                                 },
                             )
                         }
@@ -214,7 +211,11 @@ internal fun ThemeSettingsScreen() {
                                     title = stringResource(R.string.pref_title_monet_key_color),
                                     summary = stringResource(R.string.pref_summary_monet_key_color),
                                     items = monetKeyColorOptions,
-                                    selectedIndex = asBundle.monetSeedIndex.coerceIn(0, monetKeyColorOptions.lastIndex),
+                                    selectedIndex =
+                                        asBundle.monetSeedIndex.coerceIn(
+                                            0,
+                                            monetKeyColorOptions.lastIndex,
+                                        ),
                                     onSelectedIndexChange = { idx ->
                                         asBundle = asBundle.copy(monetSeedIndex = idx)
                                     },
@@ -224,26 +225,34 @@ internal fun ThemeSettingsScreen() {
                                 Column {
                                     GlassDropdownPreference(
                                         backdrop = blurBackdrop,
-                                        title = stringResource(R.string.pref_title_monet_palette_style),
-                                        summary = stringResource(R.string.pref_summary_monet_palette_style),
+                                        title =
+                                            stringResource(R.string.pref_title_monet_palette_style),
+                                        summary =
+                                            stringResource(
+                                                R.string.pref_summary_monet_palette_style
+                                            ),
                                         items = monetPaletteStyleOptions,
-                                        selectedIndex = asBundle.monetPaletteStyle.coerceIn(
-                                            0,
-                                            monetPaletteStyleOptions.lastIndex,
-                                        ),
+                                        selectedIndex =
+                                            asBundle.monetPaletteStyle.coerceIn(
+                                                0,
+                                                monetPaletteStyleOptions.lastIndex,
+                                            ),
                                         onSelectedIndexChange = { idx ->
                                             asBundle = asBundle.copy(monetPaletteStyle = idx)
                                         },
                                     )
                                     GlassDropdownPreference(
                                         backdrop = blurBackdrop,
-                                        title = stringResource(R.string.pref_title_monet_color_spec),
-                                        summary = stringResource(R.string.pref_summary_monet_color_spec),
+                                        title =
+                                            stringResource(R.string.pref_title_monet_color_spec),
+                                        summary =
+                                            stringResource(R.string.pref_summary_monet_color_spec),
                                         items = monetColorSpecOptions,
-                                        selectedIndex = asBundle.monetColorSpec.coerceIn(
-                                            0,
-                                            monetColorSpecOptions.lastIndex,
-                                        ),
+                                        selectedIndex =
+                                            asBundle.monetColorSpec.coerceIn(
+                                                0,
+                                                monetColorSpecOptions.lastIndex,
+                                            ),
                                         onSelectedIndexChange = { idx ->
                                             asBundle = asBundle.copy(monetColorSpec = idx)
                                         },
@@ -275,7 +284,11 @@ internal fun ThemeSettingsScreen() {
                                 title = stringResource(R.string.pref_title_top_bar_style),
                                 summary = stringResource(R.string.pref_summary_top_bar_style),
                                 items = topAppBarStyleOptions.map { stringResource(it) },
-                                selectedIndex = asBundle.topAppBarStyle.coerceIn(0, topAppBarStyleOptions.lastIndex),
+                                selectedIndex =
+                                    asBundle.topAppBarStyle.coerceIn(
+                                        0,
+                                        topAppBarStyleOptions.lastIndex,
+                                    ),
                                 onSelectedIndexChange = { idx ->
                                     asBundle = asBundle.copy(topAppBarStyle = idx)
                                 },
@@ -299,10 +312,11 @@ internal fun ThemeSettingsScreen() {
                                 title = stringResource(R.string.pref_title_transition_style),
                                 summary = stringResource(R.string.pref_summary_transition_style),
                                 items = navTransitionStyleOptions.map { stringResource(it) },
-                                selectedIndex = asBundle.navTransitionStyle.coerceIn(
-                                    0,
-                                    navTransitionStyleOptions.lastIndex,
-                                ),
+                                selectedIndex =
+                                    asBundle.navTransitionStyle.coerceIn(
+                                        0,
+                                        navTransitionStyleOptions.lastIndex,
+                                    ),
                                 onSelectedIndexChange = { idx ->
                                     asBundle = asBundle.copy(navTransitionStyle = idx)
                                 },
@@ -337,32 +351,31 @@ private fun ThemeModePreview(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = modifier.semantics(mergeDescendants = true) {
-            role = Role.RadioButton
-            selected = isSelected
-        },
+        modifier =
+            modifier.semantics(mergeDescendants = true) {
+                role = Role.RadioButton
+                selected = isSelected
+            },
         cornerRadius = 26.dp,
         insideMargin = PaddingValues(vertical = 6.dp),
         colors = CardDefaults.defaultColors(color = Color.Transparent),
         onClick = onClick,
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .squircleBorder(
-                    width = 3.dp,
-                    color = if (isSelected) colorScheme.primary else Color.Transparent,
-                    cornerRadius = 26.dp,
-                )
-                .padding(6.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .squircleBorder(
+                        width = 3.dp,
+                        color = if (isSelected) colorScheme.primary else Color.Transparent,
+                        cornerRadius = 26.dp,
+                    )
+                    .padding(6.dp)
         ) {
             ThemeModeIllustration(dark = dark, monetColors = monetColors)
         }
         Text(
             text = title,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             color = if (isSelected) colorScheme.primary else colorScheme.onSurfaceSecondary,
             style = textStyles.body2,
             fontWeight = FontWeight.Medium,
@@ -378,15 +391,16 @@ private fun ThemeModeIllustration(
     modifier: Modifier = Modifier,
 ) {
     Spacer(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .squircleClip(20.dp)
-            .drawWithCache {
-                val bgBrush = if (monetColors == null) Brush.verticalGradient(themeIllustrationGradientColors) else null
+        modifier =
+            modifier.fillMaxWidth().aspectRatio(1f).squircleClip(20.dp).drawWithCache {
+                val bgBrush =
+                    if (monetColors == null) Brush.verticalGradient(themeIllustrationGradientColors)
+                    else null
                 val bgColor = monetColors?.background ?: Color.Unspecified
-                val defaultPanelColor = if (dark) themeIllustrationDarkPanelColor else themeIllustrationLightPanelColor
-                val defaultLineColor = if (dark) themeIllustrationDarkLineColor else themeIllustrationLightLineColor
+                val defaultPanelColor =
+                    if (dark) themeIllustrationDarkPanelColor else themeIllustrationLightPanelColor
+                val defaultLineColor =
+                    if (dark) themeIllustrationDarkLineColor else themeIllustrationLightLineColor
                 val accentPanelColor = monetColors?.secondaryContainerVariant ?: defaultPanelColor
                 val accentLineColor = monetColors?.onSecondaryContainerVariant ?: defaultLineColor
                 val panelColor = monetColors?.surfaceContainer ?: defaultPanelColor
@@ -413,14 +427,15 @@ private fun ThemeModeIllustration(
                         for (j in themeIllustrationLineOffsets.indices) {
                             drawRoundRect(
                                 color = rowLineColor,
-                                topLeft = Offset(lineX, (top + themeIllustrationLineOffsets[j]) * unitY),
+                                topLeft =
+                                    Offset(lineX, (top + themeIllustrationLineOffsets[j]) * unitY),
                                 size = Size(themeIllustrationLineWidths[j] * unitX, lineH),
                                 cornerRadius = lineCorner,
                             )
                         }
                     }
                 }
-            },
+            }
     )
 }
 
@@ -434,14 +449,16 @@ private fun rememberMonetPreviewColors(
     val keyColor = monetKeyColorFor(seedIndex)
     val spec = ThemeColorSpec.entries.getOrNull(colorSpec) ?: ThemeColorSpec.Spec2021
     val style = ThemePaletteStyle.entries.getOrNull(paletteStyle) ?: ThemePaletteStyle.Content
-    val controller = remember(keyColor, spec, style, dark) {
-        ThemeController(
-            colorSchemeMode = if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
-            keyColor = keyColor,
-            colorSpec = spec,
-            paletteStyle = style,
-        )
-    }
+    val controller =
+        remember(keyColor, spec, style, dark) {
+            ThemeController(
+                colorSchemeMode =
+                    if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
+                keyColor = keyColor,
+                colorSpec = spec,
+                paletteStyle = style,
+            )
+        }
     return controller.currentColors()
 }
 

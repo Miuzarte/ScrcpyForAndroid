@@ -38,14 +38,18 @@ internal class ImeTextComposer {
     }
 }
 
-class ScrcpyInputSurfaceView @JvmOverloads constructor(
+class ScrcpyInputSurfaceView
+@JvmOverloads
+constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
-): SurfaceView(context, attrs, defStyleAttr) {
+) : SurfaceView(context, attrs, defStyleAttr) {
     interface InputCallbacks {
         fun handleKeyEvent(event: KeyEvent): Boolean
+
         fun handleCommitText(text: CharSequence): Boolean
+
         fun handleDeleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean
     }
 
@@ -61,15 +65,16 @@ class ScrcpyInputSurfaceView @JvmOverloads constructor(
     fun setCommitTextEnabled(enabled: Boolean) {
         commitTextEnabled = enabled
         updateFocusability()
-        val focused = when {
-            enabled -> requestFocus()
-            !gamepadCaptureEnabled -> {
-                clearFocus()
-                false
-            }
+        val focused =
+            when {
+                enabled -> requestFocus()
+                !gamepadCaptureEnabled -> {
+                    clearFocus()
+                    false
+                }
 
-            else -> false
-        }
+                else -> false
+            }
         val inputMethodManager =
             context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         if (enabled) {
@@ -79,17 +84,19 @@ class ScrcpyInputSurfaceView @JvmOverloads constructor(
         Log.d(
             IME_LOG_TAG,
             "setCommitTextEnabled enabled=$enabled focused=$focused " +
-                    "gamepadCaptureEnabled=$gamepadCaptureEnabled " +
-                    "restartInput=${enabled && inputMethodManager != null}",
+                "gamepadCaptureEnabled=$gamepadCaptureEnabled " +
+                "restartInput=${enabled && inputMethodManager != null}",
         )
     }
 
-    /** Enable/disable gamepad event capture, requesting focus so SOURCE_GAMEPAD events reach this view. */
+    /**
+     * Enable/disable gamepad event capture, requesting focus so SOURCE_GAMEPAD events reach this
+     * view.
+     */
     fun setGamepadCaptureEnabled(enabled: Boolean) {
         gamepadCaptureEnabled = enabled
         updateFocusability()
-        if (enabled) requestFocus()
-        else if (!commitTextEnabled) clearFocus()
+        if (enabled) requestFocus() else if (!commitTextEnabled) clearFocus()
     }
 
     private fun updateFocusability() {
@@ -102,17 +109,16 @@ class ScrcpyInputSurfaceView @JvmOverloads constructor(
     }
 
     /**
-     * Whether the event came from a game controller. We key off the INPUT DEVICE's
-     * capabilities rather than the event source, because Android emits gamepad
-     * d-pad/axes/key events with varying sources (SOURCE_GAMEPAD, SOURCE_JOYSTICK,
-     * or KEYCODE_DPAD_* as plain key events).
+     * Whether the event came from a game controller. We key off the INPUT DEVICE's capabilities
+     * rather than the event source, because Android emits gamepad d-pad/axes/key events with
+     * varying sources (SOURCE_GAMEPAD, SOURCE_JOYSTICK, or KEYCODE_DPAD_* as plain key events).
      */
     private fun isGameController(deviceId: Int): Boolean {
         val device = InputDevice.getDevice(deviceId) ?: return false
         // SOURCE_* 是"类别位 + 类型位"的复合常量 (KEYBOARD 0x101 / DPAD 0x201 / GAMEPAD 0x401
         // 共用低位 0x01), 所以只能整体比较; 用 `and != 0` 会把键盘/方向键类设备也判成手柄
         return device.supportsSource(InputDevice.SOURCE_GAMEPAD) ||
-                device.supportsSource(InputDevice.SOURCE_JOYSTICK)
+            device.supportsSource(InputDevice.SOURCE_JOYSTICK)
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
@@ -165,17 +171,17 @@ class ScrcpyInputSurfaceView @JvmOverloads constructor(
         Log.d(
             IME_LOG_TAG,
             "onCreateInputConnection: returning custom connection " +
-                    "inputType=${outAttrs.inputType} imeOptions=${outAttrs.imeOptions}",
+                "inputType=${outAttrs.inputType} imeOptions=${outAttrs.imeOptions}",
         )
         val composer = ImeTextComposer()
-        return object: BaseInputConnection(this, false) {
+        return object : BaseInputConnection(this, false) {
             override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
                 val pendingBefore = composer.pendingLength
                 val committed = composer.commitText(text)
                 Log.d(
                     IME_LOG_TAG,
                     "commitText: ${summarizeTextForLog(text)} pendingBefore=$pendingBefore " +
-                            "commit=${summarizeTextForLog(committed)}",
+                        "commit=${summarizeTextForLog(committed)}",
                 )
                 if (committed == null) return true
                 val handled = inputCallbacks?.handleCommitText(committed) == true
@@ -215,7 +221,7 @@ class ScrcpyInputSurfaceView @JvmOverloads constructor(
                 Log.d(
                     IME_LOG_TAG,
                     "deleteSurroundingText: beforeLength=$beforeLength afterLength=$afterLength " +
-                            "pending=${composer.pendingLength}",
+                        "pending=${composer.pendingLength}",
                 )
                 if (inputCallbacks?.handleDeleteSurroundingText(beforeLength, afterLength) == true)
                     return true
@@ -226,7 +232,7 @@ class ScrcpyInputSurfaceView @JvmOverloads constructor(
                 Log.d(
                     IME_LOG_TAG,
                     "sendKeyEvent: action=${event.action} keyCode=${event.keyCode} " +
-                            "repeat=${event.repeatCount}",
+                        "repeat=${event.repeatCount}",
                 )
                 if (isGameController(event.deviceId)) {
                     onGamepadKeyEvent?.invoke(event)

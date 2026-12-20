@@ -29,16 +29,17 @@ class SystemGestureExclusionTest {
 
     @Test
     fun defaultSettingsExcludeBottomThreeQuartersOfBothEdges() {
-        val bounds = calculateGestureExclusionBounds(
-            width = 1080,
-            height = 2400,
-            density = 2f,
-            widthDp = 48,
-            leftStartPercent = 0,
-            leftEndPercent = 75,
-            rightStartPercent = 0,
-            rightEndPercent = 75,
-        )
+        val bounds =
+            calculateGestureExclusionBounds(
+                width = 1080,
+                height = 2400,
+                density = 2f,
+                widthDp = 48,
+                leftStartPercent = 0,
+                leftEndPercent = 75,
+                rightStartPercent = 0,
+                rightEndPercent = 75,
+            )
 
         assertEquals(
             listOf(
@@ -51,32 +52,34 @@ class SystemGestureExclusionTest {
 
     @Test
     fun zeroWidthDisablesExclusion() {
-        val bounds = calculateGestureExclusionBounds(
-            width = 1080,
-            height = 2400,
-            density = 2f,
-            widthDp = 0,
-            leftStartPercent = 0,
-            leftEndPercent = 100,
-            rightStartPercent = 0,
-            rightEndPercent = 100,
-        )
+        val bounds =
+            calculateGestureExclusionBounds(
+                width = 1080,
+                height = 2400,
+                density = 2f,
+                widthDp = 0,
+                leftStartPercent = 0,
+                leftEndPercent = 100,
+                rightStartPercent = 0,
+                rightEndPercent = 100,
+            )
 
         assertTrue(bounds.isEmpty())
     }
 
     @Test
     fun equalEndpointsDisableOnlyThatSide() {
-        val bounds = calculateGestureExclusionBounds(
-            width = 1080,
-            height = 2400,
-            density = 2f,
-            widthDp = 48,
-            leftStartPercent = 0,
-            leftEndPercent = 75,
-            rightStartPercent = 40,
-            rightEndPercent = 40,
-        )
+        val bounds =
+            calculateGestureExclusionBounds(
+                width = 1080,
+                height = 2400,
+                density = 2f,
+                widthDp = 48,
+                leftStartPercent = 0,
+                leftEndPercent = 75,
+                rightStartPercent = 40,
+                rightEndPercent = 40,
+            )
 
         assertEquals(
             listOf(GestureExclusionBounds(left = 0, top = 600, right = 96, bottom = 2400)),
@@ -86,16 +89,17 @@ class SystemGestureExclusionTest {
 
     @Test
     fun bothSidesCanUseDifferentRanges() {
-        val bounds = calculateGestureExclusionBounds(
-            width = 1000,
-            height = 2000,
-            density = 2f,
-            widthDp = 20,
-            leftStartPercent = 10,
-            leftEndPercent = 50,
-            rightStartPercent = 60,
-            rightEndPercent = 90,
-        )
+        val bounds =
+            calculateGestureExclusionBounds(
+                width = 1000,
+                height = 2000,
+                density = 2f,
+                widthDp = 20,
+                leftStartPercent = 10,
+                leftEndPercent = 50,
+                rightStartPercent = 60,
+                rightEndPercent = 90,
+            )
 
         assertEquals(
             listOf(
@@ -108,16 +112,17 @@ class SystemGestureExclusionTest {
 
     @Test
     fun widthIsClampedToHalfTheWindow() {
-        val bounds = calculateGestureExclusionBounds(
-            width = 100,
-            height = 200,
-            density = 1f,
-            widthDp = 80,
-            leftStartPercent = 0,
-            leftEndPercent = 100,
-            rightStartPercent = 0,
-            rightEndPercent = 100,
-        )
+        val bounds =
+            calculateGestureExclusionBounds(
+                width = 100,
+                height = 200,
+                density = 1f,
+                widthDp = 80,
+                leftStartPercent = 0,
+                leftEndPercent = 100,
+                rightStartPercent = 0,
+                rightEndPercent = 100,
+            )
 
         assertEquals(
             listOf(
@@ -130,16 +135,17 @@ class SystemGestureExclusionTest {
 
     @Test
     fun manualWidthAboveSliderRangeIsHonored() {
-        val bounds = calculateGestureExclusionBounds(
-            width = 1080,
-            height = 2400,
-            density = 2f,
-            widthDp = 100,
-            leftStartPercent = 0,
-            leftEndPercent = 75,
-            rightStartPercent = 0,
-            rightEndPercent = 75,
-        )
+        val bounds =
+            calculateGestureExclusionBounds(
+                width = 1080,
+                height = 2400,
+                density = 2f,
+                widthDp = 100,
+                leftStartPercent = 0,
+                leftEndPercent = 75,
+                rightStartPercent = 0,
+                rightEndPercent = 75,
+            )
 
         assertEquals(200, bounds.first().right - bounds.first().left)
         assertEquals(200, bounds.last().right - bounds.last().left)
@@ -147,16 +153,17 @@ class SystemGestureExclusionTest {
 
     @Test
     fun boundsRoundToNearestPixel() {
-        val bounds = calculateGestureExclusionBounds(
-            width = 1000,
-            height = 2001,
-            density = 2f,
-            widthDp = 20,
-            leftStartPercent = 10,
-            leftEndPercent = 90,
-            rightStartPercent = 10,
-            rightEndPercent = 90,
-        )
+        val bounds =
+            calculateGestureExclusionBounds(
+                width = 1000,
+                height = 2001,
+                density = 2f,
+                widthDp = 20,
+                leftStartPercent = 10,
+                leftEndPercent = 90,
+                rightStartPercent = 10,
+                rightEndPercent = 90,
+            )
 
         assertEquals(
             listOf(
@@ -171,27 +178,29 @@ class SystemGestureExclusionTest {
     fun emptyWindowHasNoBounds() {
         assertTrue(
             calculateGestureExclusionBounds(
-                width = 0,
-                height = 2400,
-                density = 2f,
-                widthDp = 48,
-                leftStartPercent = 0,
-                leftEndPercent = 100,
-                rightStartPercent = 0,
-                rightEndPercent = 100,
-            ).isEmpty(),
+                    width = 0,
+                    height = 2400,
+                    density = 2f,
+                    widthDp = 48,
+                    leftStartPercent = 0,
+                    leftEndPercent = 100,
+                    rightStartPercent = 0,
+                    rightEndPercent = 100,
+                )
+                .isEmpty()
         )
         assertTrue(
             calculateGestureExclusionBounds(
-                width = 1080,
-                height = 0,
-                density = 2f,
-                widthDp = 48,
-                leftStartPercent = 0,
-                leftEndPercent = 100,
-                rightStartPercent = 0,
-                rightEndPercent = 100,
-            ).isEmpty(),
+                    width = 1080,
+                    height = 0,
+                    density = 2f,
+                    widthDp = 48,
+                    leftStartPercent = 0,
+                    leftEndPercent = 100,
+                    rightStartPercent = 0,
+                    rightEndPercent = 100,
+                )
+                .isEmpty()
         )
     }
 }

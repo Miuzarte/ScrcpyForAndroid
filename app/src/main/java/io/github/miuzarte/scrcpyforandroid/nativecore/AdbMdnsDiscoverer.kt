@@ -22,18 +22,18 @@ import kotlin.concurrent.withLock
 /**
  * Performs mDNS discovery for ADB TLS pairing/connect services on the local network.
  *
- * Uses Android's `NsdManager` to resolve services and returns a host:port pair
- * when a suitable service is found within the provided timeout.
+ * Uses Android's `NsdManager` to resolve services and returns a host:port pair when a suitable
+ * service is found within the provided timeout.
  */
 internal object AdbMdnsDiscoverer {
 
     private lateinit var nsdManager: NsdManager
 
     /**
-     * Serializes discovery calls: NsdManager rejects a second concurrent discovery of the
-     * same service type with `FAILURE_ALREADY_ACTIVE`. This is deliberately independent
-     * from the ADB connection lock, so a long discovery window cannot stall connect or
-     * keep-alive work on an already connected device.
+     * Serializes discovery calls: NsdManager rejects a second concurrent discovery of the same
+     * service type with `FAILURE_ALREADY_ACTIVE`. This is deliberately independent from the ADB
+     * connection lock, so a long discovery window cannot stall connect or keep-alive work on an
+     * already connected device.
      */
     private val discoveryLock = ReentrantLock()
 
@@ -42,9 +42,7 @@ internal object AdbMdnsDiscoverer {
         nsdManager = context.applicationContext.getSystemService(NsdManager::class.java)
     }
 
-    /**
-     * Discover a device that advertises the ADB connect service via mDNS.
-     */
+    /** Discover a device that advertises the ADB connect service via mDNS. */
     fun discoverConnectService(
         timeoutMs: Long,
         includeLanDevices: Boolean,
@@ -63,10 +61,10 @@ internal object AdbMdnsDiscoverer {
     /**
      * Discover a device that advertises the ADB pairing service via mDNS.
      *
-     * When [matchInstanceName] is set, only the service announced under exactly that
-     * instance name is resolved. The QR pairing flow generates the name itself and the
-     * device re-announces it verbatim, so an exact match identifies our own pairing
-     * session instead of an unrelated device that happens to be pairing nearby.
+     * When [matchInstanceName] is set, only the service announced under exactly that instance name
+     * is resolved. The QR pairing flow generates the name itself and the device re-announces it
+     * verbatim, so an exact match identifies our own pairing session instead of an unrelated device
+     * that happens to be pairing nearby.
      */
     fun discoverPairingService(
         timeoutMs: Long,
@@ -105,75 +103,87 @@ internal object AdbMdnsDiscoverer {
         val discoveryFinished = AtomicBoolean(false)
         val latch = CountDownLatch(1)
 
-        val discoveryListener = object: NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(serviceType: String) {
-                Log.v(TAG, "discovery started: $serviceType")
-            }
-
-            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                Log.w(TAG, "start discovery failed: $serviceType, error=$errorCode")
-                latch.countDown()
-            }
-
-            override fun onDiscoveryStopped(serviceType: String) {
-                Log.v(TAG, "discovery stopped: $serviceType")
-            }
-
-            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
-                Log.w(TAG, "stop discovery failed: $serviceType, error=$errorCode")
-            }
-
-            @Suppress("DEPRECATION")
-            @SuppressLint("NewApi")
-            override fun onServiceFound(serviceInfo: NsdServiceInfo) {
-                if (discoveryFinished.get()) return
-                // Filtering by instance name before resolving keeps discovery cheap and
-                // avoids resolving (and later using) an unrelated device's service.
-                if (matchInstanceName != null && serviceInfo.serviceName != matchInstanceName) {
-                    return
+        val discoveryListener =
+            object : NsdManager.DiscoveryListener {
+                override fun onDiscoveryStarted(serviceType: String) {
+                    Log.v(TAG, "discovery started: $serviceType")
                 }
-                Log.v(TAG, "service found: ${serviceInfo.serviceName}")
-                val resolveListener = object: NsdManager.ResolveListener {
-                    override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-                        Log.v(TAG, "resolve failed: ${serviceInfo.serviceName}, error=$errorCode")
+
+                override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+                    Log.w(TAG, "start discovery failed: $serviceType, error=$errorCode")
+                    latch.countDown()
+                }
+
+                override fun onDiscoveryStopped(serviceType: String) {
+                    Log.v(TAG, "discovery stopped: $serviceType")
+                }
+
+                override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
+                    Log.w(TAG, "stop discovery failed: $serviceType, error=$errorCode")
+                }
+
+                @Suppress("DEPRECATION")
+                @SuppressLint("NewApi")
+                override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                    if (discoveryFinished.get()) return
+                    // Filtering by instance name before resolving keeps discovery cheap and
+                    // avoids resolving (and later using) an unrelated device's service.
+                    if (matchInstanceName != null && serviceInfo.serviceName != matchInstanceName) {
+                        return
                     }
+                    Log.v(TAG, "service found: ${serviceInfo.serviceName}")
+                    val resolveListener =
+                        object : NsdManager.ResolveListener {
+                            override fun onResolveFailed(
+                                serviceInfo: NsdServiceInfo,
+                                errorCode: Int,
+                            ) {
+                                Log.v(
+                                    TAG,
+                                    "resolve failed: ${serviceInfo.serviceName}, error=$errorCode",
+                                )
+                            }
 
-                    override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
-                        if (discoveryFinished.get()) return
-                        val hostAddress = resolvedHostAddress(serviceInfo) ?: return
-                        if (hostAddress.isBlank()) return
-                        if (matchHostAddress != null && hostAddress != matchHostAddress) return
+                            override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
+                                if (discoveryFinished.get()) return
+                                val hostAddress = resolvedHostAddress(serviceInfo) ?: return
+                                if (hostAddress.isBlank()) return
+                                if (matchHostAddress != null && hostAddress != matchHostAddress)
+                                    return
 
-                        if (!includeLanDevices) {
-                            val isLocalHost = runCatching {
-                                NetworkInterface.getNetworkInterfaces().asSequence().any { intf ->
-                                    intf.inetAddresses.asSequence().any { addr ->
-                                        addr.hostAddress == hostAddress
+                                if (!includeLanDevices) {
+                                    val isLocalHost = runCatching {
+                                        NetworkInterface.getNetworkInterfaces().asSequence().any {
+                                            intf ->
+                                            intf.inetAddresses.asSequence().any { addr ->
+                                                addr.hostAddress == hostAddress
+                                            }
+                                        }
                                     }
+                                        .getOrDefault(false)
+                                    if (!isLocalHost) return
+                                    if (!isPortOpened(serviceInfo.port)) return
                                 }
-                            }.getOrDefault(false)
-                            if (!isLocalHost) return
-                            if (!isPortOpened(serviceInfo.port)) return
-                        }
 
-                        if (resultPort.compareAndSet(-1, serviceInfo.port)) {
-                            resultHost.set(hostAddress)
-                            discoveryFinished.set(true)
-                            latch.countDown()
+                                if (resultPort.compareAndSet(-1, serviceInfo.port)) {
+                                    resultHost.set(hostAddress)
+                                    discoveryFinished.set(true)
+                                    latch.countDown()
+                                }
+                            }
                         }
+                    runCatching {
+                        nsdManager.resolveService(serviceInfo, resolveListener)
                     }
+                        .onFailure { e ->
+                            Log.w(TAG, "resolveService failed for ${serviceInfo.serviceName}", e)
+                        }
                 }
-                runCatching {
-                    nsdManager.resolveService(serviceInfo, resolveListener)
-                }.onFailure { e ->
-                    Log.w(TAG, "resolveService failed for ${serviceInfo.serviceName}", e)
-                }
-            }
 
-            override fun onServiceLost(serviceInfo: NsdServiceInfo) {
-                Log.v(TAG, "service lost: ${serviceInfo.serviceName}")
+                override fun onServiceLost(serviceInfo: NsdServiceInfo) {
+                    Log.v(TAG, "service lost: ${serviceInfo.serviceName}")
+                }
             }
-        }
 
         nsdManager.discoverServices(serviceType, NsdManager.PROTOCOL_DNS_SD, discoveryListener)
         latch.await(timeoutMs, TimeUnit.MILLISECONDS)
@@ -190,22 +200,22 @@ internal object AdbMdnsDiscoverer {
         val addresses =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
                 serviceInfo.hostAddresses.filterNotNull()
-            else
-                listOfNotNull(serviceInfo.host)
+            else listOfNotNull(serviceInfo.host)
         // IPv4 first: converting a link-local IPv6 address to a string drops its scope
         // id (so connecting fails), and the ADB tooling pairs over IPv4 only.
         return (addresses.firstOrNull { it is Inet4Address } ?: addresses.firstOrNull())
             ?.hostAddress
     }
 
-    private fun isPortOpened(port: Int): Boolean = try {
-        ServerSocket().use {
-            it.bind(InetSocketAddress("127.0.0.1", port), 1)
-            false
+    private fun isPortOpened(port: Int): Boolean =
+        try {
+            ServerSocket().use {
+                it.bind(InetSocketAddress("127.0.0.1", port), 1)
+                false
+            }
+        } catch (_: IOException) {
+            true
         }
-    } catch (_: IOException) {
-        true
-    }
 
     private const val TAG = "AdbMdnsDiscoverer"
     private const val TLS_CONNECT = "_adb-tls-connect._tcp"

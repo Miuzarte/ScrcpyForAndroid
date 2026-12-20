@@ -35,7 +35,6 @@ data class ClientOptions(
     var cameraZoom: String = "", // to server
     // --camera-fps
     var cameraFps: UShort = 0u, // to server
-
     var logLevel: LogLevel = LogLevel.INFO, // to server
 
     // --video-codec
@@ -132,7 +131,6 @@ data class ClientOptions(
     var audioPlayback: Boolean = true,
     // --turn-screen-off
     var turnScreenOff: Boolean = false,
-
     var keyInjectMode: KeyInjectMode = KeyInjectMode.MIXED,
 
     // --gamepad=uhid
@@ -149,7 +147,6 @@ data class ClientOptions(
 
     // --disable-screensaver
     var disableScreensaver: Boolean = false,
-
     var forwardKeyRepeat: Boolean = true,
     var legacyPaste: Boolean = false,
 
@@ -186,7 +183,6 @@ data class ClientOptions(
     var killAdbOnClose: Boolean = false, // to server but client side
     // --camera-high-speed
     var cameraHighSpeed: Boolean = false, // to server
-
     var list: ListOptions = ListOptions.NULL, // to server
 
     // --no-window
@@ -229,8 +225,7 @@ data class ClientOptions(
 
         companion object {
             fun fromString(value: String) =
-                entries.find { it.string.equals(value, ignoreCase = true) }
-                    ?: MIXED
+                entries.find { it.string.equals(value, ignoreCase = true) } ?: MIXED
         }
     }
 
@@ -245,15 +240,20 @@ data class ClientOptions(
         FLAC("flac"), // not implemented
         WAV("wav");
 
-        fun isAudioOnly(): Boolean = when (this) {
-            M4A, MKA, OPUS, AAC, FLAC, WAV -> true
-            else -> false
-        }
+        fun isAudioOnly(): Boolean =
+            when (this) {
+                M4A,
+                MKA,
+                OPUS,
+                AAC,
+                FLAC,
+                WAV -> true
+                else -> false
+            }
 
         companion object {
             fun fromString(value: String) =
-                entries.find { it.string.equals(value, ignoreCase = true) }
-                    ?: AUTO
+                entries.find { it.string.equals(value, ignoreCase = true) } ?: AUTO
 
             fun guessFromFilename(filename: String): RecordFormat {
                 val extension = filename.substringAfterLast('.', "").trim()
@@ -303,9 +303,7 @@ data class ClientOptions(
         }
 
         if (!video && !audio && !control) {
-            throw IllegalArgumentException(
-                "nothing to do",
-            )
+            throw IllegalArgumentException("nothing to do")
         }
 
         if (!video) {
@@ -315,103 +313,98 @@ data class ClientOptions(
         if (newDisplay.isNotBlank()) {
             if (videoSource != VideoSource.DISPLAY) {
                 throw IllegalArgumentException(
-                    "--new-display is only available with --video-source=display",
+                    "--new-display is only available with --video-source=display"
                 )
             }
 
             if (!video) {
-                throw IllegalArgumentException(
-                    "--new-display is incompatible with --no-video",
-                )
+                throw IllegalArgumentException("--new-display is incompatible with --no-video")
             }
         }
 
         if (videoSource == VideoSource.CAMERA) {
             if (displayId > 0) {
                 throw IllegalArgumentException(
-                    "--display-id is only available with --video-source=display",
+                    "--display-id is only available with --video-source=display"
                 )
             }
 
             if (displayImePolicy != DisplayImePolicy.UNDEFINED) {
                 throw IllegalArgumentException(
-                    "--display-ime-policy is only available with --video-source=display",
+                    "--display-ime-policy is only available with --video-source=display"
                 )
             }
 
             if (cameraId.isNotBlank() && cameraFacing != CameraFacing.ANY) {
                 throw IllegalArgumentException(
-                    "Cannot specify both --camera-id and --camera-facing",
+                    "Cannot specify both --camera-id and --camera-facing"
                 )
             }
 
             if (cameraSize.isNotBlank()) {
                 if (maxSize > 0u) {
                     throw IllegalArgumentException(
-                        "Cannot specify both --camera-size and -m/--max-size",
+                        "Cannot specify both --camera-size and -m/--max-size"
                     )
                 }
 
                 if (cameraAr.isNotBlank()) {
                     throw IllegalArgumentException(
-                        "--camera-high-speed requires an explicit --camera-fps value",
+                        "--camera-high-speed requires an explicit --camera-fps value"
                     )
                 }
             }
 
             if (cameraHighSpeed && cameraFps <= 0u) {
                 throw IllegalArgumentException(
-                    "--camera-high-speed requires an explicit --camera-fps value",
+                    "--camera-high-speed requires an explicit --camera-fps value"
                 )
             }
 
             if (control) {
                 control = false
             }
-        } else if (cameraId.isNotBlank()
-            || cameraAr.isNotBlank()
-            || cameraFacing != CameraFacing.ANY
-            || cameraFps > 0u
-            || cameraHighSpeed
-            || cameraSize.isNotBlank()
+        } else if (
+            cameraId.isNotBlank() ||
+                cameraAr.isNotBlank() ||
+                cameraFacing != CameraFacing.ANY ||
+                cameraFps > 0u ||
+                cameraHighSpeed ||
+                cameraSize.isNotBlank()
         ) {
             throw IllegalArgumentException(
-                "Camera options are only available with --video-source=camera",
+                "Camera options are only available with --video-source=camera"
             )
         }
 
         if (displayId > 0 && newDisplay.isNotBlank()) {
-            throw IllegalArgumentException(
-                "Cannot specify both --display-id and --new-display",
-            )
+            throw IllegalArgumentException("Cannot specify both --display-id and --new-display")
         }
 
         if (flexDisplay) {
             if (videoSource != VideoSource.DISPLAY || newDisplay.isBlank()) {
                 throw IllegalArgumentException(
                     "-x/--flex-display can only be applied to displays created " +
-                            "with --new-display",
+                        "with --new-display"
                 )
             }
 
             if (!control) {
                 throw IllegalArgumentException(
-                    "-n/--no-control is not compatible with -x/--flex-display",
+                    "-n/--no-control is not compatible with -x/--flex-display"
                 )
             }
 
             if (crop.isNotBlank()) {
-                throw IllegalArgumentException(
-                    "--crop is not compatible with -x/--flex-display",
-                )
+                throw IllegalArgumentException("--crop is not compatible with -x/--flex-display")
             }
         }
 
-        if (displayImePolicy != DisplayImePolicy.UNDEFINED
-            && displayId == 0 && newDisplay.isBlank()
+        if (
+            displayImePolicy != DisplayImePolicy.UNDEFINED && displayId == 0 && newDisplay.isBlank()
         ) {
             throw IllegalArgumentException(
-                "--display-ime-policy is only supported on a secondary display",
+                "--display-ime-policy is only supported on a secondary display"
             )
         }
 
@@ -431,44 +424,35 @@ data class ClientOptions(
 
         if (audioDup) {
             if (!audio) {
-                throw IllegalArgumentException(
-                    "--audio-dup not supported if audio is disabled",
-                )
+                throw IllegalArgumentException("--audio-dup not supported if audio is disabled")
             }
 
             if (audioSource != AudioSource.PLAYBACK) {
-                throw IllegalArgumentException(
-                    "--audio-dup is specific to --audio-source=playback",
-                )
+                throw IllegalArgumentException("--audio-dup is specific to --audio-source=playback")
             }
         }
 
         if (recordFormat != RecordFormat.AUTO && recordFilename.isBlank()) {
-            throw IllegalArgumentException(
-                "Record format specified without recording",
-            )
+            throw IllegalArgumentException("Record format specified without recording")
         }
 
         if (recordFilename.isNotBlank()) {
             if (!video && !audio) {
-                throw IllegalArgumentException(
-                    "Video and audio disabled, nothing to record",
-                )
+                throw IllegalArgumentException("Video and audio disabled, nothing to record")
             }
 
             if (recordFormat == RecordFormat.AUTO) {
                 recordFormat = RecordFormat.guessFromFilename(recordFilename)
                 if (recordFormat == RecordFormat.AUTO) {
                     throw IllegalArgumentException(
-                        "No format specified for recording file " +
-                                "(try with --record-format=mp4)",
+                        "No format specified for recording file " + "(try with --record-format=mp4)"
                     )
                 }
             }
 
             if (!NativeRecordingSupport.isSupported(recordFormat)) {
                 throw IllegalArgumentException(
-                    "Android native recording currently supports only MP4/M4A",
+                    "Android native recording currently supports only MP4/M4A"
                 )
             }
 
@@ -476,15 +460,13 @@ data class ClientOptions(
                 if (recordOrientation.isMirror()) {
                     throw IllegalArgumentException(
                         "Record orientation only supports rotation, " +
-                                "not flipping: ${recordOrientation.string}",
+                            "not flipping: ${recordOrientation.string}"
                     )
                 }
             }
 
             if (video && recordFormat.isAudioOnly()) {
-                throw IllegalArgumentException(
-                    "Audio container does not support video stream",
-                )
+                throw IllegalArgumentException("Audio container does not support video stream")
             }
 
             /*
@@ -556,33 +538,29 @@ data class ClientOptions(
 
             if (turnScreenOff) {
                 throw IllegalArgumentException(
-                    "Cannot request to turn screen off if control is disabled",
+                    "Cannot request to turn screen off if control is disabled"
                 )
             }
             if (stayAwake) {
                 throw IllegalArgumentException(
-                    "Cannot request to stay awake if control is disabled",
+                    "Cannot request to stay awake if control is disabled"
                 )
             }
             if (showTouches) {
                 throw IllegalArgumentException(
-                    "Cannot request to show touches if control is disabled",
+                    "Cannot request to show touches if control is disabled"
                 )
             }
             if (powerOffOnClose) {
                 throw IllegalArgumentException(
-                    "Cannot request power off on close if control is disabled",
+                    "Cannot request power off on close if control is disabled"
                 )
             }
             if (startApp.isNotBlank()) {
-                throw IllegalArgumentException(
-                    "Cannot start an Android app if control is disabled",
-                )
+                throw IllegalArgumentException("Cannot start an Android app if control is disabled")
             }
             if (keepActive) {
-                throw IllegalArgumentException(
-                    "Cannot keep device active if control is disabled",
-                )
+                throw IllegalArgumentException("Cannot keep device active if control is disabled")
             }
         }
 
@@ -592,7 +570,6 @@ data class ClientOptions(
     fun toServerParams(scid: UInt): ServerParams {
         return ServerParams(
             scid = scid,
-
             logLevel = logLevel,
             videoCodec = videoCodec,
             audioCodec = audioCodec,
@@ -600,7 +577,6 @@ data class ClientOptions(
             audioSource = audioSource,
             cameraFacing = cameraFacing,
             crop = crop,
-
             maxSize = maxSize,
             minSizeAlignment = minSizeAlignment,
             videoBitRate = videoBitRate,
@@ -628,16 +604,12 @@ data class ClientOptions(
             cameraAr = cameraAr,
             cameraZoom = cameraZoom,
             cameraFps = cameraFps,
-
             powerOffOnClose = powerOffOnClose,
             legacyPaste = legacyPaste,
             clipboardAutosync = clipboardAutosync,
-
             downsizeOnError = downsizeOnError,
-
             cleanUp = cleanup,
             powerOn = powerOn,
-
             cameraHighSpeed = cameraHighSpeed,
             cameraTorch = cameraTorch,
             vdDestroyContent = vdDestroyContent,

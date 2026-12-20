@@ -16,25 +16,26 @@ import io.github.miuzarte.scrcpyforandroid.services.AppRuntime
 import io.github.miuzarte.scrcpyforandroid.services.LocalInputService
 import io.github.miuzarte.scrcpyforandroid.storage.BundleSyncDelegate
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.appSettings
+import java.nio.charset.StandardCharsets
+import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import top.yukonga.miuix.kmp.basic.SnackbarResult
-import java.nio.charset.StandardCharsets
-import kotlin.math.roundToInt
 
 private const val DEFAULT_TERMINAL_FONT_SIZE_SP = 14f
 private const val LOG_TAG = "TerminalScreen"
 
-internal class TerminalViewModel: ViewModel() {
+internal class TerminalViewModel : ViewModel() {
 
-    private val asBundleSync = BundleSyncDelegate(
-        sharedFlow = appSettings.bundleState,
-        save = { appSettings.saveBundle(it) },
-        scope = viewModelScope,
-    )
+    private val asBundleSync =
+        BundleSyncDelegate(
+            sharedFlow = appSettings.bundleState,
+            save = { appSettings.saveBundle(it) },
+            scope = viewModelScope,
+        )
     val asBundle = asBundleSync.value
 
     private val _terminalFontSizeSp = MutableStateFlow(asBundle.value.terminalFontSizeSp)
@@ -71,27 +72,28 @@ internal class TerminalViewModel: ViewModel() {
 
     private fun startShellWriter() {
         shellWriteChannel = Channel(Channel.UNLIMITED)
-        shellWriterJob = viewModelScope.launch(Dispatchers.IO) {
-            for (payload in shellWriteChannel) {
-                val stream = shellStream ?: break
-                if (stream.closed) break
-                val result = runCatching {
-                    stream.outputStream.write(payload)
-                    stream.outputStream.flush()
-                }
-                if (result.isFailure) {
-                    withContext(Dispatchers.Main) {
-                        result.exceptionOrNull()?.let { error ->
-                            AppRuntime.snackbar(
-                                R.string.terminal_snack_input_failed,
-                                error.message ?: error.javaClass.simpleName,
-                            )
-                        }
+        shellWriterJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                for (payload in shellWriteChannel) {
+                    val stream = shellStream ?: break
+                    if (stream.closed) break
+                    val result = runCatching {
+                        stream.outputStream.write(payload)
+                        stream.outputStream.flush()
                     }
-                    break
+                    if (result.isFailure) {
+                        withContext(Dispatchers.Main) {
+                            result.exceptionOrNull()?.let { error ->
+                                AppRuntime.snackbar(
+                                    R.string.terminal_snack_input_failed,
+                                    error.message ?: error.javaClass.simpleName,
+                                )
+                            }
+                        }
+                        break
+                    }
                 }
             }
-        }
     }
 
     fun writeBytesToShell(data: ByteArray, offset: Int, count: Int) {
@@ -141,22 +143,29 @@ internal class TerminalViewModel: ViewModel() {
         ctrlLatched = false
         altLatched = false
         pendingLatchedConsume = false
-        val sequence = KeyHandler.getCode(
-            keyCode, modifiers,
-            session.emulator.isCursorKeysApplicationMode(),
-            session.emulator.isKeypadApplicationMode(),
-        ) ?: return
+        val sequence =
+            KeyHandler.getCode(
+                keyCode,
+                modifiers,
+                session.emulator.isCursorKeysApplicationMode(),
+                session.emulator.isKeypadApplicationMode(),
+            ) ?: return
         val bytes = sequence.toByteArray(StandardCharsets.UTF_8)
         writeBytesToShell(bytes, 0, bytes.size)
     }
 
     fun extractTranscript(session: TerminalSession): String {
         val screen = session.emulator.getScreen()
-        return screen.getSelectedText(
-            selX1 = 0, selY1 = -screen.activeTranscriptRows,
-            selX2 = session.emulator.mColumns, selY2 = session.emulator.mRows - 1,
-            joinBackLines = false, joinFullLines = false,
-        ).trim('\n')
+        return screen
+            .getSelectedText(
+                selX1 = 0,
+                selY1 = -screen.activeTranscriptRows,
+                selX2 = session.emulator.mColumns,
+                selY2 = session.emulator.mRows - 1,
+                joinBackLines = false,
+                joinFullLines = false,
+            )
+            .trim('\n')
     }
 
     fun syncOutput(onOutputChange: (String) -> Unit) {
@@ -236,7 +245,8 @@ internal class TerminalViewModel: ViewModel() {
         viewModelScope.launch {
             val connected = runCatching {
                 withContext(Dispatchers.IO) { NativeAdbService.isConnected() }
-            }.getOrDefault(false)
+            }
+                .getOrDefault(false)
             if (connected) openShellSession(false, onFocus)
         }
     }
@@ -260,8 +270,7 @@ internal class TerminalViewModel: ViewModel() {
             actionLabelResId = R.string.terminal_font_size_restore_default,
             withDismissAction = true,
             onResult = { result ->
-                if (result == SnackbarResult.ActionPerformed)
-                    resetFontSizeToDefault(onReset)
+                if (result == SnackbarResult.ActionPerformed) resetFontSizeToDefault(onReset)
             },
             dismissNewest = true,
         )
@@ -277,16 +286,18 @@ internal class TerminalViewModel: ViewModel() {
     }
 
     companion object {
-        private fun applyCtrlModifier(ch: Char): Char = when (ch) {
-            in 'a'..'z' -> (ch.code - 'a'.code + 1).toChar()
-            in 'A'..'Z' -> (ch.code - 'A'.code + 1).toChar()
-            ' ' -> 0.toChar()
-            '[' -> 27.toChar()
-            '\\' -> 28.toChar()
-            ']' -> 29.toChar()
-            '^' -> 30.toChar()
-            '_', '/' -> 31.toChar()
-            else -> ch
-        }
+        private fun applyCtrlModifier(ch: Char): Char =
+            when (ch) {
+                in 'a'..'z' -> (ch.code - 'a'.code + 1).toChar()
+                in 'A'..'Z' -> (ch.code - 'A'.code + 1).toChar()
+                ' ' -> 0.toChar()
+                '[' -> 27.toChar()
+                '\\' -> 28.toChar()
+                ']' -> 29.toChar()
+                '^' -> 30.toChar()
+                '_',
+                '/' -> 31.toChar()
+                else -> ch
+            }
     }
 }

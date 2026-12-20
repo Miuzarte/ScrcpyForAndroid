@@ -21,7 +21,7 @@ import io.github.miuzarte.scrcpyforandroid.services.AppScreenOn
 import kotlinx.coroutines.runBlocking
 
 // 生物认证需要 FragmentActivity
-class MainActivity: LocalizedActivity() {
+class MainActivity : LocalizedActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,15 +79,15 @@ class MainActivity: LocalizedActivity() {
             }
         }
 
-    /**
-     * 请求 Android 17+ 本地网络访问运行时权限
-     * 授权后 NsdManager 才能正常扫描局域网 ADB 设备
-     */
+    /** 请求 Android 17+ 本地网络访问运行时权限 授权后 NsdManager 才能正常扫描局域网 ADB 设备 */
     private fun requestNearbyDevicePermissions() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) return
 
         val permission = Manifest.permission.ACCESS_LOCAL_NETWORK
-        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) return
+        if (
+            ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+        )
+            return
 
         localNetworkPermissionLauncher.launch(permission)
     }
@@ -97,17 +97,17 @@ class MainActivity: LocalizedActivity() {
         requestedOrientation =
             if (aspectRatio > PHONE_LANDSCAPE_LOCK_ASPECT_RATIO)
                 ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
-            else
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
     private fun currentDisplayAspectRatio(): Float {
         val bounds =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
                 windowManager.maximumWindowMetrics.bounds
-            else resources.displayMetrics.let { metrics ->
-                Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
-            }
+            else
+                resources.displayMetrics.let { metrics ->
+                    Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
+                }
 
         val width = bounds.width().coerceAtLeast(1)
         val height = bounds.height().coerceAtLeast(1)

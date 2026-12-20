@@ -10,21 +10,16 @@ data class ServerParams(
     // val reqSerial: String,
 
     val logLevel: LogLevel,
-
     val videoCodec: Codec,
     val audioCodec: Codec,
     val videoSource: VideoSource,
     val audioSource: AudioSource,
-
     val cameraFacing: CameraFacing,
-
     val crop: String,
-
     val videoCodecOptions: String,
     val audioCodecOptions: String,
     val videoEncoder: String,
     val audioEncoder: String,
-
     val cameraId: String,
     val cameraSize: String,
     val cameraAr: String, // aspect ratio
@@ -37,25 +32,17 @@ data class ServerParams(
 
     val maxSize: UShort,
     val minSizeAlignment: UByte,
-
     val videoBitRate: Int,
     val audioBitRate: Int,
-
     val maxFps: String, // float to be parsed by the server
     val angle: String, // float to be parsed by the server
-
     val screenOffTimeout: Tick,
-
     val captureOrientation: Orientation,
     val captureOrientationLock: OrientationLock,
-
     val control: Boolean,
-
     val displayId: Int,
     val newDisplay: String,
-
     val displayImePolicy: DisplayImePolicy,
-
     val video: Boolean,
     val audio: Boolean,
     val audioDup: Boolean,
@@ -67,7 +54,6 @@ data class ServerParams(
     val powerOffOnClose: Boolean,
     val legacyPaste: Boolean,
     val clipboardAutosync: Boolean,
-
     val downsizeOnError: Boolean,
     // val tcpip: Boolean,
     // val tcpipDst: String,
@@ -81,13 +67,11 @@ data class ServerParams(
 
     val cameraHighSpeed: Boolean,
     val cameraTorch: Boolean,
-
     val vdDestroyContent: Boolean,
     val vdSystemDecorations: Boolean,
     val keepActive: Boolean,
     val flexDisplay: Boolean,
     val ignoreVideoEncoderConstraints: Boolean,
-
     val list: ListOptions,
 ) {
     companion object {
@@ -159,12 +143,12 @@ data class ServerParams(
             validate(angle)
             cmd.add("angle=${angle.trim()}")
         }
-        if (captureOrientationLock != OrientationLock.UNLOCKED
-            || captureOrientation != Orientation.ORIENT_0
+        if (
+            captureOrientationLock != OrientationLock.UNLOCKED ||
+                captureOrientation != Orientation.ORIENT_0
         ) {
             when (captureOrientationLock) {
-                OrientationLock.LOCKED_INITIAL ->
-                    cmd.add("capture_orientation=@")
+                OrientationLock.LOCKED_INITIAL -> cmd.add("capture_orientation=@")
 
                 OrientationLock.LOCKED_VALUE ->
                     cmd.add("capture_orientation=@${captureOrientation.string}")

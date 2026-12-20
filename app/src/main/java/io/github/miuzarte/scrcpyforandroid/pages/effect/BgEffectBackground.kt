@@ -33,18 +33,17 @@ internal fun BgEffectBackground(
         Box(modifier = modifier, content = content)
         return
     }
-    Box(
-        modifier = modifier,
-    ) {
+    Box(modifier = modifier) {
         val surface = colorScheme.surface
         val painter = remember(isOs3Effect) { BgEffectPainter(isOs3Effect) }
         val animTime = rememberFrameTimeSeconds(dynamicBackground)
         val isDark = colorScheme.background.luminance() < 0.5f
         val deviceType = DeviceType.PHONE
 
-        val preset = remember(isDark, deviceType, isOs3Effect) {
-            BgEffectConfig.get(deviceType, isDark, isOs3Effect)
-        }
+        val preset =
+            remember(isDark, deviceType, isOs3Effect) {
+                BgEffectConfig.get(deviceType, isDark, isOs3Effect)
+            }
 
         val colorStage = remember { Animatable(0f) }
 
@@ -62,11 +61,7 @@ internal fun BgEffectBackground(
         }
 
         key(isOs3Effect) {
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(bgModifier),
-            ) {
+            Canvas(modifier = Modifier.fillMaxSize().then(bgModifier)) {
                 drawRect(surface)
                 if (effectBackground) {
                     val drawHeight = if (isFullSize) size.height else size.height * 0.78f
@@ -87,9 +82,10 @@ internal fun BgEffectBackground(
 
                     val start = getColors(base)
                     val end = getColors(base + 1)
-                    val currentColors = FloatArray(16) { i ->
-                        start[i] + (end[i] - start[i]) * fraction
-                    }
+                    val currentColors =
+                        FloatArray(16) { i ->
+                            start[i] + (end[i] - start[i]) * fraction
+                        }
 
                     painter.updateResolution(size.width, size.height)
                     painter.updatePresetIfNeeded(drawHeight, size.height, size.width, isDark)

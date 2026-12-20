@@ -5,11 +5,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScrcpyOptionSearchTest {
-    private val entries = listOf(
-        ScrcpyOptionSearchEntry("flip_option", "Capture orientation", "--capture-orientation", ScrcpyOptionsSection.VideoSource),
-        ScrcpyOptionSearchEntry("max_fps", "Maximum frame rate", "--max-fps", ScrcpyOptionsSection.VideoSource),
-        ScrcpyOptionSearchEntry("log_level", "Log level", "--verbosity", ScrcpyOptionsSection.LogLevel),
-    )
+    private val entries =
+        listOf(
+            ScrcpyOptionSearchEntry(
+                "flip_option",
+                "Capture orientation",
+                "--capture-orientation",
+                ScrcpyOptionsSection.VideoSource,
+            ),
+            ScrcpyOptionSearchEntry(
+                "max_fps",
+                "Maximum frame rate",
+                "--max-fps",
+                ScrcpyOptionsSection.VideoSource,
+            ),
+            ScrcpyOptionSearchEntry(
+                "log_level",
+                "Log level",
+                "--verbosity",
+                ScrcpyOptionsSection.LogLevel,
+            ),
+        )
 
     @Test
     fun blankQueryReturnsNoResults() {

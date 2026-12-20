@@ -16,12 +16,14 @@ import io.github.miuzarte.scrcpyforandroid.i18n.LocalizedActivity
 import io.github.miuzarte.scrcpyforandroid.pages.StreamScreen
 import io.github.miuzarte.scrcpyforandroid.services.AppScreenOn
 import io.github.miuzarte.scrcpyforandroid.services.PictureInPictureActionReceiver
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import java.lang.ref.WeakReference
 
-class StreamActivity: LocalizedActivity() {
-    private val basicPip by lazy { BasicPictureInPicture(this, ContextCompat.getMainExecutor(this)) }
+class StreamActivity : LocalizedActivity() {
+    private val basicPip by lazy {
+        BasicPictureInPicture(this, ContextCompat.getMainExecutor(this))
+    }
 
     private val pipActionReceiver = PictureInPictureActionReceiver()
     private var isPipActionReceiverRegistered = false
@@ -87,9 +89,7 @@ class StreamActivity: LocalizedActivity() {
         basicPip.setPictureInPictureParams(Builder().block().build())
 
     override fun onDestroy() {
-        currentActivityRef?.get()
-            ?.takeIf { it === this }
-            ?.let { currentActivityRef = null }
+        currentActivityRef?.get()?.takeIf { it === this }?.let { currentActivityRef = null }
         AppScreenOn.unregister(window)
         unregisterPipActionReceiver()
         super.onDestroy()
@@ -110,9 +110,9 @@ class StreamActivity: LocalizedActivity() {
     }
      */
 
-    //+ onPictureInPictureModeChanged
-    //+ onPictureInPictureUiStateChanged
-    //- onUserLeaveHint
+    // + onPictureInPictureModeChanged
+    // + onPictureInPictureUiStateChanged
+    // - onUserLeaveHint
 
     override fun onPictureInPictureModeChanged(
         isInPictureInPictureMode: Boolean,
@@ -163,9 +163,7 @@ class StreamActivity: LocalizedActivity() {
         }
 
         fun dismissActivePictureInPicture() {
-            currentActivityRef?.get()
-                ?.takeIf { it.isInPictureInPictureMode }
-                ?.finish()
+            currentActivityRef?.get()?.takeIf { it.isInPictureInPictureMode }?.finish()
         }
     }
 }

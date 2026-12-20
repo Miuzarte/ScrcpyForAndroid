@@ -8,13 +8,13 @@ import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.services.AppRuntime
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.appSettings
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Blocklist
 import top.yukonga.miuix.kmp.icon.symbol.Key
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 /**
  * 虚拟按钮级联菜单二级要展示的密码条目
@@ -35,23 +35,24 @@ fun rememberPasswordPickerEntries(): List<DropdownItem> {
     val textBurned = stringResource(R.string.password_status_burned)
     val textNone = stringResource(R.string.password_no_available)
     val textCannotAuthHere = stringResource(R.string.password_cannot_auth_here)
-    val statusTexts = remember(
-        textInvalidated,
-        textAuthenticated,
-        textUnauthenticated,
-        textBurned,
-        textNone,
-        textCannotAuthHere,
-    ) {
-        PasswordStatusTexts(
-            invalidated = textInvalidated,
-            authenticated = textAuthenticated,
-            unauthenticated = textUnauthenticated,
-            burned = textBurned,
-            none = textNone,
-            cannotAuthHere = textCannotAuthHere,
-        )
-    }
+    val statusTexts =
+        remember(
+            textInvalidated,
+            textAuthenticated,
+            textUnauthenticated,
+            textBurned,
+            textNone,
+            textCannotAuthHere,
+        ) {
+            PasswordStatusTexts(
+                invalidated = textInvalidated,
+                authenticated = textAuthenticated,
+                unauthenticated = textUnauthenticated,
+                burned = textBurned,
+                none = textNone,
+                cannotAuthHere = textCannotAuthHere,
+            )
+        }
 
     val textAuthFillTitle = stringResource(R.string.password_auth_fill_title)
     // 条目在菜单展开期间必须保持同一份实例, 否则级联菜单会把已展开的二级菜单收起;
@@ -63,19 +64,22 @@ fun rememberPasswordPickerEntries(): List<DropdownItem> {
             val entry = entries.getOrNull(index) ?: return
             if (activity == null) return
             scope.launch {
-                passwordUseCase.preparePassword(
-                    activity = activity,
-                    entry = entry,
-                    globalRequiresAuth = requireAuth,
-                    authTitle = textAuthFillTitle,
-                ).onSuccess { password ->
-                    InjectionController.inject(password)
-                }.onFailure { e ->
-                    AppRuntime.snackbar(
-                        R.string.password_fill_failed,
-                        e.message ?: e.javaClass.simpleName,
+                passwordUseCase
+                    .preparePassword(
+                        activity = activity,
+                        entry = entry,
+                        globalRequiresAuth = requireAuth,
+                        authTitle = textAuthFillTitle,
                     )
-                }
+                    .onSuccess { password ->
+                        InjectionController.inject(password)
+                    }
+                    .onFailure { e ->
+                        AppRuntime.snackbar(
+                            R.string.password_fill_failed,
+                            e.message ?: e.javaClass.simpleName,
+                        )
+                    }
             }
         }
         passwordDropdownItems(
@@ -110,17 +114,22 @@ internal fun passwordDropdownItems(
         DropdownItem(
             text = entry.name,
             enabled = usable,
-            summary = when {
-                !usable -> texts.invalidated
-                entry.createdWithAuth == PasswordCreatedState.AuthenticatedCreated -> texts.authenticated
-                entry.createdWithAuth == PasswordCreatedState.UnauthenticatedCreated -> texts.unauthenticated
-                else -> texts.burned
-            },
+            summary =
+                when {
+                    !usable -> texts.invalidated
+                    entry.createdWithAuth == PasswordCreatedState.AuthenticatedCreated ->
+                        texts.authenticated
+                    entry.createdWithAuth == PasswordCreatedState.UnauthenticatedCreated ->
+                        texts.unauthenticated
+                    else -> texts.burned
+                },
             // 失效密码不给回调: 界面上本来就点不动, 不给回调可以避免别处误触发填充
             onClick = if (usable) ({ onFill(index) }) else null,
             icon = { iconModifier ->
                 Icon(
-                    imageVector = if (usable) MiuixIcons.Symbol.Key.toImageVector() else MiuixIcons.Symbol.Blocklist.toImageVector(),
+                    imageVector =
+                        if (usable) MiuixIcons.Symbol.Key.toImageVector()
+                        else MiuixIcons.Symbol.Blocklist.toImageVector(),
                     contentDescription = entry.name,
                     modifier = iconModifier,
                     tint = colorScheme.onSurfaceVariantSummary,

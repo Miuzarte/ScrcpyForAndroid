@@ -31,6 +31,7 @@ class SnackbarController(
     }
 }
 
-val LocalSnackbarController = staticCompositionLocalOf<SnackbarController> {
-    error("No SnackbarController provided")
-}
+val LocalSnackbarController =
+    staticCompositionLocalOf<SnackbarController> {
+        error("No SnackbarController provided")
+    }

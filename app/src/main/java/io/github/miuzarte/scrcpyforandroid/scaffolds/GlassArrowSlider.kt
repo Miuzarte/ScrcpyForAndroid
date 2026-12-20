@@ -83,8 +83,7 @@ fun GlassArrowSlider(
         endActions = {
             val isZeroState = value == 0f && zeroStateText != null
             val valueText =
-                if (isZeroState) zeroStateText
-                else (displayText ?: displayFormatter(value))
+                if (isZeroState) zeroStateText else (displayText ?: displayFormatter(value))
             val shouldShowUnit = unit.isNotBlank() && (!isZeroState || showUnitWhenZeroState)
             val text = if (shouldShowUnit) "$valueText $unit" else valueText
             Text(
@@ -161,11 +160,12 @@ fun GlassArrowSlider(
     var showInputDialog by remember { mutableStateOf(false) }
     var holdArrow by remember { mutableStateOf(false) }
 
-    fun valueWithUnit(valueText: String): String = when {
-        unit.isBlank() -> valueText
-        unit == "%" -> "$valueText%"
-        else -> "$valueText $unit"
-    }
+    fun valueWithUnit(valueText: String): String =
+        when {
+            unit.isBlank() -> valueText
+            unit == "%" -> "$valueText%"
+            else -> "$valueText $unit"
+        }
 
     ArrowPreference(
         modifier = modifier,
@@ -253,16 +253,15 @@ private fun SliderInputDialog(
         onDismissFinished = onDismissFinished,
     ) {
         var text by rememberSaveable(initialValue) { mutableStateOf(initialValue) }
-        var secondText by rememberSaveable(secondInitialValue) {
-            mutableStateOf(secondInitialValue ?: "")
-        }
+        var secondText by
+            rememberSaveable(secondInitialValue) {
+                mutableStateOf(secondInitialValue ?: "")
+            }
         val hasSecondInput = secondInitialValue != null
 
         if (hasSecondInput) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SliderInputField(
@@ -320,13 +319,14 @@ private fun SliderInputDialog(
                     haptic.confirm()
                     val inputValue = text.toFloatOrNull() ?: 0f
                     val firstValid =
-                        inputValue >= inputValueRange.start && inputValue <= inputValueRange.endInclusive
+                        inputValue >= inputValueRange.start &&
+                            inputValue <= inputValueRange.endInclusive
                     val secondValue = secondText.toFloatOrNull()
-                    val secondValid = !hasSecondInput || (
-                        secondValue != null &&
-                            secondValue >= inputValueRange.start &&
-                            secondValue <= inputValueRange.endInclusive
-                        )
+                    val secondValid =
+                        !hasSecondInput ||
+                            (secondValue != null &&
+                                secondValue >= inputValueRange.start &&
+                                secondValue <= inputValueRange.endInclusive)
                     if (firstValid && secondValid) {
                         onConfirm(text.trim(), if (hasSecondInput) secondText.trim() else null)
                     }
@@ -358,10 +358,11 @@ private fun SliderInputField(
         label = label,
         useLabelAsPlaceholder = useLabelAsPlaceholder,
         singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Number,
-            imeAction = imeAction,
-        ),
+        keyboardOptions =
+            KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = imeAction,
+            ),
         onValueChange = onValueChange,
     )
 }

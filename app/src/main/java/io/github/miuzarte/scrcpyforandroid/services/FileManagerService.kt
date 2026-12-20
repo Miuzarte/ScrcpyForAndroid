@@ -9,10 +9,6 @@ import android.webkit.MimeTypeMap
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.nativecore.AdbSocketStream
 import io.github.miuzarte.scrcpyforandroid.nativecore.NativeAdbService
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -20,6 +16,10 @@ import java.nio.charset.StandardCharsets
 import java.text.DecimalFormat
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 enum class RemoteFileKind {
     Directory,
@@ -85,152 +85,185 @@ data class DirectoryDownloadSnapshot(
 object FileManagerService {
     private val listTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
     private val displayTimeFormatter = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss")
-    private val listLineRegex = Regex(
-        """^\s*(\d+)\s+([\-bcdlps][rwxstST-]{9})\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s+(.+)$""",
-    )
+    private val listLineRegex =
+        Regex(
+            """^\s*(\d+)\s+([\-bcdlps][rwxstST-]{9})\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s+(.+)$"""
+        )
     private val sizeFormatter = DecimalFormat("0.00")
 
-    suspend fun listDirectory(path: String): List<RemoteFileEntry> = withContext(Dispatchers.IO) {
-        val command = "ls -aFil ${quoteShellArg(pathForListCommand(path))}"
-        val output = NativeAdbService.shell(command)
-        output.lineSequence()
-            .map(String::trimEnd)
-            .filter { it.isNotBlank() }
-            .filterNot { it.startsWith("total ") }
-            .mapNotNull { parseListEntry(path, it) }
-            .filterNot { it.name == "." || it.name == ".." }
-            .sortedWith(
-                compareByDescending<RemoteFileEntry> { it.isDirectory }
-                    .thenBy { it.name.lowercase() },
-            )
-            .toList()
-    }
+    suspend fun listDirectory(path: String): List<RemoteFileEntry> =
+        withContext(Dispatchers.IO) {
+            val command = "ls -aFil ${quoteShellArg(pathForListCommand(path))}"
+            val output = NativeAdbService.shell(command)
+            output
+                .lineSequence()
+                .map(String::trimEnd)
+                .filter { it.isNotBlank() }
+                .filterNot { it.startsWith("total ") }
+                .mapNotNull { parseListEntry(path, it) }
+                .filterNot { it.name == "." || it.name == ".." }
+                .sortedWith(
+                    compareByDescending<RemoteFileEntry> { it.isDirectory }
+                        .thenBy { it.name.lowercase() }
+                )
+                .toList()
+        }
 
-    suspend fun stat(path: String): RemoteFileStat = withContext(Dispatchers.IO) {
-        val output = NativeAdbService.shell("stat ${quoteShellArg(path)}")
-        parseStat(path, output)
-    }
+    suspend fun stat(path: String): RemoteFileStat =
+        withContext(Dispatchers.IO) {
+            val output = NativeAdbService.shell("stat ${quoteShellArg(path)}")
+            parseStat(path, output)
+        }
 
     suspend fun uploadFile(
         context: Context,
         uri: Uri,
         remoteDirectory: String,
-    ): String = withContext(Dispatchers.IO) {
-        NativeAdbService.ensureConnectionResponsive()
-        val fileName = queryDisplayName(context.contentResolver, uri)
-            ?: throw IOException(AppRuntime.stringResource(R.string.fm_exception_cannot_read_filename))
-        val remotePath = joinRemotePath(remoteDirectory, fileName)
-        context.contentResolver.openInputStream(uri).use { input ->
-            requireNotNull(input) { AppRuntime.stringResource(R.string.fm_exception_cannot_read_selected_file) }
-            NativeAdbService.push(input, remotePath)
+    ): String =
+        withContext(Dispatchers.IO) {
+            NativeAdbService.ensureConnectionResponsive()
+            val fileName =
+                queryDisplayName(context.contentResolver, uri)
+                    ?: throw IOException(
+                        AppRuntime.stringResource(R.string.fm_exception_cannot_read_filename)
+                    )
+            val remotePath = joinRemotePath(remoteDirectory, fileName)
+            context.contentResolver.openInputStream(uri).use { input ->
+                requireNotNull(input) {
+                    AppRuntime.stringResource(R.string.fm_exception_cannot_read_selected_file)
+                }
+                NativeAdbService.push(input, remotePath)
+            }
+            return@withContext remotePath
         }
-        return@withContext remotePath
-    }
 
     suspend fun createDirectory(
         parentDirectory: String,
         directoryName: String,
-    ): String = withContext(Dispatchers.IO) {
-        val sanitizedName = directoryName.trim().trim('/').takeIf { it.isNotBlank() }
-            ?: throw IOException(AppRuntime.stringResource(R.string.fm_exception_folder_name_empty))
-        val remotePath = joinRemotePath(parentDirectory, sanitizedName)
-        NativeAdbService.ensureConnectionResponsive()
-        NativeAdbService.shell("mkdir -p ${quoteShellArg(remotePath)}")
-        return@withContext remotePath
-    }
+    ): String =
+        withContext(Dispatchers.IO) {
+            val sanitizedName =
+                directoryName.trim().trim('/').takeIf { it.isNotBlank() }
+                    ?: throw IOException(
+                        AppRuntime.stringResource(R.string.fm_exception_folder_name_empty)
+                    )
+            val remotePath = joinRemotePath(parentDirectory, sanitizedName)
+            NativeAdbService.ensureConnectionResponsive()
+            NativeAdbService.shell("mkdir -p ${quoteShellArg(remotePath)}")
+            return@withContext remotePath
+        }
 
     suspend fun downloadFileToPublicDownloads(
         remotePath: String,
         fileName: String,
-    ): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            NativeAdbService.ensureConnectionResponsive()
-            val targetRoot = PublicDirs.transferDirectory()
-            ensureDirectoryExists(targetRoot)
-            val targetFile = uniqueFile(targetRoot, fileName)
-            targetFile.outputStream().use { output ->
-                NativeAdbService.pull(remotePath, output)
-            }
-        }.isSuccess
-    }
-
-    suspend fun downloadDirectoryToPublicDownloads(
-        snapshot: DirectoryDownloadSnapshot,
-    ): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            NativeAdbService.ensureConnectionResponsive()
-            val rootName = snapshot.remoteRootPath.substringAfterLast('/').ifBlank { "Scrcpy" }
-            val publicRoot = PublicDirs.transferDirectory()
-            ensureDirectoryExists(publicRoot)
-            val destinationRoot = uniqueDirectory(publicRoot, rootName)
-            ensureDirectoryExists(destinationRoot)
-            snapshot.directories.sortedBy { it.length }.forEach { relativePath ->
-                ensureDirectoryExists(File(destinationRoot, relativePath))
-            }
-            snapshot.files.forEach { relativePath ->
-                val targetFile = File(destinationRoot, relativePath)
-                ensureDirectoryExists(targetFile.parentFile)
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                NativeAdbService.ensureConnectionResponsive()
+                val targetRoot = PublicDirs.transferDirectory()
+                ensureDirectoryExists(targetRoot)
+                val targetFile = uniqueFile(targetRoot, fileName)
                 targetFile.outputStream().use { output ->
-                    NativeAdbService.pull(
-                        joinRemotePath(snapshot.remoteRootPath, relativePath),
-                        output,
-                    )
+                    NativeAdbService.pull(remotePath, output)
                 }
             }
-        }.isSuccess
-    }
+                .isSuccess
+        }
+
+    suspend fun downloadDirectoryToPublicDownloads(snapshot: DirectoryDownloadSnapshot): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                NativeAdbService.ensureConnectionResponsive()
+                val rootName = snapshot.remoteRootPath.substringAfterLast('/').ifBlank { "Scrcpy" }
+                val publicRoot = PublicDirs.transferDirectory()
+                ensureDirectoryExists(publicRoot)
+                val destinationRoot = uniqueDirectory(publicRoot, rootName)
+                ensureDirectoryExists(destinationRoot)
+                snapshot.directories
+                    .sortedBy { it.length }
+                    .forEach { relativePath ->
+                        ensureDirectoryExists(File(destinationRoot, relativePath))
+                    }
+                snapshot.files.forEach { relativePath ->
+                    val targetFile = File(destinationRoot, relativePath)
+                    ensureDirectoryExists(targetFile.parentFile)
+                    targetFile.outputStream().use { output ->
+                        NativeAdbService.pull(
+                            joinRemotePath(snapshot.remoteRootPath, relativePath),
+                            output,
+                        )
+                    }
+                }
+            }
+                .isSuccess
+        }
 
     suspend fun downloadFileToTree(
         context: Context,
         treeUri: Uri,
         remotePath: String,
         fileName: String,
-    ) = withContext(Dispatchers.IO) {
-        NativeAdbService.ensureConnectionResponsive()
-        val rootDocument = DocumentsContract.buildDocumentUriUsingTree(
-            treeUri,
-            DocumentsContract.getTreeDocumentId(treeUri),
-        )
-        val target = createUniqueDocument(context, rootDocument, fileName, guessMimeType(fileName))
-        context.contentResolver.openOutputStream(target, "w").use { output ->
-            requireNotNull(output) { AppRuntime.stringResource(R.string.fm_exception_cannot_write_target) }
-            NativeAdbService.pull(remotePath, output)
+    ) =
+        withContext(Dispatchers.IO) {
+            NativeAdbService.ensureConnectionResponsive()
+            val rootDocument =
+                DocumentsContract.buildDocumentUriUsingTree(
+                    treeUri,
+                    DocumentsContract.getTreeDocumentId(treeUri),
+                )
+            val target =
+                createUniqueDocument(context, rootDocument, fileName, guessMimeType(fileName))
+            context.contentResolver.openOutputStream(target, "w").use { output ->
+                requireNotNull(output) {
+                    AppRuntime.stringResource(R.string.fm_exception_cannot_write_target)
+                }
+                NativeAdbService.pull(remotePath, output)
+            }
         }
-    }
 
     suspend fun downloadDirectoryToTree(
         context: Context,
         treeUri: Uri,
         snapshot: DirectoryDownloadSnapshot,
-    ) = withContext(Dispatchers.IO) {
-        NativeAdbService.ensureConnectionResponsive()
-        val rootDocument = DocumentsContract.buildDocumentUriUsingTree(
-            treeUri,
-            DocumentsContract.getTreeDocumentId(treeUri),
-        )
-        val folderName = snapshot.remoteRootPath.substringAfterLast('/').ifBlank { "Scrcpy" }
-        val folderRoot = createUniqueDirectoryDocument(context, rootDocument, folderName)
+    ) =
+        withContext(Dispatchers.IO) {
+            NativeAdbService.ensureConnectionResponsive()
+            val rootDocument =
+                DocumentsContract.buildDocumentUriUsingTree(
+                    treeUri,
+                    DocumentsContract.getTreeDocumentId(treeUri),
+                )
+            val folderName = snapshot.remoteRootPath.substringAfterLast('/').ifBlank { "Scrcpy" }
+            val folderRoot = createUniqueDirectoryDocument(context, rootDocument, folderName)
 
-        snapshot.directories.sortedBy { it.length }.forEach { relativePath ->
-            ensureTreeDirectory(context, folderRoot, relativePath)
-        }
+            snapshot.directories
+                .sortedBy { it.length }
+                .forEach { relativePath ->
+                    ensureTreeDirectory(context, folderRoot, relativePath)
+                }
 
-        snapshot.files.forEach { relativePath ->
-            val parentRelativePath = relativePath.substringBeforeLast('/', "")
-            val fileName = relativePath.substringAfterLast('/')
-            val parentDocument = ensureTreeDirectory(context, folderRoot, parentRelativePath)
-            val target =
-                createUniqueDocument(context, parentDocument, fileName, guessMimeType(fileName))
-            context.contentResolver.openOutputStream(target, "w").use { output ->
-                requireNotNull(output) { AppRuntime.stringResource(R.string.fm_exception_cannot_write_target) }
-                NativeAdbService.pull(joinRemotePath(snapshot.remoteRootPath, relativePath), output)
+            snapshot.files.forEach { relativePath ->
+                val parentRelativePath = relativePath.substringBeforeLast('/', "")
+                val fileName = relativePath.substringAfterLast('/')
+                val parentDocument = ensureTreeDirectory(context, folderRoot, parentRelativePath)
+                val target =
+                    createUniqueDocument(context, parentDocument, fileName, guessMimeType(fileName))
+                context.contentResolver.openOutputStream(target, "w").use { output ->
+                    requireNotNull(output) {
+                        AppRuntime.stringResource(R.string.fm_exception_cannot_write_target)
+                    }
+                    NativeAdbService.pull(
+                        joinRemotePath(snapshot.remoteRootPath, relativePath),
+                        output,
+                    )
+                }
             }
         }
-    }
 
     fun formatSummary(entry: RemoteFileEntry): String {
-        val timeText = entry.modifiedAt?.format(displayTimeFormatter)
-            ?: AppRuntime.stringResource(R.string.fm_unknown)
+        val timeText =
+            entry.modifiedAt?.format(displayTimeFormatter)
+                ?: AppRuntime.stringResource(R.string.fm_unknown)
         return if (entry.isDirectory || entry.sizeBytes == null) timeText
         else "$timeText ${formatSize(entry.sizeBytes)}"
     }
@@ -242,26 +275,52 @@ object FileManagerService {
         val entries = mutableListOf<Pair<String, String>>()
         entries.add(AppRuntime.stringResource(R.string.fm_stat_path) to stat.path)
         stat.typeLabel?.let { entries.add(AppRuntime.stringResource(R.string.fm_stat_type) to it) }
-        (directorySnapshot?.totalBytes ?: stat.sizeBytes)
-            ?.let { entries.add(AppRuntime.stringResource(R.string.fm_stat_size) to "${formatSize(it)} ($it B)") }
-        stat.blocks?.let { entries.add(AppRuntime.stringResource(R.string.fm_stat_blocks) to "$it") }
-        stat.ioBlockBytes?.let { entries.add(AppRuntime.stringResource(R.string.fm_stat_io_block_size) to "${it}B") }
+        (directorySnapshot?.totalBytes ?: stat.sizeBytes)?.let {
+            entries.add(
+                AppRuntime.stringResource(R.string.fm_stat_size) to "${formatSize(it)} ($it B)"
+            )
+        }
+        stat.blocks?.let {
+            entries.add(AppRuntime.stringResource(R.string.fm_stat_blocks) to "$it")
+        }
+        stat.ioBlockBytes?.let {
+            entries.add(AppRuntime.stringResource(R.string.fm_stat_io_block_size) to "${it}B")
+        }
         stat.inode?.let { entries.add("inode" to "$it") }
-        stat.hardLinks?.let { entries.add(AppRuntime.stringResource(R.string.fm_stat_hard_links) to "$it") }
+        stat.hardLinks?.let {
+            entries.add(AppRuntime.stringResource(R.string.fm_stat_hard_links) to "$it")
+        }
         if (!stat.octalMode.isNullOrBlank() || !stat.permissions.isNullOrBlank())
-            entries.add(AppRuntime.stringResource(R.string.fm_stat_permissions) to "${stat.octalMode ?: "?"}/${stat.permissions ?: "?"}")
+            entries.add(
+                AppRuntime.stringResource(R.string.fm_stat_permissions) to
+                    "${stat.octalMode ?: "?"}/${stat.permissions ?: "?"}"
+            )
         if (stat.uid != null || stat.uidName != null)
             entries.add("Uid" to "${stat.uid ?: "?"}/${stat.uidName ?: "?"}")
         if (stat.gid != null || stat.gidName != null)
             entries.add("Gid" to "${stat.gid ?: "?"}/${stat.gidName ?: "?"}")
-        stat.device?.let { entries.add(AppRuntime.stringResource(R.string.fm_stat_device) to "$it") }
-        stat.deviceType?.let { entries.add(AppRuntime.stringResource(R.string.fm_stat_device_type) to "$it") }
-        stat.accessTime?.let { entries.add(AppRuntime.stringResource(R.string.fm_stat_access_time) to "$it") }
-        stat.modifyTime?.let { entries.add(AppRuntime.stringResource(R.string.fm_stat_modify_time) to "$it") }
-        stat.changeTime?.let { entries.add(AppRuntime.stringResource(R.string.fm_stat_change_time) to "$it") }
-        stat.symlinkTarget?.let { entries.add(AppRuntime.stringResource(R.string.fm_stat_link_target) to "$it") }
+        stat.device?.let {
+            entries.add(AppRuntime.stringResource(R.string.fm_stat_device) to "$it")
+        }
+        stat.deviceType?.let {
+            entries.add(AppRuntime.stringResource(R.string.fm_stat_device_type) to "$it")
+        }
+        stat.accessTime?.let {
+            entries.add(AppRuntime.stringResource(R.string.fm_stat_access_time) to "$it")
+        }
+        stat.modifyTime?.let {
+            entries.add(AppRuntime.stringResource(R.string.fm_stat_modify_time) to "$it")
+        }
+        stat.changeTime?.let {
+            entries.add(AppRuntime.stringResource(R.string.fm_stat_change_time) to "$it")
+        }
+        stat.symlinkTarget?.let {
+            entries.add(AppRuntime.stringResource(R.string.fm_stat_link_target) to "$it")
+        }
         directorySnapshot?.let {
-            entries.add(AppRuntime.stringResource(R.string.fm_stat_directories) to "${it.directories.size}")
+            entries.add(
+                AppRuntime.stringResource(R.string.fm_stat_directories) to "${it.directories.size}"
+            )
             entries.add(AppRuntime.stringResource(R.string.fm_stat_files) to "${it.files.size}")
         }
         return entries.joinToString(separator = "\n") { "${it.first}: ${it.second}" }
@@ -289,26 +348,70 @@ object FileManagerService {
             return RemoteFileKind.Link
         }
         return when (name.substringAfterLast('.', "").lowercase()) {
-            "png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "svg" -> RemoteFileKind.Image
+            "png",
+            "jpg",
+            "jpeg",
+            "gif",
+            "webp",
+            "bmp",
+            "heic",
+            "svg" -> RemoteFileKind.Image
 
-            "mp4", "mkv", "avi", "webm", "mov", "ts", "m4v" -> RemoteFileKind.Video
+            "mp4",
+            "mkv",
+            "avi",
+            "webm",
+            "mov",
+            "ts",
+            "m4v" -> RemoteFileKind.Video
 
-            "mp3", "flac", "aac", "ogg", "wav", "m4a" -> RemoteFileKind.Audio
+            "mp3",
+            "flac",
+            "aac",
+            "ogg",
+            "wav",
+            "m4a" -> RemoteFileKind.Audio
 
-            "zip", "rar", "7z", "tar", "gz", "xz", "tgz" -> RemoteFileKind.Archive
+            "zip",
+            "rar",
+            "7z",
+            "tar",
+            "gz",
+            "xz",
+            "tgz" -> RemoteFileKind.Archive
 
-            "apk", "apks", "xapk" -> RemoteFileKind.Apk
+            "apk",
+            "apks",
+            "xapk" -> RemoteFileKind.Apk
 
-            "txt", "log", "json", "jsonc", "hjson", "xml", "yml", "yaml", "toml", "md",
-            "go", "kt", "java", "c", "cpp", "h", "hpp", "py", "sh", "bat",
-                -> RemoteFileKind.Text
+            "txt",
+            "log",
+            "json",
+            "jsonc",
+            "hjson",
+            "xml",
+            "yml",
+            "yaml",
+            "toml",
+            "md",
+            "go",
+            "kt",
+            "java",
+            "c",
+            "cpp",
+            "h",
+            "hpp",
+            "py",
+            "sh",
+            "bat" -> RemoteFileKind.Text
 
             else -> RemoteFileKind.Other
         }
     }
 
     fun queryDisplayName(contentResolver: ContentResolver, uri: Uri): String? {
-        return contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        return contentResolver
+            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { cursor ->
                 if (!cursor.moveToFirst()) {
                     return@use null
@@ -329,11 +432,12 @@ object FileManagerService {
                 "${match.groupValues[7]} ${match.groupValues[8]}",
                 listTimeFormatter,
             )
-        }.getOrNull()
+        }
+            .getOrNull()
         val nameField = match.groupValues[9]
         val rawName = nameField.substringBefore(" -> ")
-        val symlinkTarget = nameField.substringAfter(" -> ", missingDelimiterValue = "")
-            .takeIf { it.isNotBlank() }
+        val symlinkTarget =
+            nameField.substringAfter(" -> ", missingDelimiterValue = "").takeIf { it.isNotBlank() }
         val cleanedName = stripListSuffix(unescapeLsName(rawName), permissions)
         val fullPath = joinRemotePath(parentPath, cleanedName)
         val isDirectory = permissions.startsWith("d") || rawName.endsWith("/")
@@ -398,7 +502,9 @@ object FileManagerService {
 
                 trimmed.startsWith("Device:") -> {
                     val match =
-                        Regex("""Device:\s*(\S+)\s+Inode:\s*(\d+)\s+Links:\s*(\d+)\s+Device type:\s*(.+)""")
+                        Regex(
+                                """Device:\s*(\S+)\s+Inode:\s*(\d+)\s+Links:\s*(\d+)\s+Device type:\s*(.+)"""
+                            )
                             .find(trimmed)
                     device = match?.groupValues?.getOrNull(1)
                     inode = match?.groupValues?.getOrNull(2)?.toLongOrNull()
@@ -502,13 +608,19 @@ object FileManagerService {
     }
 
     private fun ensureDirectoryExists(directory: File?) {
-        requireNotNull(directory) { AppRuntime.stringResource(R.string.fm_exception_directory_not_found) }
+        requireNotNull(directory) {
+            AppRuntime.stringResource(R.string.fm_exception_directory_not_found)
+        }
         if (directory.exists()) {
-            require(directory.isDirectory) { "${AppRuntime.stringResource(R.string.fm_exception_not_directory)}: ${directory.absolutePath}" }
+            require(directory.isDirectory) {
+                "${AppRuntime.stringResource(R.string.fm_exception_not_directory)}: ${directory.absolutePath}"
+            }
             return
         }
         if (!directory.mkdirs()) {
-            throw IOException("${AppRuntime.stringResource(R.string.fm_exception_cannot_create_dir)}: ${directory.absolutePath}")
+            throw IOException(
+                "${AppRuntime.stringResource(R.string.fm_exception_cannot_create_dir)}: ${directory.absolutePath}"
+            )
         }
     }
 
@@ -519,11 +631,12 @@ object FileManagerService {
         var index = 1
         while (candidate.exists()) {
             val suffix = " ($index)"
-            candidate = if (extension.isBlank() || baseName == fileName) {
-                File(directory, "$fileName$suffix")
-            } else {
-                File(directory, "$baseName$suffix.$extension")
-            }
+            candidate =
+                if (extension.isBlank() || baseName == fileName) {
+                    File(directory, "$fileName$suffix")
+                } else {
+                    File(directory, "$baseName$suffix.$extension")
+                }
             index++
         }
         return candidate
@@ -562,7 +675,10 @@ object FileManagerService {
             parentDocument,
             DocumentsContract.Document.MIME_TYPE_DIR,
             name,
-        ) ?: throw IOException("${AppRuntime.stringResource(R.string.fm_exception_cannot_create_dir)}: $name")
+        )
+            ?: throw IOException(
+                "${AppRuntime.stringResource(R.string.fm_exception_cannot_create_dir)}: $name"
+            )
     }
 
     private fun createUniqueDocument(
@@ -586,7 +702,10 @@ object FileManagerService {
             parentDocument,
             mimeType,
             candidate,
-        ) ?: throw IOException("${AppRuntime.stringResource(R.string.fm_exception_cannot_create_file)}: $candidate")
+        )
+            ?: throw IOException(
+                "${AppRuntime.stringResource(R.string.fm_exception_cannot_create_file)}: $candidate"
+            )
     }
 
     private fun ensureTreeDirectory(
@@ -596,22 +715,28 @@ object FileManagerService {
     ): Uri {
         var current = rootDocument
         if (relativePath.isBlank()) return current
-        relativePath.split('/')
+        relativePath
+            .split('/')
             .filter { it.isNotBlank() }
             .forEach { segment ->
-                val existing = findChildDocument(
-                    context,
-                    current,
-                    segment,
-                    DocumentsContract.Document.MIME_TYPE_DIR,
-                )
-                current = existing ?: DocumentsContract.createDocument(
-                    context.contentResolver,
-                    current,
-                    DocumentsContract.Document.MIME_TYPE_DIR,
-                    segment,
-                )
-                        ?: throw IOException("${AppRuntime.stringResource(R.string.fm_exception_cannot_create_dir)}: $segment")
+                val existing =
+                    findChildDocument(
+                        context,
+                        current,
+                        segment,
+                        DocumentsContract.Document.MIME_TYPE_DIR,
+                    )
+                current =
+                    existing
+                        ?: DocumentsContract.createDocument(
+                            context.contentResolver,
+                            current,
+                            DocumentsContract.Document.MIME_TYPE_DIR,
+                            segment,
+                        )
+                        ?: throw IOException(
+                            "${AppRuntime.stringResource(R.string.fm_exception_cannot_create_dir)}: $segment"
+                        )
             }
         return current
     }
@@ -626,60 +751,62 @@ object FileManagerService {
         val childrenUri =
             DocumentsContract.buildChildDocumentsUriUsingTree(parentDocument, parentId)
         val resolver = context.contentResolver
-        resolver.query(
-            childrenUri,
-            arrayOf(
-                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                DocumentsContract.Document.COLUMN_MIME_TYPE,
-            ),
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            while (cursor.moveToNext()) {
-                val childDisplayName = cursor.getString(1)
-                val childMimeType = cursor.getString(2)
-                if (childDisplayName == displayName && childMimeType == mimeType) {
-                    return DocumentsContract.buildDocumentUriUsingTree(
-                        parentDocument,
-                        cursor.getString(0),
-                    )
+        resolver
+            .query(
+                childrenUri,
+                arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                ),
+                null,
+                null,
+                null,
+            )
+            ?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val childDisplayName = cursor.getString(1)
+                    val childMimeType = cursor.getString(2)
+                    if (childDisplayName == displayName && childMimeType == mimeType) {
+                        return DocumentsContract.buildDocumentUriUsingTree(
+                            parentDocument,
+                            cursor.getString(0),
+                        )
+                    }
                 }
             }
-        }
         return null
     }
 }
 
-class DirectorySnapshotSession private constructor(
-    private val shellSession: InteractiveShellSession,
-): Closeable {
+class DirectorySnapshotSession
+private constructor(private val shellSession: InteractiveShellSession) : Closeable {
     suspend fun load(path: String): DirectoryDownloadSnapshot {
         val normalizedPath = path.trimEnd('/').ifBlank { "/" }
-        val totalBytes = parseDuBytes(
-            shellSession.execute("du -sb ${FileManagerService.quoteShellArg(normalizedPath)}"),
-        )
+        val totalBytes =
+            parseDuBytes(
+                shellSession.execute("du -sb ${FileManagerService.quoteShellArg(normalizedPath)}")
+            )
 
-        val directories = shellSession.execute(
-            "find ${FileManagerService.quoteShellArg(normalizedPath)} -type d",
-        )
-            .lineSequence()
-            .map(String::trim)
-            .filter { it.isNotBlank() && it != normalizedPath }
-            .map { relativePath(normalizedPath, it) }
-            .filter { it.isNotBlank() }
-            .toList()
+        val directories =
+            shellSession
+                .execute("find ${FileManagerService.quoteShellArg(normalizedPath)} -type d")
+                .lineSequence()
+                .map(String::trim)
+                .filter { it.isNotBlank() && it != normalizedPath }
+                .map { relativePath(normalizedPath, it) }
+                .filter { it.isNotBlank() }
+                .toList()
 
-        val files = shellSession.execute(
-            "find ${FileManagerService.quoteShellArg(normalizedPath)} -type f",
-        )
-            .lineSequence()
-            .map(String::trim)
-            .filter { it.isNotBlank() && it != normalizedPath }
-            .map { relativePath(normalizedPath, it) }
-            .filter { it.isNotBlank() }
-            .toList()
+        val files =
+            shellSession
+                .execute("find ${FileManagerService.quoteShellArg(normalizedPath)} -type f")
+                .lineSequence()
+                .map(String::trim)
+                .filter { it.isNotBlank() && it != normalizedPath }
+                .map { relativePath(normalizedPath, it) }
+                .filter { it.isNotBlank() }
+                .toList()
 
         return DirectoryDownloadSnapshot(
             remoteRootPath = normalizedPath,
@@ -704,52 +831,48 @@ class DirectorySnapshotSession private constructor(
         }
 
         private fun parseDuBytes(output: String): Long? {
-            return output.lineSequence()
-                .map(String::trim).firstNotNullOfOrNull { line ->
-                    Regex("""^(\d+)(?:\s+.*)?$""")
-                        .find(line)
-                        ?.groupValues
-                        ?.getOrNull(1)
-                        ?.toLongOrNull()
-                }
+            return output.lineSequence().map(String::trim).firstNotNullOfOrNull { line ->
+                Regex("""^(\d+)(?:\s+.*)?$""").find(line)?.groupValues?.getOrNull(1)?.toLongOrNull()
+            }
         }
 
         private fun relativePath(root: String, fullPath: String): String {
             val prefix = root.trimEnd('/') + "/"
-            return if (fullPath.startsWith(prefix)) fullPath.removePrefix(prefix)
-            else fullPath
+            return if (fullPath.startsWith(prefix)) fullPath.removePrefix(prefix) else fullPath
         }
     }
 }
 
-private class InteractiveShellSession private constructor(
-    private val stream: AdbSocketStream,
-): Closeable {
+private class InteractiveShellSession private constructor(private val stream: AdbSocketStream) :
+    Closeable {
     private val mutex = Mutex()
 
-    suspend fun execute(command: String): String = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            val marker = "__SCRCPY_FILEMANAGER_${System.nanoTime()}__"
-            val commandBytes = buildString {
-                append("(")
-                append(command)
-                append(")\n")
-                append("printf '\\n")
-                append(marker)
-                append(":%d\\n' $?\n")
-            }.toByteArray(StandardCharsets.UTF_8)
-            stream.outputStream.write(commandBytes)
-            stream.outputStream.flush()
-            readUntilMarker(marker)
+    suspend fun execute(command: String): String =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val marker = "__SCRCPY_FILEMANAGER_${System.nanoTime()}__"
+                val commandBytes = buildString {
+                    append("(")
+                    append(command)
+                    append(")\n")
+                    append("printf '\\n")
+                    append(marker)
+                    append(":%d\\n' $?\n")
+                }
+                    .toByteArray(StandardCharsets.UTF_8)
+                stream.outputStream.write(commandBytes)
+                stream.outputStream.flush()
+                readUntilMarker(marker)
+            }
         }
-    }
 
-    suspend fun interrupt() = withContext(Dispatchers.IO) {
-        runCatching {
-            stream.outputStream.write(byteArrayOf(3))
-            stream.outputStream.flush()
+    suspend fun interrupt() =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                stream.outputStream.write(byteArrayOf(3))
+                stream.outputStream.flush()
+            }
         }
-    }
 
     override fun close() {
         runCatching { stream.close() }
@@ -763,7 +886,9 @@ private class InteractiveShellSession private constructor(
         while (true) {
             val count = stream.inputStream.read(buffer)
             if (count <= 0)
-                throw IOException(AppRuntime.stringResource(R.string.fm_exception_remote_shell_closed))
+                throw IOException(
+                    AppRuntime.stringResource(R.string.fm_exception_remote_shell_closed)
+                )
 
             builder.append(String(buffer, 0, count, StandardCharsets.UTF_8))
             val markerStart = builder.indexOf(markerPrefix)
@@ -775,7 +900,11 @@ private class InteractiveShellSession private constructor(
                     val status = statusText.toIntOrNull() ?: 1
                     val output = builder.substring(0, markerStart).trimEnd('\r', '\n')
                     if (status != 0) {
-                        throw IOException(output.ifBlank { "${AppRuntime.stringResource(R.string.fm_exception_command_failed)} ($status)" })
+                        throw IOException(
+                            output.ifBlank {
+                                "${AppRuntime.stringResource(R.string.fm_exception_command_failed)} ($status)"
+                            }
+                        )
                     }
                     return output
                 }

@@ -95,47 +95,53 @@ fun FullscreenControlScreen(
         }
     }
 
-    val buttonItems = remember(asBundle.virtualButtonsLayout) {
-        VirtualButtonActions.parseStoredLayout(asBundle.virtualButtonsLayout)
-    }
+    val buttonItems =
+        remember(asBundle.virtualButtonsLayout) {
+            VirtualButtonActions.parseStoredLayout(asBundle.virtualButtonsLayout)
+        }
     // 停靠栏: 按用户排序切分成"栏上按钮 / 更多菜单"
-    val virtualButtonLayout = remember(buttonItems) {
-        VirtualButtonActions.splitLayout(buttonItems)
-    }
+    val virtualButtonLayout =
+        remember(buttonItems) {
+            VirtualButtonActions.splitLayout(buttonItems)
+        }
     // 悬浮球: 与停靠栏同一份用户排序, 但动作合并回一条列表并去掉"更多"这个开关本身
-    val floatingActions = remember(buttonItems) {
-        VirtualButtonActions.mergedOrder(
-            items = buttonItems,
-            excluded = setOf(VirtualButtonAction.MORE),
-        )
-    }
+    val floatingActions =
+        remember(buttonItems) {
+            VirtualButtonActions.mergedOrder(
+                items = buttonItems,
+                excluded = setOf(VirtualButtonAction.MORE),
+            )
+        }
     val fullscreenDebugInfo = asBundle.fullscreenDebugInfo
     val showFullscreenVirtualButtons = asBundle.showFullscreenVirtualButtons
     val fullscreenVirtualButtonHeight = asBundle.fullscreenVirtualButtonHeightDp.dp
-    val fullscreenVirtualButtonDockSetting = remember(asBundle.fullscreenVirtualButtonDock) {
-        AppSettings.FullscreenVirtualButtonDock.fromStoredValue(
-            asBundle.fullscreenVirtualButtonDock,
-        )
-    }
-    var displayRotation by remember(activity) {
-        mutableIntStateOf(activity?.display?.rotation ?: Surface.ROTATION_0)
-    }
+    val fullscreenVirtualButtonDockSetting =
+        remember(asBundle.fullscreenVirtualButtonDock) {
+            AppSettings.FullscreenVirtualButtonDock.fromStoredValue(
+                asBundle.fullscreenVirtualButtonDock
+            )
+        }
+    var displayRotation by
+        remember(activity) {
+            mutableIntStateOf(activity?.display?.rotation ?: Surface.ROTATION_0)
+        }
     DisposableEffect(activity, context) {
         val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
         if (displayManager == null || activity == null) {
             onDispose {}
         } else {
-            val listener = object: DisplayManager.DisplayListener {
-                override fun onDisplayAdded(displayId: Int) = Unit
+            val listener =
+                object : DisplayManager.DisplayListener {
+                    override fun onDisplayAdded(displayId: Int) = Unit
 
-                override fun onDisplayRemoved(displayId: Int) = Unit
+                    override fun onDisplayRemoved(displayId: Int) = Unit
 
-                override fun onDisplayChanged(displayId: Int) {
-                    if (displayId == activity.display?.displayId) {
-                        displayRotation = activity.display?.rotation ?: Surface.ROTATION_0
+                    override fun onDisplayChanged(displayId: Int) {
+                        if (displayId == activity.display?.displayId) {
+                            displayRotation = activity.display?.rotation ?: Surface.ROTATION_0
+                        }
                     }
                 }
-            }
             displayRotation = activity.display?.rotation ?: Surface.ROTATION_0
             displayManager.registerDisplayListener(listener, null)
             onDispose {
@@ -143,77 +149,91 @@ fun FullscreenControlScreen(
             }
         }
     }
-    val fullscreenVirtualButtonPhysicalDock = remember(fullscreenVirtualButtonDockSetting) {
-        when (fullscreenVirtualButtonDockSetting) {
-            AppSettings.FullscreenVirtualButtonDock.FOLLOW_TOP,
-            AppSettings.FullscreenVirtualButtonDock.FOLLOW_BOTTOM,
-            AppSettings.FullscreenVirtualButtonDock.FOLLOW_LEFT,
-            AppSettings.FullscreenVirtualButtonDock.FOLLOW_RIGHT,
-                -> null
+    val fullscreenVirtualButtonPhysicalDock =
+        remember(fullscreenVirtualButtonDockSetting) {
+            when (fullscreenVirtualButtonDockSetting) {
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_TOP,
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_BOTTOM,
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_LEFT,
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_RIGHT -> null
 
-            AppSettings.FullscreenVirtualButtonDock.FIXED_TOP -> VirtualButtonBar.FullscreenDock.TOP
-            AppSettings.FullscreenVirtualButtonDock.FIXED_BOTTOM -> VirtualButtonBar.FullscreenDock.BOTTOM
-            AppSettings.FullscreenVirtualButtonDock.FIXED_LEFT -> VirtualButtonBar.FullscreenDock.LEFT
-            AppSettings.FullscreenVirtualButtonDock.FIXED_RIGHT -> VirtualButtonBar.FullscreenDock.RIGHT
+                AppSettings.FullscreenVirtualButtonDock.FIXED_TOP ->
+                    VirtualButtonBar.FullscreenDock.TOP
+                AppSettings.FullscreenVirtualButtonDock.FIXED_BOTTOM ->
+                    VirtualButtonBar.FullscreenDock.BOTTOM
+                AppSettings.FullscreenVirtualButtonDock.FIXED_LEFT ->
+                    VirtualButtonBar.FullscreenDock.LEFT
+                AppSettings.FullscreenVirtualButtonDock.FIXED_RIGHT ->
+                    VirtualButtonBar.FullscreenDock.RIGHT
+            }
         }
-    }
-    val fullscreenVirtualButtonDock = remember(
-        fullscreenVirtualButtonDockSetting,
-        displayRotation,
-    ) {
-        when (fullscreenVirtualButtonDockSetting) {
-            AppSettings.FullscreenVirtualButtonDock.FOLLOW_TOP -> VirtualButtonBar.FullscreenDock.TOP
-            AppSettings.FullscreenVirtualButtonDock.FOLLOW_BOTTOM -> VirtualButtonBar.FullscreenDock.BOTTOM
-            AppSettings.FullscreenVirtualButtonDock.FOLLOW_LEFT -> VirtualButtonBar.FullscreenDock.LEFT
-            AppSettings.FullscreenVirtualButtonDock.FOLLOW_RIGHT -> VirtualButtonBar.FullscreenDock.RIGHT
-            AppSettings.FullscreenVirtualButtonDock.FIXED_TOP -> dockForFixedPhysicalEdge(
-                physicalDock = VirtualButtonBar.FullscreenDock.TOP,
-                displayRotation = displayRotation,
-            )
+    val fullscreenVirtualButtonDock =
+        remember(
+            fullscreenVirtualButtonDockSetting,
+            displayRotation,
+        ) {
+            when (fullscreenVirtualButtonDockSetting) {
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_TOP ->
+                    VirtualButtonBar.FullscreenDock.TOP
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_BOTTOM ->
+                    VirtualButtonBar.FullscreenDock.BOTTOM
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_LEFT ->
+                    VirtualButtonBar.FullscreenDock.LEFT
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_RIGHT ->
+                    VirtualButtonBar.FullscreenDock.RIGHT
+                AppSettings.FullscreenVirtualButtonDock.FIXED_TOP ->
+                    dockForFixedPhysicalEdge(
+                        physicalDock = VirtualButtonBar.FullscreenDock.TOP,
+                        displayRotation = displayRotation,
+                    )
 
-            AppSettings.FullscreenVirtualButtonDock.FIXED_BOTTOM -> dockForFixedPhysicalEdge(
-                physicalDock = VirtualButtonBar.FullscreenDock.BOTTOM,
-                displayRotation = displayRotation,
-            )
+                AppSettings.FullscreenVirtualButtonDock.FIXED_BOTTOM ->
+                    dockForFixedPhysicalEdge(
+                        physicalDock = VirtualButtonBar.FullscreenDock.BOTTOM,
+                        displayRotation = displayRotation,
+                    )
 
-            AppSettings.FullscreenVirtualButtonDock.FIXED_LEFT -> dockForFixedPhysicalEdge(
-                physicalDock = VirtualButtonBar.FullscreenDock.LEFT,
-                displayRotation = displayRotation,
-            )
+                AppSettings.FullscreenVirtualButtonDock.FIXED_LEFT ->
+                    dockForFixedPhysicalEdge(
+                        physicalDock = VirtualButtonBar.FullscreenDock.LEFT,
+                        displayRotation = displayRotation,
+                    )
 
-            AppSettings.FullscreenVirtualButtonDock.FIXED_RIGHT -> dockForFixedPhysicalEdge(
-                physicalDock = VirtualButtonBar.FullscreenDock.RIGHT,
-                displayRotation = displayRotation,
-            )
+                AppSettings.FullscreenVirtualButtonDock.FIXED_RIGHT ->
+                    dockForFixedPhysicalEdge(
+                        physicalDock = VirtualButtonBar.FullscreenDock.RIGHT,
+                        displayRotation = displayRotation,
+                    )
+            }
         }
-    }
-    val fullscreenVirtualButtonReverseOrder = remember(
-        fullscreenVirtualButtonPhysicalDock,
-        displayRotation,
-    ) {
-        fullscreenVirtualButtonPhysicalDock
-            ?.let { physicalDock ->
+    val fullscreenVirtualButtonReverseOrder =
+        remember(
+            fullscreenVirtualButtonPhysicalDock,
+            displayRotation,
+        ) {
+            fullscreenVirtualButtonPhysicalDock?.let { physicalDock ->
                 isFixedDockOrderReversed(
                     physicalDock = physicalDock,
                     displayRotation = displayRotation,
                 )
-            }
-            ?: false
-    }
+            } ?: false
+        }
 
-    val bar = remember(virtualButtonLayout) {
-        VirtualButtonBar(
-            outside = virtualButtonLayout.first,
-            more = virtualButtonLayout.second,
-        )
-    }
+    val bar =
+        remember(virtualButtonLayout) {
+            VirtualButtonBar(
+                outside = virtualButtonLayout.first,
+                more = virtualButtonLayout.second,
+            )
+        }
     // 悬浮球与停靠栏是同一个组件的两种画法: 球把全部动作收进菜单, 所以没有"栏上按钮"
-    val ballBar = remember(floatingActions) {
-        VirtualButtonBar(
-            outside = emptyList(),
-            more = floatingActions,
-        )
-    }
+    val ballBar =
+        remember(floatingActions) {
+            VirtualButtonBar(
+                outside = emptyList(),
+                more = floatingActions,
+            )
+        }
     val recentTasks = remember(listingsRefreshVersion) { scrcpy.listings.recentTasks }
     val apps = remember(listingsRefreshVersion) { scrcpy.listings.apps }
 
@@ -234,9 +254,8 @@ fun FullscreenControlScreen(
         onDispose {
             val restoreWindow = activity?.window
             if (restoreWindow != null) {
-                WindowInsetsControllerCompat(restoreWindow, restoreWindow.decorView).show(
-                    WindowInsetsCompat.Type.systemBars(),
-                )
+                WindowInsetsControllerCompat(restoreWindow, restoreWindow.decorView)
+                    .show(WindowInsetsCompat.Type.systemBars())
                 WindowCompat.setDecorFitsSystemWindows(restoreWindow, true)
             }
         }
@@ -273,9 +292,10 @@ fun FullscreenControlScreen(
                 scrcpy.pressBackOrTurnScreenOn(KeyEvent.ACTION_DOWN)
                 scrcpy.pressBackOrTurnScreenOn(KeyEvent.ACTION_UP)
             }
-        }.onFailure { e ->
-            Log.w("FullscreenControlPage", "send back failed", e)
         }
+            .onFailure { e ->
+                Log.w("FullscreenControlPage", "send back failed", e)
+            }
     }
 
     BackHandler(enabled = true) {
@@ -289,10 +309,11 @@ fun FullscreenControlScreen(
             withContext(Dispatchers.IO) {
                 scrcpy.listings.getApps(forceRefresh = true)
             }
-        }.onFailure { error ->
-            AppRuntime.snackbar(R.string.fullscreen_failed_app_list)
-            Log.w("FullscreenControlPage", "refreshApps failed", error)
         }
+            .onFailure { error ->
+                AppRuntime.snackbar(R.string.fullscreen_failed_app_list)
+                Log.w("FullscreenControlPage", "refreshApps failed", error)
+            }
     }
 
     suspend fun refreshRecentTasks() {
@@ -300,10 +321,11 @@ fun FullscreenControlScreen(
             withContext(Dispatchers.IO) {
                 scrcpy.listings.getRecentTasks(forceRefresh = true)
             }
-        }.onFailure { error ->
-            AppRuntime.snackbar(R.string.fullscreen_failed_tasks)
-            Log.w("FullscreenControlPage", "refreshRecentTasks failed", error)
         }
+            .onFailure { error ->
+                AppRuntime.snackbar(R.string.fullscreen_failed_tasks)
+                Log.w("FullscreenControlPage", "refreshRecentTasks failed", error)
+            }
     }
 
     suspend fun commitImeText(text: String) {
@@ -315,7 +337,7 @@ fun FullscreenControlScreen(
             Log.w("FullscreenControlPage", "commitImeText failed", error)
             AppRuntime.snackbar(
                 if (useClipboardPaste) R.string.fullscreen_paste_non_ascii
-                else R.string.fullscreen_text_input_failed,
+                else R.string.fullscreen_text_input_failed
             )
         }
     }
@@ -324,65 +346,66 @@ fun FullscreenControlScreen(
 
     // 虚拟按钮的宿主动作: 该界面上能把动作落到哪里, 由这里决定
     // 列表状态一律现读, 宿主对象会跨组合存活, 捕获快照会让 isEmpty() 停在首次组合的画面
-    val virtualButtonHost = remember(onBack) {
-        object: VirtualButtonHost {
-            override fun handleExitFullscreen() = onBack()
+    val virtualButtonHost =
+        remember(onBack) {
+            object : VirtualButtonHost {
+                override fun handleExitFullscreen() = onBack()
 
-            override fun handleShowRecentTasks() {
-                showRecentTasksSheet = true
-                if (
-                    scrcpy.listings.recentTasks.isEmpty() &&
-                    !scrcpy.listings.refreshBusyState.value
-                ) {
-                    taskScope.launch {
-                        refreshApps()
-                        refreshRecentTasks()
-                    }
-                }
-            }
-
-            override fun handleShowAllApps() {
-                showAllAppsSheet = true
-                if (
-                    scrcpy.listings.apps.isEmpty() &&
-                    !scrcpy.listings.refreshBusyState.value
-                ) {
-                    taskScope.launch {
-                        refreshApps()
-                    }
-                }
-            }
-
-            override fun handleToggleIme() {
-                imeRequestToken++
-            }
-
-            override fun handlePasteLocalClipboard() {
-                taskScope.launch {
-                    val session = currentSession ?: return@launch
-                    val text = LocalInputService.getClipboardText(activity ?: return@launch)
-                        ?.takeIf { it.isNotBlank() }
-                    if (text == null) {
-                        AppRuntime.snackbar(R.string.fullscreen_clipboard_empty)
-                        return@launch
-                    }
-                    val useLegacyPaste = session.legacyPaste
-                    runCatching {
-                        withContext(Dispatchers.IO) {
-                            if (useLegacyPaste) scrcpy.injectText(text)
-                            else scrcpy.setClipboard(text, paste = true)
+                override fun handleShowRecentTasks() {
+                    showRecentTasksSheet = true
+                    if (
+                        scrcpy.listings.recentTasks.isEmpty() &&
+                            !scrcpy.listings.refreshBusyState.value
+                    ) {
+                        taskScope.launch {
+                            refreshApps()
+                            refreshRecentTasks()
                         }
-                    }.onFailure { error ->
-                        Log.w("FullscreenControl", "pasteLocalClipboard failed", error)
-                        AppRuntime.snackbar(
-                            if (useLegacyPaste) R.string.fullscreen_legacy_paste_failed
-                            else R.string.fullscreen_clipboard_sync_failed,
-                        )
+                    }
+                }
+
+                override fun handleShowAllApps() {
+                    showAllAppsSheet = true
+                    if (scrcpy.listings.apps.isEmpty() && !scrcpy.listings.refreshBusyState.value) {
+                        taskScope.launch {
+                            refreshApps()
+                        }
+                    }
+                }
+
+                override fun handleToggleIme() {
+                    imeRequestToken++
+                }
+
+                override fun handlePasteLocalClipboard() {
+                    taskScope.launch {
+                        val session = currentSession ?: return@launch
+                        val text =
+                            LocalInputService.getClipboardText(activity ?: return@launch)?.takeIf {
+                                it.isNotBlank()
+                            }
+                        if (text == null) {
+                            AppRuntime.snackbar(R.string.fullscreen_clipboard_empty)
+                            return@launch
+                        }
+                        val useLegacyPaste = session.legacyPaste
+                        runCatching {
+                            withContext(Dispatchers.IO) {
+                                if (useLegacyPaste) scrcpy.injectText(text)
+                                else scrcpy.setClipboard(text, paste = true)
+                            }
+                        }
+                            .onFailure { error ->
+                                Log.w("FullscreenControl", "pasteLocalClipboard failed", error)
+                                AppRuntime.snackbar(
+                                    if (useLegacyPaste) R.string.fullscreen_legacy_paste_failed
+                                    else R.string.fullscreen_clipboard_sync_failed
+                                )
+                            }
                     }
                 }
             }
         }
-    }
 
     fun handleButtonAction(action: VirtualButtonAction) {
         VirtualButtonActions.perform(
@@ -396,23 +419,24 @@ fun FullscreenControlScreen(
                         scrcpy.injectKeycode(0, keycode)
                         scrcpy.injectKeycode(1, keycode)
                     }
-                }.onFailure { e ->
-                    Log.w(
-                        "FullscreenControlPage",
-                        "sendKeycode failed for keycode=$keycode",
-                        e,
-                    )
                 }
+                    .onFailure { e ->
+                        Log.w(
+                            "FullscreenControlPage",
+                            "sendKeycode failed for keycode=$keycode",
+                            e,
+                        )
+                    }
             },
         )
     }
 
-    suspend fun startApp(packageName: String) =
-        runCatching {
-            withContext(Dispatchers.IO) {
-                scrcpy.startApp(packageName)
-            }
-        }.onFailure { error ->
+    suspend fun startApp(packageName: String) = runCatching {
+        withContext(Dispatchers.IO) {
+            scrcpy.startApp(packageName)
+        }
+    }
+        .onFailure { error ->
             AppRuntime.snackbar(
                 R.string.fullscreen_start_app_failed,
                 error.message ?: error.javaClass.simpleName,
@@ -426,11 +450,7 @@ fun FullscreenControlScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarController.hostState) },
     ) { contentPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding),
-        ) {
+        Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
             val session = currentSession ?: return@Box
             FullscreenControlPage(
                 scrcpy = scrcpy,
@@ -466,14 +486,15 @@ fun FullscreenControlScreen(
 
             if (showFullscreenVirtualButtons && !isInPip) {
                 bar.Fullscreen(
-                    modifier = Modifier.align(
-                        when (fullscreenVirtualButtonDock) {
-                            VirtualButtonBar.FullscreenDock.TOP -> Alignment.TopCenter
-                            VirtualButtonBar.FullscreenDock.BOTTOM -> Alignment.BottomCenter
-                            VirtualButtonBar.FullscreenDock.LEFT -> Alignment.CenterStart
-                            VirtualButtonBar.FullscreenDock.RIGHT -> Alignment.CenterEnd
-                        },
-                    ),
+                    modifier =
+                        Modifier.align(
+                            when (fullscreenVirtualButtonDock) {
+                                VirtualButtonBar.FullscreenDock.TOP -> Alignment.TopCenter
+                                VirtualButtonBar.FullscreenDock.BOTTOM -> Alignment.BottomCenter
+                                VirtualButtonBar.FullscreenDock.LEFT -> Alignment.CenterStart
+                                VirtualButtonBar.FullscreenDock.RIGHT -> Alignment.CenterEnd
+                            }
+                        ),
                     dock = fullscreenVirtualButtonDock,
                     reverseOrder = fullscreenVirtualButtonReverseOrder,
                     thickness = fullscreenVirtualButtonHeight,
@@ -495,19 +516,20 @@ fun FullscreenControlScreen(
                 title = stringResource(R.string.bottomsheet_recent_tasks),
                 loadingText = stringResource(R.string.bottomsheet_loading_tasks),
                 emptyText = stringResource(R.string.bottomsheet_no_tasks),
-                entries = recentTasks.map { task ->
-                    val app = scrcpy.listings.findCachedApp(task.packageName)
-                    AppListEntry(
-                        key = task.packageName,
-                        title = app?.label?.takeIf { it.isNotBlank() } ?: task.packageName,
-                        summary = if (app?.label != null) task.packageName else null,
-                        system = app?.system,
-                        onClick = {
-                            showRecentTasksSheet = false
-                            taskScope.launch { startApp(task.packageName) }
-                        },
-                    )
-                },
+                entries =
+                    recentTasks.map { task ->
+                        val app = scrcpy.listings.findCachedApp(task.packageName)
+                        AppListEntry(
+                            key = task.packageName,
+                            title = app?.label?.takeIf { it.isNotBlank() } ?: task.packageName,
+                            summary = if (app?.label != null) task.packageName else null,
+                            system = app?.system,
+                            onClick = {
+                                showRecentTasksSheet = false
+                                taskScope.launch { startApp(task.packageName) }
+                            },
+                        )
+                    },
                 refreshBusy = listingsRefreshBusy,
                 onDismissRequest = { showRecentTasksSheet = false },
                 onRefresh = {
@@ -523,18 +545,19 @@ fun FullscreenControlScreen(
                 title = stringResource(R.string.bottomsheet_all_apps),
                 loadingText = stringResource(R.string.bottomsheet_loading_apps),
                 emptyText = stringResource(R.string.bottomsheet_no_apps),
-                entries = apps.map { app ->
-                    AppListEntry(
-                        key = app.packageName,
-                        title = app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
-                        summary = if (app.label != null) app.packageName else null,
-                        system = app.system,
-                        onClick = {
-                            showAllAppsSheet = false
-                            taskScope.launch { startApp(app.packageName) }
-                        },
-                    )
-                },
+                entries =
+                    apps.map { app ->
+                        AppListEntry(
+                            key = app.packageName,
+                            title = app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
+                            summary = if (app.label != null) app.packageName else null,
+                            system = app.system,
+                            onClick = {
+                                showAllAppsSheet = false
+                                taskScope.launch { startApp(app.packageName) }
+                            },
+                        )
+                    },
                 refreshBusy = listingsRefreshBusy,
                 onDismissRequest = { showAllAppsSheet = false },
                 onRefresh = {
@@ -550,31 +573,35 @@ fun FullscreenControlScreen(
 private fun dockForFixedPhysicalEdge(
     physicalDock: VirtualButtonBar.FullscreenDock,
     displayRotation: Int,
-) = when (displayRotation) {
-    Surface.ROTATION_0 -> physicalDock
-    Surface.ROTATION_90 -> when (physicalDock) {
-        VirtualButtonBar.FullscreenDock.TOP -> VirtualButtonBar.FullscreenDock.LEFT
-        VirtualButtonBar.FullscreenDock.BOTTOM -> VirtualButtonBar.FullscreenDock.RIGHT
-        VirtualButtonBar.FullscreenDock.LEFT -> VirtualButtonBar.FullscreenDock.BOTTOM
-        VirtualButtonBar.FullscreenDock.RIGHT -> VirtualButtonBar.FullscreenDock.TOP
-    }
+) =
+    when (displayRotation) {
+        Surface.ROTATION_0 -> physicalDock
+        Surface.ROTATION_90 ->
+            when (physicalDock) {
+                VirtualButtonBar.FullscreenDock.TOP -> VirtualButtonBar.FullscreenDock.LEFT
+                VirtualButtonBar.FullscreenDock.BOTTOM -> VirtualButtonBar.FullscreenDock.RIGHT
+                VirtualButtonBar.FullscreenDock.LEFT -> VirtualButtonBar.FullscreenDock.BOTTOM
+                VirtualButtonBar.FullscreenDock.RIGHT -> VirtualButtonBar.FullscreenDock.TOP
+            }
 
-    Surface.ROTATION_180 -> when (physicalDock) {
-        VirtualButtonBar.FullscreenDock.TOP -> VirtualButtonBar.FullscreenDock.BOTTOM
-        VirtualButtonBar.FullscreenDock.BOTTOM -> VirtualButtonBar.FullscreenDock.TOP
-        VirtualButtonBar.FullscreenDock.LEFT -> VirtualButtonBar.FullscreenDock.RIGHT
-        VirtualButtonBar.FullscreenDock.RIGHT -> VirtualButtonBar.FullscreenDock.LEFT
-    }
+        Surface.ROTATION_180 ->
+            when (physicalDock) {
+                VirtualButtonBar.FullscreenDock.TOP -> VirtualButtonBar.FullscreenDock.BOTTOM
+                VirtualButtonBar.FullscreenDock.BOTTOM -> VirtualButtonBar.FullscreenDock.TOP
+                VirtualButtonBar.FullscreenDock.LEFT -> VirtualButtonBar.FullscreenDock.RIGHT
+                VirtualButtonBar.FullscreenDock.RIGHT -> VirtualButtonBar.FullscreenDock.LEFT
+            }
 
-    Surface.ROTATION_270 -> when (physicalDock) {
-        VirtualButtonBar.FullscreenDock.TOP -> VirtualButtonBar.FullscreenDock.RIGHT
-        VirtualButtonBar.FullscreenDock.BOTTOM -> VirtualButtonBar.FullscreenDock.LEFT
-        VirtualButtonBar.FullscreenDock.LEFT -> VirtualButtonBar.FullscreenDock.TOP
-        VirtualButtonBar.FullscreenDock.RIGHT -> VirtualButtonBar.FullscreenDock.BOTTOM
-    }
+        Surface.ROTATION_270 ->
+            when (physicalDock) {
+                VirtualButtonBar.FullscreenDock.TOP -> VirtualButtonBar.FullscreenDock.RIGHT
+                VirtualButtonBar.FullscreenDock.BOTTOM -> VirtualButtonBar.FullscreenDock.LEFT
+                VirtualButtonBar.FullscreenDock.LEFT -> VirtualButtonBar.FullscreenDock.TOP
+                VirtualButtonBar.FullscreenDock.RIGHT -> VirtualButtonBar.FullscreenDock.BOTTOM
+            }
 
-    else -> physicalDock
-}
+        else -> physicalDock
+    }
 
 private enum class DockDirection {
     LEFT_TO_RIGHT,
@@ -587,62 +614,65 @@ private fun isFixedDockOrderReversed(
     physicalDock: VirtualButtonBar.FullscreenDock,
     displayRotation: Int,
 ): Boolean {
-    val visualDock = dockForFixedPhysicalEdge(
-        physicalDock = physicalDock,
-        displayRotation = displayRotation,
-    )
-    val visualDirection = rotateDockDirection(
-        direction = physicalDockBaseDirection(physicalDock),
-        displayRotation = displayRotation,
-    )
+    val visualDock =
+        dockForFixedPhysicalEdge(
+            physicalDock = physicalDock,
+            displayRotation = displayRotation,
+        )
+    val visualDirection =
+        rotateDockDirection(
+            direction = physicalDockBaseDirection(physicalDock),
+            displayRotation = displayRotation,
+        )
     return when (visualDock) {
         VirtualButtonBar.FullscreenDock.TOP,
-        VirtualButtonBar.FullscreenDock.BOTTOM,
-            -> visualDirection == DockDirection.RIGHT_TO_LEFT
+        VirtualButtonBar.FullscreenDock.BOTTOM -> visualDirection == DockDirection.RIGHT_TO_LEFT
 
         VirtualButtonBar.FullscreenDock.LEFT,
-        VirtualButtonBar.FullscreenDock.RIGHT,
-            -> visualDirection == DockDirection.BOTTOM_TO_TOP
+        VirtualButtonBar.FullscreenDock.RIGHT -> visualDirection == DockDirection.BOTTOM_TO_TOP
     }
 }
 
-private fun physicalDockBaseDirection(
-    physicalDock: VirtualButtonBar.FullscreenDock,
-) = when (physicalDock) {
-    VirtualButtonBar.FullscreenDock.TOP -> DockDirection.RIGHT_TO_LEFT
-    VirtualButtonBar.FullscreenDock.BOTTOM -> DockDirection.LEFT_TO_RIGHT
-    VirtualButtonBar.FullscreenDock.LEFT -> DockDirection.TOP_TO_BOTTOM
-    VirtualButtonBar.FullscreenDock.RIGHT -> DockDirection.BOTTOM_TO_TOP
-}
+private fun physicalDockBaseDirection(physicalDock: VirtualButtonBar.FullscreenDock) =
+    when (physicalDock) {
+        VirtualButtonBar.FullscreenDock.TOP -> DockDirection.RIGHT_TO_LEFT
+        VirtualButtonBar.FullscreenDock.BOTTOM -> DockDirection.LEFT_TO_RIGHT
+        VirtualButtonBar.FullscreenDock.LEFT -> DockDirection.TOP_TO_BOTTOM
+        VirtualButtonBar.FullscreenDock.RIGHT -> DockDirection.BOTTOM_TO_TOP
+    }
 
 private fun rotateDockDirection(
     direction: DockDirection,
     displayRotation: Int,
-) = when (displayRotation) {
-    Surface.ROTATION_0 -> direction
-    Surface.ROTATION_90 -> when (direction) {
-        DockDirection.LEFT_TO_RIGHT -> DockDirection.BOTTOM_TO_TOP
-        DockDirection.RIGHT_TO_LEFT -> DockDirection.TOP_TO_BOTTOM
-        DockDirection.TOP_TO_BOTTOM -> DockDirection.LEFT_TO_RIGHT
-        DockDirection.BOTTOM_TO_TOP -> DockDirection.RIGHT_TO_LEFT
-    }
+) =
+    when (displayRotation) {
+        Surface.ROTATION_0 -> direction
+        Surface.ROTATION_90 ->
+            when (direction) {
+                DockDirection.LEFT_TO_RIGHT -> DockDirection.BOTTOM_TO_TOP
+                DockDirection.RIGHT_TO_LEFT -> DockDirection.TOP_TO_BOTTOM
+                DockDirection.TOP_TO_BOTTOM -> DockDirection.LEFT_TO_RIGHT
+                DockDirection.BOTTOM_TO_TOP -> DockDirection.RIGHT_TO_LEFT
+            }
 
-    Surface.ROTATION_180 -> when (direction) {
-        DockDirection.LEFT_TO_RIGHT -> DockDirection.RIGHT_TO_LEFT
-        DockDirection.RIGHT_TO_LEFT -> DockDirection.LEFT_TO_RIGHT
-        DockDirection.TOP_TO_BOTTOM -> DockDirection.BOTTOM_TO_TOP
-        DockDirection.BOTTOM_TO_TOP -> DockDirection.TOP_TO_BOTTOM
-    }
+        Surface.ROTATION_180 ->
+            when (direction) {
+                DockDirection.LEFT_TO_RIGHT -> DockDirection.RIGHT_TO_LEFT
+                DockDirection.RIGHT_TO_LEFT -> DockDirection.LEFT_TO_RIGHT
+                DockDirection.TOP_TO_BOTTOM -> DockDirection.BOTTOM_TO_TOP
+                DockDirection.BOTTOM_TO_TOP -> DockDirection.TOP_TO_BOTTOM
+            }
 
-    Surface.ROTATION_270 -> when (direction) {
-        DockDirection.LEFT_TO_RIGHT -> DockDirection.TOP_TO_BOTTOM
-        DockDirection.RIGHT_TO_LEFT -> DockDirection.BOTTOM_TO_TOP
-        DockDirection.TOP_TO_BOTTOM -> DockDirection.RIGHT_TO_LEFT
-        DockDirection.BOTTOM_TO_TOP -> DockDirection.LEFT_TO_RIGHT
-    }
+        Surface.ROTATION_270 ->
+            when (direction) {
+                DockDirection.LEFT_TO_RIGHT -> DockDirection.TOP_TO_BOTTOM
+                DockDirection.RIGHT_TO_LEFT -> DockDirection.BOTTOM_TO_TOP
+                DockDirection.TOP_TO_BOTTOM -> DockDirection.RIGHT_TO_LEFT
+                DockDirection.BOTTOM_TO_TOP -> DockDirection.LEFT_TO_RIGHT
+            }
 
-    else -> direction
-}
+        else -> direction
+    }
 
 @Composable
 fun FullscreenControlPage(
@@ -657,15 +687,16 @@ fun FullscreenControlPage(
     interactive: Boolean = true,
     onVideoBoundsInWindowChanged: (Rect?) -> Unit = {},
     onImeCommitText: suspend (String) -> Unit,
-    onInjectTouch: suspend (
-        action: Int,
-        pointerId: Long,
-        x: Int,
-        y: Int,
-        pressure: Float,
-        actionButton: Int,
-        buttons: Int,
-    ) -> Unit,
+    onInjectTouch:
+        suspend (
+            action: Int,
+            pointerId: Long,
+            x: Int,
+            y: Int,
+            pressure: Float,
+            actionButton: Int,
+            buttons: Int,
+        ) -> Unit,
     onBackOrScreenOn: suspend (action: Int) -> Unit,
 ) {
     BackHandler(enabled = enableBackHandler, onBack = onDismiss)
@@ -684,40 +715,42 @@ fun FullscreenControlPage(
     var activeTouchDebug by remember { mutableStateOf("") }
     var gamepadDebug by remember { mutableStateOf("") }
 
-    val touchEventHandler = remember(session, touchAreaSize) {
-        TouchEventHandler(
-            coroutineScope = coroutineScope,
-            session = session,
-            touchAreaSize = touchAreaSize,
-            activePointerIds = activePointerIds,
-            activePointerPositions = activePointerPositions,
-            activePointerDevicePositions = activePointerDevicePositions,
-            pointerLabels = pointerLabels,
-            nextPointerLabel = nextPointerLabel,
-            mouseHoverEnabled = session.mouseHover,
-            onInjectTouch = onInjectTouch,
-            onBackOrScreenOn = onBackOrScreenOn,
-            onActiveTouchCountChanged = { activeTouchCount = it },
-            onActiveTouchDebugChanged = { activeTouchDebug = it },
-            onNextPointerLabelChanged = { nextPointerLabel = it },
-        )
-    }
+    val touchEventHandler =
+        remember(session, touchAreaSize) {
+            TouchEventHandler(
+                coroutineScope = coroutineScope,
+                session = session,
+                touchAreaSize = touchAreaSize,
+                activePointerIds = activePointerIds,
+                activePointerPositions = activePointerPositions,
+                activePointerDevicePositions = activePointerDevicePositions,
+                pointerLabels = pointerLabels,
+                nextPointerLabel = nextPointerLabel,
+                mouseHoverEnabled = session.mouseHover,
+                onInjectTouch = onInjectTouch,
+                onBackOrScreenOn = onBackOrScreenOn,
+                onActiveTouchCountChanged = { activeTouchCount = it },
+                onActiveTouchDebugChanged = { activeTouchDebug = it },
+                onNextPointerLabelChanged = { nextPointerLabel = it },
+            )
+        }
 
     val gamepadDeviceNameLatest = rememberUpdatedState(gamepadDeviceName)
-    val gamepadHandler = remember(session.gamepadEnabled, scrcpy) {
-        if (session.gamepadEnabled) {
-            GamepadInputHandler(
-                scope = coroutineScope,
-                deviceName = { gamepadDeviceNameLatest.value },
-                onUhidCreate = { id, vendorId, productId, name, reportDesc ->
-                    scrcpy.uhidCreate(id, vendorId, productId, name, reportDesc)
-                },
-                onUhidInput = { id, data -> scrcpy.uhidInput(id, data) },
-                onUhidDestroy = { id -> scrcpy.uhidDestroy(id) },
-                onDebugChanged = { gamepadDebug = it },
-            )
-        } else null
-    }
+    val gamepadHandler =
+        remember(session.gamepadEnabled, scrcpy) {
+            if (session.gamepadEnabled) {
+                GamepadInputHandler(
+                    scope = coroutineScope,
+                    deviceName = { gamepadDeviceNameLatest.value },
+                    onUhidCreate = { id, vendorId, productId, name, reportDesc ->
+                        scrcpy.uhidCreate(id, vendorId, productId, name, reportDesc)
+                    },
+                    onUhidInput = { id, data -> scrcpy.uhidInput(id, data) },
+                    onUhidDestroy = { id -> scrcpy.uhidDestroy(id) },
+                    onDebugChanged = { gamepadDebug = it },
+                )
+            } else null
+        }
 
     DisposableEffect(gamepadHandler) {
         onDispose {
@@ -741,50 +774,45 @@ fun FullscreenControlPage(
     }
 
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .then(
-                if (interactive)
-                    Modifier.pointerInteropFilter { event ->
-                        touchEventHandler.handleMotionEvent(event)
-                    }
-                else Modifier,
-            )
-            .onSizeChanged { size ->
-                touchAreaSize = size
-                if (scrcpy.flexDisplay) {
-                    val sessionKnown = scrcpy.currentSessionState.value?.let {
-                        it.width > 0 && it.height > 0
-                    } ?: false
-                    if (sessionKnown) {
-                        resizeDebouncer.invoke(size.width, size.height)
+        modifier =
+            Modifier.fillMaxSize()
+                .background(Color.Black)
+                .then(
+                    if (interactive)
+                        Modifier.pointerInteropFilter { event ->
+                            touchEventHandler.handleMotionEvent(event)
+                        }
+                    else Modifier
+                )
+                .onSizeChanged { size ->
+                    touchAreaSize = size
+                    if (scrcpy.flexDisplay) {
+                        val sessionKnown =
+                            scrcpy.currentSessionState.value?.let {
+                                it.width > 0 && it.height > 0
+                            } ?: false
+                        if (sessionKnown) {
+                            resizeDebouncer.invoke(size.width, size.height)
+                        }
                     }
                 }
-            },
     ) {
         val sessionAspect =
             if (session.height == 0) 16f / 9f
             else session.width.toFloat() / session.height.toFloat()
 
         Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .then(
-                    if (sessionAspect > (maxWidth.value / maxHeight.value))
-                        Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(sessionAspect)
-                    else
-                        Modifier
-                            .fillMaxHeight()
-                            .aspectRatio(sessionAspect),
-                ),
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .then(
+                        if (sessionAspect > (maxWidth.value / maxHeight.value))
+                            Modifier.fillMaxWidth().aspectRatio(sessionAspect)
+                        else Modifier.fillMaxHeight().aspectRatio(sessionAspect)
+                    )
         ) {
             ScrcpyVideoSurface(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .onGloballyPositioned { coordinates ->
+                modifier =
+                    Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
                         val bounds = coordinates.boundsInWindow()
                         onVideoBoundsInWindowChanged(
                             Rect(
@@ -792,7 +820,7 @@ fun FullscreenControlPage(
                                 bounds.top.toInt(),
                                 bounds.right.toInt(),
                                 bounds.bottom.toInt(),
-                            ),
+                            )
                         )
                     },
                 session = session,
@@ -815,61 +843,72 @@ fun FullscreenControlPage(
                     )
                 },
                 gamepadCaptureEnabled = session.gamepadEnabled,
-                onGamepadKeyEvent = gamepadHandler?.let { handler ->
-                    { event -> handler.handleKeyEvent(event) }
-                },
-                onGamepadMotionEvent = gamepadHandler?.let { handler ->
-                    { event -> handler.handleGenericMotionEvent(event) }
-                },
+                onGamepadKeyEvent =
+                    gamepadHandler?.let { handler ->
+                        { event -> handler.handleKeyEvent(event) }
+                    },
+                onGamepadMotionEvent =
+                    gamepadHandler?.let { handler ->
+                        { event -> handler.handleGenericMotionEvent(event) }
+                    },
             )
         }
 
-        if (showDebugInfo) Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = UiSpacing.ContentVertical, top = UiSpacing.ContentVertical)
-                .background(Color.Black.copy(alpha = 0.5f))
-                .padding(horizontal = UiSpacing.ContentVertical, vertical = UiSpacing.Medium),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.Tiny)) {
-                Text(
-                    text = stringResource(
-                        R.string.fullscreen_debug_resolution,
-                        session.width,
-                        session.height,
-                    ),
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = stringResource(
-                        R.string.fullscreen_debug_fps,
-                        currentFps.coerceAtLeast(0f),
-                    ),
-                    color = Color.White,
-                    fontSize = 13.sp,
-                )
-                Text(
-                    text = stringResource(
-                        R.string.fullscreen_debug_touches,
-                        activeTouchCount,
-                    ),
-                    color = Color.White,
-                    fontSize = 13.sp,
-                )
-                if (activeTouchDebug.isNotEmpty()) Text(
-                    text = activeTouchDebug,
-                    color = Color.White,
-                    fontSize = 13.sp,
-                )
-                if (gamepadDebug.isNotEmpty()) Text(
-                    text = gamepadDebug,
-                    color = Color.White,
-                    fontSize = 13.sp,
-                )
+        if (showDebugInfo)
+            Box(
+                modifier =
+                    Modifier.align(Alignment.TopStart)
+                        .padding(start = UiSpacing.ContentVertical, top = UiSpacing.ContentVertical)
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .padding(
+                            horizontal = UiSpacing.ContentVertical,
+                            vertical = UiSpacing.Medium,
+                        )
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.Tiny)) {
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.fullscreen_debug_resolution,
+                                session.width,
+                                session.height,
+                            ),
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.fullscreen_debug_fps,
+                                currentFps.coerceAtLeast(0f),
+                            ),
+                        color = Color.White,
+                        fontSize = 13.sp,
+                    )
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.fullscreen_debug_touches,
+                                activeTouchCount,
+                            ),
+                        color = Color.White,
+                        fontSize = 13.sp,
+                    )
+                    if (activeTouchDebug.isNotEmpty())
+                        Text(
+                            text = activeTouchDebug,
+                            color = Color.White,
+                            fontSize = 13.sp,
+                        )
+                    if (gamepadDebug.isNotEmpty())
+                        Text(
+                            text = gamepadDebug,
+                            color = Color.White,
+                            fontSize = 13.sp,
+                        )
+                }
             }
-        }
     }
 
     DisposableEffect(Unit) {

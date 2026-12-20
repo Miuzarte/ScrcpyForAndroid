@@ -59,7 +59,8 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
  * @param insideMargin Row padding.
  * @param sizing Popup size limits and window margin.
  * @param visuals Popup material, stroke, shadow and fallback color.
- * @param dismissOnClick Whether clicking an item closes the popup; receives the non-empty group index and item index.
+ * @param dismissOnClick Whether clicking an item closes the popup; receives the non-empty group
+ *   index and item index.
  * @param onExpandedChange Called when the popup opens or closes.
  */
 @Composable
@@ -89,16 +90,17 @@ fun GlassGroupedDropdownPreference(
     val nonEmptyEntries = remember(entries) { entries.filter { it.items.isNotEmpty() } }
     val hasEntries = nonEmptyEntries.isNotEmpty()
     val actualEnabled = enabled && hasEntries
-    val selectedValueText = remember(nonEmptyEntries) {
-        nonEmptyEntries
-            .asSequence()
-            .flatMap { group -> group.items }
-            .filter { it.selected }
-            .map { it.text }
-            .filter { it.isNotBlank() }
-            .joinToString("\n")
-            .ifBlank { null }
-    }
+    val selectedValueText =
+        remember(nonEmptyEntries) {
+            nonEmptyEntries
+                .asSequence()
+                .flatMap { group -> group.items }
+                .filter { it.selected }
+                .map { it.text }
+                .filter { it.isNotBlank() }
+                .joinToString("\n")
+                .ifBlank { null }
+        }
     val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
     val haptic = LocalHapticFeedback.current
 
@@ -122,11 +124,12 @@ fun GlassGroupedDropdownPreference(
         if (!actualEnabled) setExpanded(false)
     }
 
-    val actionColor = if (actualEnabled) {
-        MiuixTheme.colorScheme.onSurfaceVariantActions
-    } else {
-        MiuixTheme.colorScheme.disabledOnSecondaryVariant
-    }
+    val actionColor =
+        if (actualEnabled) {
+            MiuixTheme.colorScheme.onSurfaceVariantActions
+        } else {
+            MiuixTheme.colorScheme.disabledOnSecondaryVariant
+        }
 
     BasicComponent(
         modifier = modifier.onGloballyPositioned { rowBounds = it.boundsInWindow() },
@@ -203,10 +206,11 @@ fun GlassGroupedDropdownPreference(
                     }
                     if (groupIndex < nonEmptyEntries.lastIndex) {
                         HorizontalDivider(
-                            modifier = Modifier.padding(
-                                horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
-                                vertical = GlassPopupDefaults.DividerPaddingVertical,
-                            ),
+                            modifier =
+                                Modifier.padding(
+                                    horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
+                                    vertical = GlassPopupDefaults.DividerPaddingVertical,
+                                ),
                             thickness = GlassPopupDefaults.DividerThickness,
                         )
                     }

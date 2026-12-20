@@ -23,10 +23,6 @@ import io.github.miuzarte.scrcpyforandroid.util.CLIPBOARD_LOG_TAG
 import io.github.miuzarte.scrcpyforandroid.util.IME_LOG_TAG
 import io.github.miuzarte.scrcpyforandroid.util.OutgoingClipboardEchoFilter
 import io.github.miuzarte.scrcpyforandroid.util.summarizeTextForLog
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.io.*
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -37,30 +33,31 @@ import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.random.nextUInt
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * High-level scrcpy client API.
- * 
+ *
  * Manages scrcpy sessions including:
  * - Server jar extraction and deployment
  * - Session lifecycle (start/stop)
  * - Audio playback
  * - Screen control
- * 
+ *
  * @param appContext Android context
  * @param serverAsset Asset path for the default server jar
  * @param initialSessionConfig 初始会话配置, 之后通过 [sessionConfig] 整体替换
  */
 class Scrcpy(
     private val appContext: Context,
-
     private val serverAsset: String = DEFAULT_SERVER_ASSET,
     initialSessionConfig: SessionConfig = SessionConfig(),
 ) {
 
-    /**
-     * 启动一次会话前需要固定的配置
-     */
+    /** 启动一次会话前需要固定的配置 */
     data class SessionConfig(
         val customServerUri: String? = null,
         val serverVersion: String = DEFAULT_SERVER_VERSION,
@@ -71,34 +68,30 @@ class Scrcpy(
     /**
      * 当前会话配置
      *
-     * 实例由 [AppRuntime] 持有并跨 Activity 重建复用, 配置变化只整体替换本属性, 不重建实例
-     * 新值在下一次 start() / executeList() / executeServer() 生效
-     * 只应单点写入, 读取方一律先取局部快照, 避免读到半套配置
+     * 实例由 [AppRuntime] 持有并跨 Activity 重建复用, 配置变化只整体替换本属性, 不重建实例 新值在下一次 start() / executeList() /
+     * executeServer() 生效 只应单点写入, 读取方一律先取局部快照, 避免读到半套配置
      */
-    @Volatile
-    var sessionConfig: SessionConfig = initialSessionConfig
+    @Volatile var sessionConfig: SessionConfig = initialSessionConfig
 
     private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val session = Session(
-        ::handleRemoteClipboardText,
-        ::updateCurrentSessionSize,
-    ) {
-        backgroundScope.launch { stop(StopReason.REMOTE_DISCONNECTED) }
-    }
+    private val session =
+        Session(
+            ::handleRemoteClipboardText,
+            ::updateCurrentSessionSize,
+        ) {
+            backgroundScope.launch { stop(StopReason.REMOTE_DISCONNECTED) }
+        }
     private val clipboardSyncLock = Any()
     private val clipboardManager by lazy {
         appContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     }
     private val outgoingClipboardEchoFilter = OutgoingClipboardEchoFilter()
 
-    @Volatile
-    private var clipboardListenerRegistered = false
+    @Volatile private var clipboardListenerRegistered = false
 
-    @Volatile
-    private var lastKnownLocalClipboardText: String? = null
+    @Volatile private var lastKnownLocalClipboardText: String? = null
 
-    @Volatile
-    private var pendingRemoteClipboardText: String? = null
+    @Volatile private var pendingRemoteClipboardText: String? = null
     private val clipboardChangedListener = ClipboardManager.OnPrimaryClipChangedListener {
         handleLocalClipboardChanged(trigger = "listener")
     }
@@ -106,30 +99,24 @@ class Scrcpy(
     private val _currentSessionState = MutableStateFlow<Session.SessionInfo?>(null)
     val currentSessionState: StateFlow<Session.SessionInfo?> = _currentSessionState.asStateFlow()
 
-    @Volatile
-    private var isRunning: Boolean = false
+    @Volatile private var isRunning: Boolean = false
 
-    enum class StopReason { USER, REMOTE_DISCONNECTED }
+    enum class StopReason {
+        USER,
+        REMOTE_DISCONNECTED,
+    }
 
-    @Volatile
-    @JvmField
-    var lastStopReason: StopReason = StopReason.USER
+    @Volatile @JvmField var lastStopReason: StopReason = StopReason.USER
 
-    @Volatile
-    @JvmField
-    var flexDisplay: Boolean = false
+    @Volatile @JvmField var flexDisplay: Boolean = false
 
-    @Volatile
-    private var audioPlayer: ScrcpyAudioPlayer? = null
+    @Volatile private var audioPlayer: ScrcpyAudioPlayer? = null
 
-    @Volatile
-    private var mp4Recorder: NativeMp4Recorder? = null
+    @Volatile private var mp4Recorder: NativeMp4Recorder? = null
 
-    @Volatile
-    private var wavRecorder: NativeWavRecorder? = null
+    @Volatile private var wavRecorder: NativeWavRecorder? = null
 
-    @Volatile
-    private var aacRecorder: NativeAacRecorder? = null
+    @Volatile private var aacRecorder: NativeAacRecorder? = null
 
     val listings = Listings()
 
@@ -137,8 +124,7 @@ class Scrcpy(
         private const val TAG = "Scrcpy"
 
         // 并发 stop() 时避免重复弹出同一条断开通知
-        @Volatile
-        private var lastRemoteDisconnectSnackbarAt = 0L
+        @Volatile private var lastRemoteDisconnectSnackbarAt = 0L
 
         private const val RECORDING_VIDEO_SIZE_TIMEOUT_MS = 5_000L
 
@@ -149,19 +135,20 @@ class Scrcpy(
 
         // Regex patterns for parsing server output
         private val VIDEO_ENCODER_INFO_REGEX =
-            Regex("""--video-codec=(\S+)\s+--video-encoder=(\S+)\s+\((hw|sw)\)(\s+\[vendor])?(?:\s+\(alias for (\S+)\))?""")
+            Regex(
+                """--video-codec=(\S+)\s+--video-encoder=(\S+)\s+\((hw|sw)\)(\s+\[vendor])?(?:\s+\(alias for (\S+)\))?"""
+            )
         private val AUDIO_ENCODER_INFO_REGEX =
-            Regex("""--audio-codec=(\S+)\s+--audio-encoder=(\S+)\s+\((hw|sw)\)(\s+\[vendor])?(?:\s+\(alias for (\S+)\))?""")
-        private val DISPLAY_REGEX =
-            Regex("""--display-id=(\d+)\s+\((\d+)x(\d+)\)""")
-        private val CAMERA_SIZE_REGEX =
-            Regex("""\b([1-9][0-9]{1,4}x[1-9][0-9]{1,4})\b""")
+            Regex(
+                """--audio-codec=(\S+)\s+--audio-encoder=(\S+)\s+\((hw|sw)\)(\s+\[vendor])?(?:\s+\(alias for (\S+)\))?"""
+            )
+        private val DISPLAY_REGEX = Regex("""--display-id=(\d+)\s+\((\d+)x(\d+)\)""")
+        private val CAMERA_SIZE_REGEX = Regex("""\b([1-9][0-9]{1,4}x[1-9][0-9]{1,4})\b""")
         private val CAMERA_INFO_REGEX =
             Regex("""--camera-id=(\S+)\s+\(([^,]+),\s*([0-9]+x[0-9]+),\s*fps=\[([0-9,\s]+)\]\)""")
         private val APP_REGEX =
             Regex("""^\s*([*-])\s+(.+?)\s{2,}([A-Za-z0-9._]+)\s*$""", RegexOption.MULTILINE)
-        private val RECENT_TASK_PACKAGE_REGEX =
-            Regex("""\bcmp=([A-Za-z0-9._]+)/""")
+        private val RECENT_TASK_PACKAGE_REGEX = Regex("""\bcmp=([A-Za-z0-9._]+)/""")
 
         fun generateScid(): UInt {
             // Only use 31 bits to avoid issues with signed values on the Java-side
@@ -172,8 +159,8 @@ class Scrcpy(
     /**
      * 录制需要真实视频尺寸
      *
-     * scrcpy v4+ 的视频尺寸在首个 session packet 中, start() 返回时 [Session.SessionInfo.width] 还是 0.
-     * 直接拿 0x0 配置 MediaCodec 会抛 IllegalArgumentException, 因此等首个 session packet.
+     * scrcpy v4+ 的视频尺寸在首个 session packet 中, start() 返回时 [Session.SessionInfo.width] 还是 0. 直接拿 0x0
+     * 配置 MediaCodec 会抛 IllegalArgumentException, 因此等首个 session packet.
      */
     private suspend fun awaitRecordingInfo(
         options: ClientOptions,
@@ -185,163 +172,181 @@ class Scrcpy(
         } ?: throw IllegalStateException("Video size is unavailable for recording")
     }
 
-    suspend fun start(options: ClientOptions): Session.SessionInfo = withContext(Dispatchers.IO) {
-        if (isRunning) {
-            throw IllegalStateException("Scrcpy session is already running")
-        }
-
-        Log.i(TAG, "Initializing scrcpy session")
-
-        try {
-            // Validate options
-            options.validate()
-
-            // 会话配置可能被并发替换, 先取局部快照, 本次 start 全程用同一套
-            val cfg = sessionConfig
-
-            // Generate session ID
-            val scid = generateScid()
-            Log.d(TAG, "scid=0x${scid.toString(16)}")
-
-            val serverJar = if (cfg.customServerUri.isNullOrBlank()) {
-                extractAssetToCache(serverAsset)
-            } else {
-                extractUriToCache(cfg.customServerUri.toUri())
+    suspend fun start(options: ClientOptions): Session.SessionInfo =
+        withContext(Dispatchers.IO) {
+            if (isRunning) {
+                throw IllegalStateException("Scrcpy session is already running")
             }
 
-            // Execute server
-            val rawInfo = executeServer(
-                serverJar = serverJar,
-                options = options,
-                scid = scid,
-            )
-            val currentTarget = AppRuntime.currentConnectionTarget
-            val info = rawInfo.copy(
-                host = currentTarget?.host ?: "",
-                port = currentTarget?.port ?: Defaults.ADB_PORT,
-            )
+            Log.i(TAG, "Initializing scrcpy session")
 
-            // Turn screen off if requested
-            if (options.turnScreenOff) {
-                if (!options.control) {
-                    Log.w(TAG, "start(): turnScreenOff ignored because control is disabled")
-                } else {
-                    runCatching { session.setDisplayPower(on = false) }
-                        .onFailure { e -> Log.w(TAG, "start(): set display power failed", e) }
+            try {
+                // Validate options
+                options.validate()
+
+                // 会话配置可能被并发替换, 先取局部快照, 本次 start 全程用同一套
+                val cfg = sessionConfig
+
+                // Generate session ID
+                val scid = generateScid()
+                Log.d(TAG, "scid=0x${scid.toString(16)}")
+
+                val serverJar =
+                    if (cfg.customServerUri.isNullOrBlank()) {
+                        extractAssetToCache(serverAsset)
+                    } else {
+                        extractUriToCache(cfg.customServerUri.toUri())
+                    }
+
+                // Execute server
+                val rawInfo =
+                    executeServer(
+                        serverJar = serverJar,
+                        options = options,
+                        scid = scid,
+                    )
+                val currentTarget = AppRuntime.currentConnectionTarget
+                val info =
+                    rawInfo.copy(
+                        host = currentTarget?.host ?: "",
+                        port = currentTarget?.port ?: Defaults.ADB_PORT,
+                    )
+
+                // Turn screen off if requested
+                if (options.turnScreenOff) {
+                    if (!options.control) {
+                        Log.w(TAG, "start(): turnScreenOff ignored because control is disabled")
+                    } else {
+                        runCatching { session.setDisplayPower(on = false) }
+                            .onFailure { e -> Log.w(TAG, "start(): set display power failed", e) }
+                    }
                 }
-            }
 
-            // Create session info
-            _currentSessionState.value = info.copy(
-                legacyPaste = options.legacyPaste,
-                mouseHover = options.mouseHover,
-                killAdbOnClose = options.killAdbOnClose,
-                videoPlayback = options.videoPlayback,
-                audioPlayback = options.audioPlayback,
-                keyInjectMode = options.keyInjectMode,
-                forwardKeyRepeat = options.forwardKeyRepeat,
-                gamepadEnabled = options.gamepad,
-            )
-            isRunning = true
-            flexDisplay = options.flexDisplay
-            startClipboardSync()
+                // Create session info
+                _currentSessionState.value =
+                    info.copy(
+                        legacyPaste = options.legacyPaste,
+                        mouseHover = options.mouseHover,
+                        killAdbOnClose = options.killAdbOnClose,
+                        videoPlayback = options.videoPlayback,
+                        audioPlayback = options.audioPlayback,
+                        keyInjectMode = options.keyInjectMode,
+                        forwardKeyRepeat = options.forwardKeyRepeat,
+                        gamepadEnabled = options.gamepad,
+                    )
+                isRunning = true
+                flexDisplay = options.flexDisplay
+                startClipboardSync()
 
-            // Setup video consumer (notify NativeCoreFacade to setup decoders)
-            if (options.video) {
-                NativeCoreFacade.onScrcpySessionStarted(info, session, this@Scrcpy, options)
-            }
+                // Setup video consumer (notify NativeCoreFacade to setup decoders)
+                if (options.video) {
+                    NativeCoreFacade.onScrcpySessionStarted(info, session, this@Scrcpy, options)
+                }
 
-            // Setup audio player
-            audioPlayer?.release()
-            audioPlayer = null
-            mp4Recorder?.release()
-            mp4Recorder = null
-            wavRecorder?.release()
-            wavRecorder = null
-            aacRecorder?.release()
-            aacRecorder = null
-            if (info.audioCodecId != 0 && options.audioPlayback) {
-                Log.i(
-                    TAG,
-                    "start(): create audio player codecId=0x${
+                // Setup audio player
+                audioPlayer?.release()
+                audioPlayer = null
+                mp4Recorder?.release()
+                mp4Recorder = null
+                wavRecorder?.release()
+                wavRecorder = null
+                aacRecorder?.release()
+                aacRecorder = null
+                if (info.audioCodecId != 0 && options.audioPlayback) {
+                    Log.i(
+                        TAG,
+                        "start(): create audio player codecId=0x${
                         info.audioCodecId.toUInt().toString(16)
                     }",
-                )
-                val player = ScrcpyAudioPlayer(appContext, info.audioCodecId, cfg.lowLatency)
-                audioPlayer = player
-                session.attachAudioConsumer { packet ->
-                    player.feedPacket(packet.data, packet.ptsUs, packet.isConfig)
+                    )
+                    val player = ScrcpyAudioPlayer(appContext, info.audioCodecId, cfg.lowLatency)
+                    audioPlayer = player
+                    session.attachAudioConsumer { packet ->
+                        player.feedPacket(packet.data, packet.ptsUs, packet.isConfig)
+                    }
+                } else {
+                    Log.i(TAG, "start(): audio playback disabled for this session")
                 }
-            } else {
-                Log.i(TAG, "start(): audio playback disabled for this session")
-            }
 
-            if (options.recordFilename.isNotBlank()) {
-                val recordingInfo = awaitRecordingInfo(options, info)
-                val target = RecordingFileResolver.resolve(appContext, options, recordingInfo)
-                try {
-                    when (options.recordFormat) {
-                        ClientOptions.RecordFormat.MP4,
-                        ClientOptions.RecordFormat.M4A,
-                            -> {
-                            val recorder = NativeMp4Recorder(
-                                output = target,
-                                includeVideo = options.video,
-                                includeAudio = options.audio && recordingInfo.audioCodec != null,
-                                inputAudioCodec = recordingInfo.audioCodec,
-                                width = recordingInfo.width,
-                                height = recordingInfo.height,
-                                videoBitRate = options.videoBitRate,
-                                audioBitRate = options.audioBitRate,
-                            )
-                            recorder.start()
-                            mp4Recorder = recorder
-                            if (options.audio && recordingInfo.audioCodec != null) {
-                                session.attachAudioConsumer { packet ->
-                                    recorder.feedAudioPacket(packet.data, packet.ptsUs, packet.isConfig)
+                if (options.recordFilename.isNotBlank()) {
+                    val recordingInfo = awaitRecordingInfo(options, info)
+                    val target = RecordingFileResolver.resolve(appContext, options, recordingInfo)
+                    try {
+                        when (options.recordFormat) {
+                            ClientOptions.RecordFormat.MP4,
+                            ClientOptions.RecordFormat.M4A -> {
+                                val recorder =
+                                    NativeMp4Recorder(
+                                        output = target,
+                                        includeVideo = options.video,
+                                        includeAudio =
+                                            options.audio && recordingInfo.audioCodec != null,
+                                        inputAudioCodec = recordingInfo.audioCodec,
+                                        width = recordingInfo.width,
+                                        height = recordingInfo.height,
+                                        videoBitRate = options.videoBitRate,
+                                        audioBitRate = options.audioBitRate,
+                                    )
+                                recorder.start()
+                                mp4Recorder = recorder
+                                if (options.audio && recordingInfo.audioCodec != null) {
+                                    session.attachAudioConsumer { packet ->
+                                        recorder.feedAudioPacket(
+                                            packet.data,
+                                            packet.ptsUs,
+                                            packet.isConfig,
+                                        )
+                                    }
                                 }
                             }
-                        }
 
-                        ClientOptions.RecordFormat.WAV -> {
-                            val codec = recordingInfo.audioCodec
-                                ?: throw IllegalStateException("WAV recording requires an audio stream")
-                            val recorder = NativeWavRecorder(
-                                output = target,
-                                inputCodec = codec,
-                            )
-                            wavRecorder = recorder
-                            session.attachAudioConsumer { packet ->
-                                recorder.feedPacket(packet.data, packet.ptsUs, packet.isConfig)
+                            ClientOptions.RecordFormat.WAV -> {
+                                val codec =
+                                    recordingInfo.audioCodec
+                                        ?: throw IllegalStateException(
+                                            "WAV recording requires an audio stream"
+                                        )
+                                val recorder =
+                                    NativeWavRecorder(
+                                        output = target,
+                                        inputCodec = codec,
+                                    )
+                                wavRecorder = recorder
+                                session.attachAudioConsumer { packet ->
+                                    recorder.feedPacket(packet.data, packet.ptsUs, packet.isConfig)
+                                }
                             }
-                        }
 
-                        ClientOptions.RecordFormat.AAC -> {
-                            val codec = recordingInfo.audioCodec
-                                ?: throw IllegalStateException("AAC recording requires an audio stream")
-                            val recorder = NativeAacRecorder(
-                                target = target,
-                                inputCodec = codec,
-                                bitRate = options.audioBitRate,
-                            )
-                            aacRecorder = recorder
-                            session.attachAudioConsumer { packet ->
-                                recorder.feedPacket(packet.data, packet.ptsUs, packet.isConfig)
+                            ClientOptions.RecordFormat.AAC -> {
+                                val codec =
+                                    recordingInfo.audioCodec
+                                        ?: throw IllegalStateException(
+                                            "AAC recording requires an audio stream"
+                                        )
+                                val recorder =
+                                    NativeAacRecorder(
+                                        target = target,
+                                        inputCodec = codec,
+                                        bitRate = options.audioBitRate,
+                                    )
+                                aacRecorder = recorder
+                                session.attachAudioConsumer { packet ->
+                                    recorder.feedPacket(packet.data, packet.ptsUs, packet.isConfig)
+                                }
                             }
-                        }
 
-                        else -> Unit
+                            else -> Unit
+                        }
+                        Log.i(TAG, "start(): recording -> ${target.displayName}")
+                    } catch (e: Exception) {
+                        runCatching { target.finish(false) }
+                        throw e
                     }
-                    Log.i(TAG, "start(): recording -> ${target.displayName}")
-                } catch (e: Exception) {
-                    runCatching { target.finish(false) }
-                    throw e
                 }
-            }
 
-            Log.i(
-                TAG,
-                "start(): Session started successfully - device=${info.deviceName}, " +
+                Log.i(
+                    TAG,
+                    "start(): Session started successfully - device=${info.deviceName}, " +
                         "video=${
                             if (options.video) buildString {
                                 append(info.codec?.string ?: "null")
@@ -350,115 +355,121 @@ class Scrcpy(
                         }, " +
                         "audio=${if (options.audio) options.audioCodec.string else "off"}, " +
                         "control=${options.control}",
-            )
+                )
 
-            return@withContext info
-
-        } catch (e: Exception) {
-            Log.e(TAG, "start(): Failed to start scrcpy session", e)
-            audioPlayer?.release()
-            audioPlayer = null
-            runCatching { mp4Recorder?.release() }
-            mp4Recorder = null
-            runCatching { wavRecorder?.release() }
-            wavRecorder = null
-            runCatching { aacRecorder?.release() }
-            aacRecorder = null
-            runCatching { NativeCoreFacade.onScrcpySessionStopped() }
-            runCatching { session.stop() }
-            stopClipboardSync()
-            isRunning = false
-            flexDisplay = false
-            _currentSessionState.value = null
-            throw e
+                return@withContext info
+            } catch (e: Exception) {
+                Log.e(TAG, "start(): Failed to start scrcpy session", e)
+                audioPlayer?.release()
+                audioPlayer = null
+                runCatching { mp4Recorder?.release() }
+                mp4Recorder = null
+                runCatching { wavRecorder?.release() }
+                wavRecorder = null
+                runCatching { aacRecorder?.release() }
+                aacRecorder = null
+                runCatching { NativeCoreFacade.onScrcpySessionStopped() }
+                runCatching { session.stop() }
+                stopClipboardSync()
+                isRunning = false
+                flexDisplay = false
+                _currentSessionState.value = null
+                throw e
+            }
         }
-    }
 
     // video/audio/control 三个 reader 可能并发触发停止, 互斥保证只生效一次, 只记一条日志
     private val stopMutex = Mutex()
 
-    suspend fun stop(reason: StopReason = StopReason.USER): Boolean = withContext(Dispatchers.IO) {
-        stopMutex.withLock {
-            if (!isRunning) {
-                Log.w(TAG, "stop(): No active session to stop")
-                return@withLock false
-            }
-
-            lastStopReason = reason
-            Log.i(TAG, "stop(): Stopping scrcpy session (reason=$reason)")
-
-            return@withLock try {
-                session.clearVideoConsumer()
-                session.clearAudioConsumer()
-                mp4Recorder?.release()
-                mp4Recorder = null
-                wavRecorder?.release()
-                wavRecorder = null
-                aacRecorder?.release()
-                aacRecorder = null
-                NativeCoreFacade.onScrcpySessionStopped()
-                session.stop()
-                audioPlayer?.release()
-                audioPlayer = null
-                isRunning = false
-                flexDisplay = false
-                _currentSessionState.value = null
-                stopClipboardSync()
-                if (reason == StopReason.REMOTE_DISCONNECTED) {
-                    logEvent(R.string.vm_session_disconnected, level = Log.WARN)
-                    val now = SystemClock.elapsedRealtime()
-                    if (now - lastRemoteDisconnectSnackbarAt > 500L) {
-                        lastRemoteDisconnectSnackbarAt = now
-                        AppRuntime.snackbar(R.string.vm_session_disconnected)
-                    }
+    suspend fun stop(reason: StopReason = StopReason.USER): Boolean =
+        withContext(Dispatchers.IO) {
+            stopMutex.withLock {
+                if (!isRunning) {
+                    Log.w(TAG, "stop(): No active session to stop")
+                    return@withLock false
                 }
-                Log.i(TAG, "stop(): Session stopped successfully")
-                true
-            } catch (e: Exception) {
-                Log.e(TAG, "stop(): Failed to stop session", e)
-                false
+
+                lastStopReason = reason
+                Log.i(TAG, "stop(): Stopping scrcpy session (reason=$reason)")
+
+                return@withLock try {
+                    session.clearVideoConsumer()
+                    session.clearAudioConsumer()
+                    mp4Recorder?.release()
+                    mp4Recorder = null
+                    wavRecorder?.release()
+                    wavRecorder = null
+                    aacRecorder?.release()
+                    aacRecorder = null
+                    NativeCoreFacade.onScrcpySessionStopped()
+                    session.stop()
+                    audioPlayer?.release()
+                    audioPlayer = null
+                    isRunning = false
+                    flexDisplay = false
+                    _currentSessionState.value = null
+                    stopClipboardSync()
+                    if (reason == StopReason.REMOTE_DISCONNECTED) {
+                        logEvent(R.string.vm_session_disconnected, level = Log.WARN)
+                        val now = SystemClock.elapsedRealtime()
+                        if (now - lastRemoteDisconnectSnackbarAt > 500L) {
+                            lastRemoteDisconnectSnackbarAt = now
+                            AppRuntime.snackbar(R.string.vm_session_disconnected)
+                        }
+                    }
+                    Log.i(TAG, "stop(): Session stopped successfully")
+                    true
+                } catch (e: Exception) {
+                    Log.e(TAG, "stop(): Failed to stop session", e)
+                    false
+                }
             }
         }
-    }
 
     fun isStarted(): Boolean = isRunning && session.isStarted()
 
-    suspend fun startApp(name: String) = withContext(Dispatchers.IO) {
-        session.startApp(name)
-    }
+    suspend fun startApp(name: String) =
+        withContext(Dispatchers.IO) {
+            session.startApp(name)
+        }
 
-    suspend fun resizeDisplay(width: Int, height: Int) = withContext(Dispatchers.IO) {
-        session.resizeDisplay(width, height)
-    }
+    suspend fun resizeDisplay(width: Int, height: Int) =
+        withContext(Dispatchers.IO) {
+            session.resizeDisplay(width, height)
+        }
 
     suspend fun injectKeycode(
         action: Int,
         keycode: Int,
         repeat: Int = 0,
         metaState: Int = 0,
-    ) = withContext(Dispatchers.IO) {
-        session.injectKeycode(
-            action = action,
-            keycode = keycode,
-            repeat = repeat,
-            metaState = metaState,
-        )
-    }
-
-    suspend fun injectText(text: String) = withContext(Dispatchers.IO) {
-        session.injectText(text)
-    }
-
-    suspend fun setClipboard(text: String, paste: Boolean) = withContext(Dispatchers.IO) {
-        synchronized(clipboardSyncLock) {
-            outgoingClipboardEchoFilter.note(text, SystemClock.elapsedRealtime())
+    ) =
+        withContext(Dispatchers.IO) {
+            session.injectKeycode(
+                action = action,
+                keycode = keycode,
+                repeat = repeat,
+                metaState = metaState,
+            )
         }
-        session.setClipboard(text, paste)
-    }
 
-    suspend fun scanFile(path: String) = withContext(Dispatchers.IO) {
-        session.scanFile(path)
-    }
+    suspend fun injectText(text: String) =
+        withContext(Dispatchers.IO) {
+            session.injectText(text)
+        }
+
+    suspend fun setClipboard(text: String, paste: Boolean) =
+        withContext(Dispatchers.IO) {
+            synchronized(clipboardSyncLock) {
+                outgoingClipboardEchoFilter.note(text, SystemClock.elapsedRealtime())
+            }
+            session.setClipboard(text, paste)
+        }
+
+    suspend fun scanFile(path: String) =
+        withContext(Dispatchers.IO) {
+            session.scanFile(path)
+        }
 
     suspend fun injectTouch(
         action: Int,
@@ -470,19 +481,20 @@ class Scrcpy(
         pressure: Float,
         actionButton: Int = 0,
         buttons: Int = 0,
-    ) = withContext(Dispatchers.IO) {
-        session.injectTouch(
-            action = action,
-            pointerId = pointerId,
-            x = x,
-            y = y,
-            screenWidth = screenWidth,
-            screenHeight = screenHeight,
-            pressure = pressure,
-            actionButton = actionButton,
-            buttons = buttons,
-        )
-    }
+    ) =
+        withContext(Dispatchers.IO) {
+            session.injectTouch(
+                action = action,
+                pointerId = pointerId,
+                x = x,
+                y = y,
+                screenWidth = screenWidth,
+                screenHeight = screenHeight,
+                pressure = pressure,
+                actionButton = actionButton,
+                buttons = buttons,
+            )
+        }
 
     suspend fun injectScroll(
         x: Int,
@@ -492,17 +504,18 @@ class Scrcpy(
         hScroll: Float,
         vScroll: Float,
         buttons: Int,
-    ) = withContext(Dispatchers.IO) {
-        session.injectScroll(
-            x = x,
-            y = y,
-            screenWidth = screenWidth,
-            screenHeight = screenHeight,
-            hScroll = hScroll,
-            vScroll = vScroll,
-            buttons = buttons,
-        )
-    }
+    ) =
+        withContext(Dispatchers.IO) {
+            session.injectScroll(
+                x = x,
+                y = y,
+                screenWidth = screenWidth,
+                screenHeight = screenHeight,
+                hScroll = hScroll,
+                vScroll = vScroll,
+                buttons = buttons,
+            )
+        }
 
     suspend fun pressBackOrTurnScreenOn(action: Int = KeyEvent.ACTION_DOWN) =
         withContext(Dispatchers.IO) {
@@ -515,9 +528,10 @@ class Scrcpy(
         productId: Int,
         name: String,
         reportDesc: ByteArray,
-    ) = withContext(Dispatchers.IO) {
-        session.uhidCreate(id, vendorId, productId, name, reportDesc)
-    }
+    ) =
+        withContext(Dispatchers.IO) {
+            session.uhidCreate(id, vendorId, productId, name, reportDesc)
+        }
 
     suspend fun uhidInput(id: Int, data: ByteArray) =
         withContext(Dispatchers.IO) {
@@ -554,7 +568,7 @@ class Scrcpy(
             Log.d(
                 CLIPBOARD_LOG_TAG,
                 "startClipboardSync: listener=$clipboardListenerRegistered " +
-                        "initial=${summarizeTextForLog(initialText)}",
+                    "initial=${summarizeTextForLog(initialText)}",
             )
         }
     }
@@ -584,35 +598,40 @@ class Scrcpy(
         var pendingRemoteText: String? = null
         var skipReason: String? = null
         var ignoredOutgoingEcho = false
-        val shouldSync = synchronized(clipboardSyncLock) {
-            if (!clipboardListenerRegistered) {
-                skipReason = "listener-not-registered"
-                return@synchronized false
-            }
-            previousText = lastKnownLocalClipboardText
-            pendingRemoteText = pendingRemoteClipboardText
-            if (
-                text != null &&
-                outgoingClipboardEchoFilter.shouldIgnore(text, SystemClock.elapsedRealtime())
-            ) {
-                ignoredOutgoingEcho = true
-                skipReason = "local-outgoing-echo"
-                return@synchronized false
-            }
-            pendingRemoteClipboardText = null
-            if (text != null && text == pendingRemoteText) {
+        val shouldSync =
+            synchronized(clipboardSyncLock) {
+                if (!clipboardListenerRegistered) {
+                    skipReason = "listener-not-registered"
+                    return@synchronized false
+                }
+                previousText = lastKnownLocalClipboardText
+                pendingRemoteText = pendingRemoteClipboardText
+                if (
+                    text != null &&
+                        outgoingClipboardEchoFilter.shouldIgnore(
+                            text,
+                            SystemClock.elapsedRealtime(),
+                        )
+                ) {
+                    ignoredOutgoingEcho = true
+                    skipReason = "local-outgoing-echo"
+                    return@synchronized false
+                }
+                pendingRemoteClipboardText = null
+                if (text != null && text == pendingRemoteText) {
+                    lastKnownLocalClipboardText = text
+                    skipReason = "remote-echo"
+                    return@synchronized false
+                }
+                if (text == lastKnownLocalClipboardText) {
+                    skipReason = "unchanged"
+                    return@synchronized false
+                }
                 lastKnownLocalClipboardText = text
-                skipReason = "remote-echo"
-                return@synchronized false
+                true
             }
-            if (text == lastKnownLocalClipboardText) {
-                skipReason = "unchanged"
-                return@synchronized false
-            }
-            lastKnownLocalClipboardText = text
-            true
-        }
-        val prefix = "local clipboard check: trigger=$trigger foreground=true " +
+        val prefix =
+            "local clipboard check: trigger=$trigger foreground=true " +
                 "read=${summarizeTextForLog(text)} " +
                 "previous=${summarizeTextForLog(previousText)} " +
                 "pendingRemote=${summarizeTextForLog(pendingRemoteText)}"
@@ -622,7 +641,7 @@ class Scrcpy(
             Log.d(
                 CLIPBOARD_LOG_TAG,
                 "$prefix decision=skip reason=$skipReason restoringPrevious=${previous != text} " +
-                        "restoreEnabled=$restoreEnabled",
+                    "restoreEnabled=$restoreEnabled",
             )
             if (restoreEnabled && previous != text) {
                 runCatching {
@@ -631,14 +650,16 @@ class Scrcpy(
                     } else {
                         LocalInputService.clearClipboardText(appContext)
                     }
-                }.onSuccess {
-                    Log.d(
-                        CLIPBOARD_LOG_TAG,
-                        "local clipboard restored: previous=${summarizeTextForLog(previous)}",
-                    )
-                }.onFailure { error ->
-                    Log.w(CLIPBOARD_LOG_TAG, "local clipboard restore failed", error)
                 }
+                    .onSuccess {
+                        Log.d(
+                            CLIPBOARD_LOG_TAG,
+                            "local clipboard restored: previous=${summarizeTextForLog(previous)}",
+                        )
+                    }
+                    .onFailure { error ->
+                        Log.w(CLIPBOARD_LOG_TAG, "local clipboard restore failed", error)
+                    }
             }
             return
         }
@@ -665,43 +686,56 @@ class Scrcpy(
             "$prefix decision=sync summary=$contentSummary",
         )
         backgroundScope.launch {
-            Log.d(CLIPBOARD_LOG_TAG, "local->remote write start: trigger=$trigger summary=$contentSummary")
+            Log.d(
+                CLIPBOARD_LOG_TAG,
+                "local->remote write start: trigger=$trigger summary=$contentSummary",
+            )
             runCatching {
                 synchronized(clipboardSyncLock) {
                     outgoingClipboardEchoFilter.note(content, SystemClock.elapsedRealtime())
                 }
                 session.setClipboard(content, paste = false)
-            }.onSuccess {
-                Log.d(CLIPBOARD_LOG_TAG, "local->remote write finished: trigger=$trigger summary=$contentSummary")
-            }.onFailure { error ->
-                Log.w(CLIPBOARD_LOG_TAG, "local->remote write failed: trigger=$trigger summary=$contentSummary", error)
             }
+                .onSuccess {
+                    Log.d(
+                        CLIPBOARD_LOG_TAG,
+                        "local->remote write finished: trigger=$trigger summary=$contentSummary",
+                    )
+                }
+                .onFailure { error ->
+                    Log.w(
+                        CLIPBOARD_LOG_TAG,
+                        "local->remote write failed: trigger=$trigger summary=$contentSummary",
+                        error,
+                    )
+                }
         }
     }
 
     private fun handleRemoteClipboardText(text: String) {
         var previousText: String? = null
         var ignoredOutgoingEcho = false
-        val shouldWrite = synchronized(clipboardSyncLock) {
-            previousText = lastKnownLocalClipboardText
-            if (outgoingClipboardEchoFilter.shouldIgnore(text, SystemClock.elapsedRealtime())) {
-                ignoredOutgoingEcho = true
-                return@synchronized false
+        val shouldWrite =
+            synchronized(clipboardSyncLock) {
+                previousText = lastKnownLocalClipboardText
+                if (outgoingClipboardEchoFilter.shouldIgnore(text, SystemClock.elapsedRealtime())) {
+                    ignoredOutgoingEcho = true
+                    return@synchronized false
+                }
+                if (text == lastKnownLocalClipboardText) {
+                    return@synchronized false
+                }
+                pendingRemoteClipboardText = text
+                lastKnownLocalClipboardText = text
+                true
             }
-            if (text == lastKnownLocalClipboardText) {
-                return@synchronized false
-            }
-            pendingRemoteClipboardText = text
-            lastKnownLocalClipboardText = text
-            true
-        }
         val incomingSummary = summarizeTextForLog(text)
         val previousSummary = summarizeTextForLog(previousText)
         if (!shouldWrite) {
             Log.d(
                 CLIPBOARD_LOG_TAG,
                 "remote clipboard ignored: incoming=$incomingSummary previous=$previousSummary " +
-                        "reason=${if (ignoredOutgoingEcho) "outgoing-echo" else "unchanged"}",
+                    "reason=${if (ignoredOutgoingEcho) "outgoing-echo" else "unchanged"}",
             )
             return
         }
@@ -711,11 +745,17 @@ class Scrcpy(
         )
         runCatching {
             LocalInputService.setClipboardText(appContext, text)
-        }.onSuccess {
-            Log.d(CLIPBOARD_LOG_TAG, "remote->local write finished: incoming=$incomingSummary")
-        }.onFailure { error ->
-            Log.w(CLIPBOARD_LOG_TAG, "remote->local write failed: incoming=$incomingSummary", error)
         }
+            .onSuccess {
+                Log.d(CLIPBOARD_LOG_TAG, "remote->local write finished: incoming=$incomingSummary")
+            }
+            .onFailure { error ->
+                Log.w(
+                    CLIPBOARD_LOG_TAG,
+                    "remote->local write failed: incoming=$incomingSummary",
+                    error,
+                )
+            }
     }
 
     inner class Listings {
@@ -730,54 +770,68 @@ class Scrcpy(
         private val _refreshVersion = MutableStateFlow(0)
         private val _refreshCounter = MutableStateFlow(0)
 
-        @Volatile
-        private var cachedVideoEncoders: List<EncoderInfo>? = null
+        @Volatile private var cachedVideoEncoders: List<EncoderInfo>? = null
 
-        @Volatile
-        private var cachedAudioEncoders: List<EncoderInfo>? = null
+        @Volatile private var cachedAudioEncoders: List<EncoderInfo>? = null
 
-        @Volatile
-        private var cachedDisplays: List<DisplayInfo>? = null
+        @Volatile private var cachedDisplays: List<DisplayInfo>? = null
 
-        @Volatile
-        private var cachedCameras: List<CameraInfo>? = null
+        @Volatile private var cachedCameras: List<CameraInfo>? = null
 
-        @Volatile
-        private var cachedCameraSizes: List<String>? = null
+        @Volatile private var cachedCameraSizes: List<String>? = null
 
-        @Volatile
-        private var cachedApps: List<AppInfo>? = null
+        @Volatile private var cachedApps: List<AppInfo>? = null
 
-        @Volatile
-        private var cachedAppsByPackage: Map<String, AppInfo> = emptyMap()
+        @Volatile private var cachedAppsByPackage: Map<String, AppInfo> = emptyMap()
 
-        @Volatile
-        private var cachedRecentTasks: List<RecentTaskInfo>? = null
+        @Volatile private var cachedRecentTasks: List<RecentTaskInfo>? = null
 
         val refreshBusyState: StateFlow<Boolean> = _refreshBusy.asStateFlow()
         val refreshVersionState: StateFlow<Int> = _refreshVersion.asStateFlow()
-        val videoEncoders: List<EncoderInfo> get() = cachedVideoEncoders.orEmpty()
-        val audioEncoders: List<EncoderInfo> get() = cachedAudioEncoders.orEmpty()
-        val displays: List<DisplayInfo> get() = cachedDisplays.orEmpty()
-        val cameras: List<CameraInfo> get() = cachedCameras.orEmpty()
-        val cameraSizes: List<String> get() = cachedCameraSizes.orEmpty()
-        val apps: List<AppInfo> get() = cachedApps.orEmpty()
-        val recentTasks: List<RecentTaskInfo> get() = cachedRecentTasks.orEmpty()
+        val videoEncoders: List<EncoderInfo>
+            get() = cachedVideoEncoders.orEmpty()
+
+        val audioEncoders: List<EncoderInfo>
+            get() = cachedAudioEncoders.orEmpty()
+
+        val displays: List<DisplayInfo>
+            get() = cachedDisplays.orEmpty()
+
+        val cameras: List<CameraInfo>
+            get() = cachedCameras.orEmpty()
+
+        val cameraSizes: List<String>
+            get() = cachedCameraSizes.orEmpty()
+
+        val apps: List<AppInfo>
+            get() = cachedApps.orEmpty()
+
+        val recentTasks: List<RecentTaskInfo>
+            get() = cachedRecentTasks.orEmpty()
 
         fun findCachedApp(packageName: String): AppInfo? = cachedAppsByPackage[packageName]
 
         suspend fun getVideoEncoders(forceRefresh: Boolean = false): List<EncoderInfo> {
-            cachedVideoEncoders?.takeUnless { forceRefresh }?.let { return it }
+            cachedVideoEncoders
+                ?.takeUnless { forceRefresh }
+                ?.let {
+                    return it
+                }
             return getEncoders(forceRefresh).first
         }
 
         suspend fun getAudioEncoders(forceRefresh: Boolean = false): List<EncoderInfo> {
-            cachedAudioEncoders?.takeUnless { forceRefresh }?.let { return it }
+            cachedAudioEncoders
+                ?.takeUnless { forceRefresh }
+                ?.let {
+                    return it
+                }
             return getEncoders(forceRefresh).second
         }
 
-        suspend fun getEncoders(forceRefresh: Boolean = false)
-                : Pair<List<EncoderInfo>, List<EncoderInfo>> {
+        suspend fun getEncoders(
+            forceRefresh: Boolean = false
+        ): Pair<List<EncoderInfo>, List<EncoderInfo>> {
             if (!forceRefresh && cachedVideoEncoders != null && cachedAudioEncoders != null)
                 return cachedVideoEncoders.orEmpty() to cachedAudioEncoders.orEmpty()
 
@@ -801,104 +855,133 @@ class Scrcpy(
         }
 
         suspend fun getDisplays(forceRefresh: Boolean = false): List<DisplayInfo> {
-            cachedDisplays?.takeUnless { forceRefresh }?.let { return it }
-            return displaysMutex.withLock {
-                cachedDisplays?.takeUnless { forceRefresh } ?: run {
-                    runTrackedFetch {
-                        val output = executeList(ListOptions.DISPLAYS)
-                        val parsed = parseDisplays(output)
-                        cachedDisplays = parsed
-                        logListPreview(
-                            list = ListOptions.DISPLAYS,
-                            countSummary = "displays=${parsed.size}",
-                            output = output,
-                        )
-                        parsed
-                    }
+            cachedDisplays
+                ?.takeUnless { forceRefresh }
+                ?.let {
+                    return it
                 }
+            return displaysMutex.withLock {
+                cachedDisplays?.takeUnless { forceRefresh }
+                    ?: run {
+                        runTrackedFetch {
+                            val output = executeList(ListOptions.DISPLAYS)
+                            val parsed = parseDisplays(output)
+                            cachedDisplays = parsed
+                            logListPreview(
+                                list = ListOptions.DISPLAYS,
+                                countSummary = "displays=${parsed.size}",
+                                output = output,
+                            )
+                            parsed
+                        }
+                    }
             }
         }
 
         suspend fun getCameras(forceRefresh: Boolean = false): List<CameraInfo> {
-            cachedCameras?.takeUnless { forceRefresh }?.let { return it }
-            return camerasMutex.withLock {
-                cachedCameras?.takeUnless { forceRefresh } ?: run {
-                    runTrackedFetch {
-                        val output = executeList(ListOptions.CAMERAS)
-                        val parsed = parseCameras(output)
-                        cachedCameras = parsed
-                        logListPreview(
-                            list = ListOptions.CAMERAS,
-                            countSummary = "cameras=${parsed.size}",
-                            output = output,
-                        )
-                        parsed
-                    }
+            cachedCameras
+                ?.takeUnless { forceRefresh }
+                ?.let {
+                    return it
                 }
+            return camerasMutex.withLock {
+                cachedCameras?.takeUnless { forceRefresh }
+                    ?: run {
+                        runTrackedFetch {
+                            val output = executeList(ListOptions.CAMERAS)
+                            val parsed = parseCameras(output)
+                            cachedCameras = parsed
+                            logListPreview(
+                                list = ListOptions.CAMERAS,
+                                countSummary = "cameras=${parsed.size}",
+                                output = output,
+                            )
+                            parsed
+                        }
+                    }
             }
         }
 
         suspend fun getCameraSizes(forceRefresh: Boolean = false): List<String> {
-            cachedCameraSizes?.takeUnless { forceRefresh }?.let { return it }
-            return cameraSizesMutex.withLock {
-                cachedCameraSizes?.takeUnless { forceRefresh } ?: run {
-                    runTrackedFetch {
-                        val output = executeList(ListOptions.CAMERA_SIZES)
-                        val parsed = parseCameraSizes(output)
-                            .sortedWith(
-                                compareByDescending { size ->
-                                    size.substringBefore('x').toIntOrNull() ?: 0
-                                },
-                            )
-                        cachedCameraSizes = parsed
-                        logListPreview(
-                            list = ListOptions.CAMERA_SIZES,
-                            countSummary = "sizes=${parsed.size}",
-                            output = output,
-                        )
-                        parsed
-                    }
+            cachedCameraSizes
+                ?.takeUnless { forceRefresh }
+                ?.let {
+                    return it
                 }
+            return cameraSizesMutex.withLock {
+                cachedCameraSizes?.takeUnless { forceRefresh }
+                    ?: run {
+                        runTrackedFetch {
+                            val output = executeList(ListOptions.CAMERA_SIZES)
+                            val parsed =
+                                parseCameraSizes(output)
+                                    .sortedWith(
+                                        compareByDescending { size ->
+                                            size.substringBefore('x').toIntOrNull() ?: 0
+                                        }
+                                    )
+                            cachedCameraSizes = parsed
+                            logListPreview(
+                                list = ListOptions.CAMERA_SIZES,
+                                countSummary = "sizes=${parsed.size}",
+                                output = output,
+                            )
+                            parsed
+                        }
+                    }
             }
         }
 
         suspend fun getApps(forceRefresh: Boolean = false): List<AppInfo> {
-            cachedApps?.takeUnless { forceRefresh }?.let { return it }
-            return appsMutex.withLock {
-                cachedApps?.takeUnless { forceRefresh } ?: run {
-                    runTrackedFetch {
-                        val output = executeList(ListOptions.APPS)
-                        val parsed = parseApps(output)
-                        cachedApps = parsed
-                        cachedAppsByPackage = parsed.associateBy { it.packageName }
-                        cachedRecentTasks = cachedRecentTasks?.map { task ->
-                            task.copy(appLabel = cachedAppsByPackage[task.packageName]?.label)
-                        }
-                        logListPreview(
-                            list = ListOptions.APPS,
-                            countSummary = "apps=${parsed.size}",
-                            output = output,
-                        )
-                        parsed
-                    }
+            cachedApps
+                ?.takeUnless { forceRefresh }
+                ?.let {
+                    return it
                 }
+            return appsMutex.withLock {
+                cachedApps?.takeUnless { forceRefresh }
+                    ?: run {
+                        runTrackedFetch {
+                            val output = executeList(ListOptions.APPS)
+                            val parsed = parseApps(output)
+                            cachedApps = parsed
+                            cachedAppsByPackage = parsed.associateBy { it.packageName }
+                            cachedRecentTasks = cachedRecentTasks?.map { task ->
+                                task.copy(appLabel = cachedAppsByPackage[task.packageName]?.label)
+                            }
+                            logListPreview(
+                                list = ListOptions.APPS,
+                                countSummary = "apps=${parsed.size}",
+                                output = output,
+                            )
+                            parsed
+                        }
+                    }
             }
         }
 
         suspend fun getRecentTasks(forceRefresh: Boolean = false): List<RecentTaskInfo> {
-            cachedRecentTasks?.takeUnless { forceRefresh }?.let { return it }
-            return recentTasksMutex.withLock {
-                cachedRecentTasks?.takeUnless { forceRefresh } ?: run {
-                    runTrackedFetch {
-                        val output = NativeAdbService.shell("dumpsys activity recents")
-                        val parsed = parseRecentTasks(output).map { task ->
-                            task.copy(appLabel = cachedAppsByPackage[task.packageName]?.label)
-                        }
-                        cachedRecentTasks = parsed
-                        Log.i(TAG, "recentTasks(): parsed count=${parsed.size}")
-                        parsed
-                    }
+            cachedRecentTasks
+                ?.takeUnless { forceRefresh }
+                ?.let {
+                    return it
                 }
+            return recentTasksMutex.withLock {
+                cachedRecentTasks?.takeUnless { forceRefresh }
+                    ?: run {
+                        runTrackedFetch {
+                            val output = NativeAdbService.shell("dumpsys activity recents")
+                            val parsed =
+                                parseRecentTasks(output).map { task ->
+                                    task.copy(
+                                        appLabel = cachedAppsByPackage[task.packageName]?.label
+                                    )
+                                }
+                            cachedRecentTasks = parsed
+                            Log.i(TAG, "recentTasks(): parsed count=${parsed.size}")
+                            parsed
+                        }
+                    }
             }
         }
 
@@ -917,40 +1000,44 @@ class Scrcpy(
         }
     }
 
-    private suspend fun executeList(list: ListOptions): String = withContext(Dispatchers.IO) {
-        require(list != ListOptions.NULL) { "Nothing to do with ListOptions.NULL" }
+    private suspend fun executeList(list: ListOptions): String =
+        withContext(Dispatchers.IO) {
+            require(list != ListOptions.NULL) { "Nothing to do with ListOptions.NULL" }
 
-        // 会话配置可能被并发替换, 先取局部快照, 本次调用全程用同一套
-        val cfg = sessionConfig
+            // 会话配置可能被并发替换, 先取局部快照, 本次调用全程用同一套
+            val cfg = sessionConfig
 
-        val serverJar = if (cfg.customServerUri.isNullOrBlank()) {
-            extractAssetToCache(serverAsset)
-        } else {
-            extractUriToCache(cfg.customServerUri.toUri())
+            val serverJar =
+                if (cfg.customServerUri.isNullOrBlank()) {
+                    extractAssetToCache(serverAsset)
+                } else {
+                    extractUriToCache(cfg.customServerUri.toUri())
+                }
+
+            NativeAdbService.push(serverJar.toPath(), cfg.serverRemotePath)
+
+            val scid = generateScid()
+            val options =
+                ClientOptions(
+                    video = false,
+                    audio = false,
+                    control = false,
+                    cleanup = false,
+                    list = list,
+                )
+            val serverParams = options.toServerParams(scid)
+            val serverCommand =
+                serverParams.build(
+                    "CLASSPATH=${cfg.serverRemotePath}",
+                    "app_process",
+                    "/",
+                    "com.genymobile.scrcpy.Server",
+                    cfg.serverVersion,
+                )
+
+            Log.i(TAG, "listOptions(): cmd=$serverCommand")
+            NativeAdbService.shell("$serverCommand 2>&1")
         }
-
-        NativeAdbService.push(serverJar.toPath(), cfg.serverRemotePath)
-
-        val scid = generateScid()
-        val options = ClientOptions(
-            video = false,
-            audio = false,
-            control = false,
-            cleanup = false,
-            list = list,
-        )
-        val serverParams = options.toServerParams(scid)
-        val serverCommand = serverParams.build(
-            "CLASSPATH=${cfg.serverRemotePath}",
-            "app_process",
-            "/",
-            "com.genymobile.scrcpy.Server",
-            cfg.serverVersion,
-        )
-
-        Log.i(TAG, "listOptions(): cmd=$serverCommand")
-        NativeAdbService.shell("$serverCommand 2>&1")
-    }
 
     private fun logListPreview(list: ListOptions, countSummary: String, output: String) {
         val preview = output.lineSequence().take(32).joinToString("\n")
@@ -962,32 +1049,36 @@ class Scrcpy(
         val audioInfos = linkedMapOf<String, EncoderInfo>()
 
         VIDEO_ENCODER_INFO_REGEX.findAll(output).forEach { match ->
-            val info = EncoderInfo(
-                codec = Codec.fromString(match.groupValues[1], Codec.Type.VIDEO),
-                id = match.groupValues[2],
-                type = if (match.groupValues[3] == EncoderType.HARDWARE.s) {
-                    EncoderType.HARDWARE
-                } else {
-                    EncoderType.SOFTWARE
-                },
-                isVendor = match.groupValues[4].isNotBlank(),
-                aliasOf = match.groupValues[5].ifBlank { null },
-            )
+            val info =
+                EncoderInfo(
+                    codec = Codec.fromString(match.groupValues[1], Codec.Type.VIDEO),
+                    id = match.groupValues[2],
+                    type =
+                        if (match.groupValues[3] == EncoderType.HARDWARE.s) {
+                            EncoderType.HARDWARE
+                        } else {
+                            EncoderType.SOFTWARE
+                        },
+                    isVendor = match.groupValues[4].isNotBlank(),
+                    aliasOf = match.groupValues[5].ifBlank { null },
+                )
             videoInfos.putIfAbsent(info.id, info)
         }
 
         AUDIO_ENCODER_INFO_REGEX.findAll(output).forEach { match ->
-            val info = EncoderInfo(
-                codec = Codec.fromString(match.groupValues[1], Codec.Type.AUDIO),
-                id = match.groupValues[2],
-                type = if (match.groupValues[3] == EncoderType.HARDWARE.s) {
-                    EncoderType.HARDWARE
-                } else {
-                    EncoderType.SOFTWARE
-                },
-                isVendor = match.groupValues[4].isNotBlank(),
-                aliasOf = match.groupValues[5].ifBlank { null },
-            )
+            val info =
+                EncoderInfo(
+                    codec = Codec.fromString(match.groupValues[1], Codec.Type.AUDIO),
+                    id = match.groupValues[2],
+                    type =
+                        if (match.groupValues[3] == EncoderType.HARDWARE.s) {
+                            EncoderType.HARDWARE
+                        } else {
+                            EncoderType.SOFTWARE
+                        },
+                    isVendor = match.groupValues[4].isNotBlank(),
+                    aliasOf = match.groupValues[5].ifBlank { null },
+                )
             audioInfos.putIfAbsent(info.id, info)
         }
 
@@ -1002,7 +1093,7 @@ class Scrcpy(
                     id = match.groupValues[1].toInt(),
                     width = match.groupValues[2].toInt(),
                     height = match.groupValues[3].toInt(),
-                ),
+                )
             )
         }
         return displays.toList()
@@ -1013,9 +1104,7 @@ class Scrcpy(
         CAMERA_INFO_REGEX.findAll(output).forEach { match ->
             val facing = match.groupValues[2]
             val activeSize = match.groupValues[3]
-            val fpsValues = match.groupValues[4]
-                .split(',')
-                .mapNotNull { it.trim().toIntOrNull() }
+            val fpsValues = match.groupValues[4].split(',').mapNotNull { it.trim().toIntOrNull() }
 
             cameras.add(
                 CameraInfo(
@@ -1023,7 +1112,7 @@ class Scrcpy(
                     facing = CameraFacing.fromString(facing),
                     activeSize = activeSize,
                     fps = fpsValues.map(Int::toUShort),
-                ),
+                )
             )
         }
         return cameras.toList()
@@ -1045,7 +1134,7 @@ class Scrcpy(
                     system = match.groupValues[1] == "*",
                     label = match.groupValues[2].trim(),
                     packageName = match.groupValues[3].trim(),
-                ),
+                )
             )
         }
         return apps.toList().sortedBy { appSortKey(it) }
@@ -1055,28 +1144,28 @@ class Scrcpy(
         val label = app.label?.takeIf { it.isNotBlank() } ?: app.packageName
         val tokens = label.map { char ->
             when {
-                char.code <= 0x7F -> AppSortToken(
-                    priority = 0,
-                    value = char.lowercaseChar().toString(),
-                )
+                char.code <= 0x7F ->
+                    AppSortToken(
+                        priority = 0,
+                        value = char.lowercaseChar().toString(),
+                    )
 
-                Pinyin.isChinese(char) -> AppSortToken(
-                    priority = 1,
-                    value = Pinyin.toPinyin(char).lowercase(Locale.ROOT),
-                )
+                Pinyin.isChinese(char) ->
+                    AppSortToken(
+                        priority = 1,
+                        value = Pinyin.toPinyin(char).lowercase(Locale.ROOT),
+                    )
 
-                else -> AppSortToken(
-                    priority = 2,
-                    value = char.lowercaseChar().toString(),
-                )
+                else ->
+                    AppSortToken(
+                        priority = 2,
+                        value = char.lowercaseChar().toString(),
+                    )
             }
         }
-        val firstToken = tokens.firstOrNull { it.value.any(Char::isLetterOrDigit) }
-            ?: tokens.firstOrNull()
-        val firstLetter = firstToken
-            ?.value
-            ?.firstOrNull(Char::isLetterOrDigit)
-            ?: Char.MAX_VALUE
+        val firstToken =
+            tokens.firstOrNull { it.value.any(Char::isLetterOrDigit) } ?: tokens.firstOrNull()
+        val firstLetter = firstToken?.value?.firstOrNull(Char::isLetterOrDigit) ?: Char.MAX_VALUE
 
         return buildString {
             append(firstLetter)
@@ -1106,9 +1195,7 @@ class Scrcpy(
             }
         }
         return packages.map { packageName ->
-            RecentTaskInfo(
-                packageName = packageName,
-            )
+            RecentTaskInfo(packageName = packageName)
         }
     }
 
@@ -1155,23 +1242,25 @@ class Scrcpy(
 
         val serverParams = options.toServerParams(scid)
 
-        val serverCommand = serverParams.build(
-            "CLASSPATH=${cfg.serverRemotePath}",
-            "app_process",
-            "/",
-            "com.genymobile.scrcpy.Server",
-            cfg.serverVersion,
-        )
+        val serverCommand =
+            serverParams.build(
+                "CLASSPATH=${cfg.serverRemotePath}",
+                "app_process",
+                "/",
+                "com.genymobile.scrcpy.Server",
+                cfg.serverVersion,
+            )
         Log.d(TAG, "Server command: $serverCommand")
 
         // Execute server (equivalent to sc_adb_execute in C)
         Log.i(TAG, "executeServer(): Starting scrcpy server")
         logEvent("scrcpy-server args: $serverCommand")
-        val sessionInfo = session.start(
-            serverCommand = serverCommand,
-            scid = scid,
-            options = options,
-        )
+        val sessionInfo =
+            session.start(
+                serverCommand = serverCommand,
+                scid = scid,
+                options = options,
+            )
         Log.i(TAG, "executeServer(): session.start() returned, checking if session is still active")
         if (!session.isStarted()) {
             Log.e(TAG, "executeServer(): WARNING - session was cleared immediately after start()!")
@@ -1200,8 +1289,8 @@ class Scrcpy(
     }
 
     /**
-     * Session manager for scrcpy protocol.
-     * Handles socket communication, video/audio streaming, and control input.
+     * Session manager for scrcpy protocol. Handles socket communication, video/audio streaming, and
+     * control input.
      */
     class Session(
         private val onRemoteClipboardText: (String) -> Unit,
@@ -1210,27 +1299,21 @@ class Scrcpy(
     ) {
         private val mutex = Mutex()
 
-        @Volatile
-        private var activeSession: ActiveSession? = null
+        @Volatile private var activeSession: ActiveSession? = null
 
-        @Volatile
-        private var controlChannelAlive: Boolean = false
+        @Volatile private var controlChannelAlive: Boolean = false
 
         private val videoConsumers = CopyOnWriteArraySet<(VideoPacket) -> Unit>()
 
-        @Volatile
-        private var videoReaderThread: Thread? = null
+        @Volatile private var videoReaderThread: Thread? = null
 
         private val audioConsumers = CopyOnWriteArraySet<(AudioPacket) -> Unit>()
 
-        @Volatile
-        private var lastAudioConfigPacket: AudioPacket? = null
+        @Volatile private var lastAudioConfigPacket: AudioPacket? = null
 
-        @Volatile
-        private var audioReaderThread: Thread? = null
+        @Volatile private var audioReaderThread: Thread? = null
 
-        @Volatile
-        private var controlReaderThread: Thread? = null
+        @Volatile private var controlReaderThread: Thread? = null
 
         private val serverLogBuffer = ArrayDeque<String>()
 
@@ -1241,7 +1324,10 @@ class Scrcpy(
         ): SessionInfo = mutex.withLock {
             // issues#63: OPPO Watch ColorOS creates internal Handler on Dispatchers.IO threads
             if (Looper.myLooper() == null) {
-                Log.w(TAG, "preparing Looper for session.start() (missing on Dispatchers.IO thread)")
+                Log.w(
+                    TAG,
+                    "preparing Looper for session.start() (missing on Dispatchers.IO thread)",
+                )
                 Looper.prepare()
             }
             stopInternal()
@@ -1278,7 +1364,9 @@ class Scrcpy(
                     }
 
                     else -> {
-                        throw IllegalArgumentException("At least one of video/audio/control must be enabled")
+                        throw IllegalArgumentException(
+                            "At least one of video/audio/control must be enabled"
+                        )
                     }
                 }
 
@@ -1299,61 +1387,64 @@ class Scrcpy(
                 }
 
                 val deviceName = readDeviceName(firstInput)
-                val audioCodecId = if (options.audio) {
-                    val aInput = checkNotNull(audioInput)
-                    when (val streamCodecId = aInput.readInt()) {
-                        AUDIO_DISABLED -> {
-                            Log.w(TAG, "audio disabled by server")
-                            if (options.requireAudio) {
-                                throw IllegalStateException(
-                                    "Audio is required but was disabled by the server",
-                                )
+                val audioCodecId =
+                    if (options.audio) {
+                        val aInput = checkNotNull(audioInput)
+                        when (val streamCodecId = aInput.readInt()) {
+                            AUDIO_DISABLED -> {
+                                Log.w(TAG, "audio disabled by server")
+                                if (options.requireAudio) {
+                                    throw IllegalStateException(
+                                        "Audio is required but was disabled by the server"
+                                    )
+                                }
+                                0
                             }
-                            0
-                        }
 
-                        AUDIO_ERROR -> {
-                            Log.e(TAG, "audio stream configuration error from server")
-                            if (options.requireAudio) {
-                                throw IllegalStateException(
-                                    "Audio is required but the server failed to configure audio capture",
-                                )
+                            AUDIO_ERROR -> {
+                                Log.e(TAG, "audio stream configuration error from server")
+                                if (options.requireAudio) {
+                                    throw IllegalStateException(
+                                        "Audio is required but the server failed to configure audio capture"
+                                    )
+                                }
+                                0
                             }
-                            0
-                        }
 
-                        else -> {
-                            Log.i(
-                                TAG,
-                                "audio stream codec=0x${streamCodecId.toUInt().toString(16)}",
-                            )
-                            streamCodecId
+                            else -> {
+                                Log.i(
+                                    TAG,
+                                    "audio stream codec=0x${streamCodecId.toUInt().toString(16)}",
+                                )
+                                streamCodecId
+                            }
                         }
+                    } else {
+                        0
                     }
-                } else {
-                    0
-                }
-                val videoCodecId = if (options.video) {
-                    checkNotNull(videoInput).readInt()
-                } else {
-                    0
-                }
+                val videoCodecId =
+                    if (options.video) {
+                        checkNotNull(videoInput).readInt()
+                    } else {
+                        0
+                    }
 
                 // Video dimensions now come from the first session packet in the stream,
                 // not from stream metadata (v4.0 protocol change).
                 val width = 0
                 val height = 0
 
-                val sessionInfo = SessionInfo(
-                    deviceName = deviceName,
-                    codecId = videoCodecId,
-                    codec = Codec.fromId(videoCodecId, Codec.Type.VIDEO),
-                    width = width,
-                    height = height,
-                    audioCodecId = audioCodecId,
-                    audioCodec = Codec.fromId(audioCodecId, Codec.Type.AUDIO),
-                    controlEnabled = controlStream != null,
-                )
+                val sessionInfo =
+                    SessionInfo(
+                        deviceName = deviceName,
+                        codecId = videoCodecId,
+                        codec = Codec.fromId(videoCodecId, Codec.Type.VIDEO),
+                        width = width,
+                        height = height,
+                        audioCodecId = audioCodecId,
+                        audioCodec = Codec.fromId(audioCodecId, Codec.Type.AUDIO),
+                        controlEnabled = controlStream != null,
+                    )
 
                 val controlWriter = controlStream?.let { stream ->
                     ControlWriter(DataOutputStream(stream.outputStream))
@@ -1363,19 +1454,20 @@ class Scrcpy(
                     else DataInputStream(BufferedInputStream(stream.inputStream))
                 }
 
-                val newSession = ActiveSession(
-                    info = sessionInfo,
-                    socketName = socketName,
-                    serverStream = serverStream,
-                    serverLogThread = serverLogThread,
-                    videoStream = videoStream,
-                    videoInput = videoInput,
-                    audioStream = audioStream,
-                    audioInput = audioInput,
-                    controlStream = controlStream,
-                    controlInput = controlInput,
-                    controlWriter = controlWriter,
-                )
+                val newSession =
+                    ActiveSession(
+                        info = sessionInfo,
+                        socketName = socketName,
+                        serverStream = serverStream,
+                        serverLogThread = serverLogThread,
+                        videoStream = videoStream,
+                        videoInput = videoInput,
+                        audioStream = audioStream,
+                        audioInput = audioInput,
+                        controlStream = controlStream,
+                        controlInput = controlInput,
+                        controlWriter = controlWriter,
+                    )
                 activeSession = newSession
                 controlChannelAlive = options.control
                 if (options.control && options.clipboardAutosync)
@@ -1398,71 +1490,74 @@ class Scrcpy(
                 return
             }
 
-            videoReaderThread = thread(start = true, name = "scrcpy-video-reader") {
-                try {
-                    val sessionFlagByte = (PACKET_FLAG_SESSION ushr 56).toInt()
-                    val headerBuf = ByteArray(12)
-                    while (activeSession === session && !vStream.closed) {
-                        try {
-                            vInput.readFully(headerBuf)
+            videoReaderThread =
+                thread(start = true, name = "scrcpy-video-reader") {
+                    try {
+                        val sessionFlagByte = (PACKET_FLAG_SESSION ushr 56).toInt()
+                        val headerBuf = ByteArray(12)
+                        while (activeSession === session && !vStream.closed) {
+                            try {
+                                vInput.readFully(headerBuf)
 
-                            if ((headerBuf[0].toInt() and sessionFlagByte) != 0) {
-                                // Session packet: parse width/height, update state, no payload
-                                val clientResized = (headerBuf[3].toInt() and 1) != 0
-                                val sw = ((headerBuf[4].toInt() and 0xFF) shl 24) or
-                                        ((headerBuf[5].toInt() and 0xFF) shl 16) or
-                                        ((headerBuf[6].toInt() and 0xFF) shl 8) or
-                                        (headerBuf[7].toInt() and 0xFF)
-                                val sh = ((headerBuf[8].toInt() and 0xFF) shl 24) or
-                                        ((headerBuf[9].toInt() and 0xFF) shl 16) or
-                                        ((headerBuf[10].toInt() and 0xFF) shl 8) or
-                                        (headerBuf[11].toInt() and 0xFF)
-                                Log.i(
-                                    TAG,
-                                    "video session packet: ${sw}x${sh} clientResized=$clientResized",
-                                )
-                                onVideoSessionSize(sw, sh)
-                                continue
-                            }
+                                if ((headerBuf[0].toInt() and sessionFlagByte) != 0) {
+                                    // Session packet: parse width/height, update state, no payload
+                                    val clientResized = (headerBuf[3].toInt() and 1) != 0
+                                    val sw =
+                                        ((headerBuf[4].toInt() and 0xFF) shl 24) or
+                                            ((headerBuf[5].toInt() and 0xFF) shl 16) or
+                                            ((headerBuf[6].toInt() and 0xFF) shl 8) or
+                                            (headerBuf[7].toInt() and 0xFF)
+                                    val sh =
+                                        ((headerBuf[8].toInt() and 0xFF) shl 24) or
+                                            ((headerBuf[9].toInt() and 0xFF) shl 16) or
+                                            ((headerBuf[10].toInt() and 0xFF) shl 8) or
+                                            (headerBuf[11].toInt() and 0xFF)
+                                    Log.i(
+                                        TAG,
+                                        "video session packet: ${sw}x${sh} clientResized=$clientResized",
+                                    )
+                                    onVideoSessionSize(sw, sh)
+                                    continue
+                                }
 
-                            // Media packet: parse ptsAndFlags + packetSize from header
-                            val bb = ByteBuffer.wrap(headerBuf)
-                                .order(ByteOrder.BIG_ENDIAN)
-                            val ptsAndFlags = bb.long
-                            val packetSize = bb.int
-                            if (packetSize !in 1..10_000_000) {
-                                continue
-                            }
+                                // Media packet: parse ptsAndFlags + packetSize from header
+                                val bb = ByteBuffer.wrap(headerBuf).order(ByteOrder.BIG_ENDIAN)
+                                val ptsAndFlags = bb.long
+                                val packetSize = bb.int
+                                if (packetSize !in 1..10_000_000) {
+                                    continue
+                                }
 
-                            val payload = ByteArray(packetSize)
-                            vInput.readFully(payload)
+                                val payload = ByteArray(packetSize)
+                                vInput.readFully(payload)
 
-                            val config = (ptsAndFlags and PACKET_FLAG_CONFIG) != 0L
-                            val keyFrame = (ptsAndFlags and PACKET_FLAG_KEY_FRAME) != 0L
-                            val ptsUs = ptsAndFlags and PACKET_PTS_MASK
-                            val packet = VideoPacket(
-                                data = payload,
-                                ptsUs = ptsUs,
-                                isConfig = config,
-                                isKeyFrame = keyFrame,
-                            )
-                            videoConsumers.forEach { it(packet) }
-                        } catch (_: EOFException) {
-                            break
-                        } catch (_: InterruptedException) {
-                            if (activeSession !== session || vStream.closed) {
+                                val config = (ptsAndFlags and PACKET_FLAG_CONFIG) != 0L
+                                val keyFrame = (ptsAndFlags and PACKET_FLAG_KEY_FRAME) != 0L
+                                val ptsUs = ptsAndFlags and PACKET_PTS_MASK
+                                val packet =
+                                    VideoPacket(
+                                        data = payload,
+                                        ptsUs = ptsUs,
+                                        isConfig = config,
+                                        isKeyFrame = keyFrame,
+                                    )
+                                videoConsumers.forEach { it(packet) }
+                            } catch (_: EOFException) {
+                                break
+                            } catch (_: InterruptedException) {
+                                if (activeSession !== session || vStream.closed) {
+                                    break
+                                }
+                                Thread.interrupted()
+                            } catch (e: Exception) {
+                                Log.w(TAG, "video reader failed", e)
                                 break
                             }
-                            Thread.interrupted()
-                        } catch (e: Exception) {
-                            Log.w(TAG, "video reader failed", e)
-                            break
                         }
+                    } finally {
+                        if (activeSession === session) onSessionDied()
                     }
-                } finally {
-                    if (activeSession === session) onSessionDied()
                 }
-            }
         }
 
         suspend fun clearVideoConsumer() = mutex.withLock { videoConsumers.clear() }
@@ -1475,42 +1570,44 @@ class Scrcpy(
             lastAudioConfigPacket?.let { consumer(it) }
             if (audioReaderThread?.isAlive == true) return
 
-            audioReaderThread = thread(start = true, name = "scrcpy-audio-reader") {
-                try {
-                    while (activeSession === session && !aStream.closed) {
-                        try {
-                            val ptsAndFlags = aInput.readLong()
-                            val packetSize = aInput.readInt()
-                            if (packetSize <= 0) continue
+            audioReaderThread =
+                thread(start = true, name = "scrcpy-audio-reader") {
+                    try {
+                        while (activeSession === session && !aStream.closed) {
+                            try {
+                                val ptsAndFlags = aInput.readLong()
+                                val packetSize = aInput.readInt()
+                                if (packetSize <= 0) continue
 
-                            val payload = ByteArray(packetSize)
-                            aInput.readFully(payload)
+                                val payload = ByteArray(packetSize)
+                                aInput.readFully(payload)
 
-                            val isConfig = (ptsAndFlags and PACKET_FLAG_CONFIG) != 0L
-                            val ptsUs = ptsAndFlags and PACKET_PTS_MASK
-                            val packet = AudioPacket(
-                                data = payload,
-                                ptsUs = ptsUs,
-                                isConfig = isConfig,
-                            )
-                            if (isConfig) lastAudioConfigPacket = packet
-                            audioConsumers.forEach { it(packet) }
-                        } catch (_: EOFException) {
-                            break
-                        } catch (_: InterruptedException) {
-                            if (activeSession !== session || aStream.closed) {
+                                val isConfig = (ptsAndFlags and PACKET_FLAG_CONFIG) != 0L
+                                val ptsUs = ptsAndFlags and PACKET_PTS_MASK
+                                val packet =
+                                    AudioPacket(
+                                        data = payload,
+                                        ptsUs = ptsUs,
+                                        isConfig = isConfig,
+                                    )
+                                if (isConfig) lastAudioConfigPacket = packet
+                                audioConsumers.forEach { it(packet) }
+                            } catch (_: EOFException) {
+                                break
+                            } catch (_: InterruptedException) {
+                                if (activeSession !== session || aStream.closed) {
+                                    break
+                                }
+                                Thread.interrupted()
+                            } catch (e: Exception) {
+                                Log.w(TAG, "audio reader failed", e)
                                 break
                             }
-                            Thread.interrupted()
-                        } catch (e: Exception) {
-                            Log.w(TAG, "audio reader failed", e)
-                            break
                         }
+                    } finally {
+                        if (activeSession === session) onSessionDied()
                     }
-                } finally {
-                    if (activeSession === session) onSessionDied()
                 }
-            }
         }
 
         suspend fun clearAudioConsumer() = mutex.withLock {
@@ -1548,7 +1645,7 @@ class Scrcpy(
             Log.d(
                 CLIPBOARD_LOG_TAG,
                 "setClipboard request: paste=$paste ${summarizeTextForLog(text)} " +
-                        "controlAlive=$controlChannelAlive",
+                    "controlAlive=$controlChannelAlive",
             )
             withControlWriter("setClipboard") { setClipboard(text, paste) }
             Log.d(
@@ -1680,8 +1777,8 @@ class Scrcpy(
         fun isStarted(): Boolean = activeSession != null
 
         private fun requireControlWriter(): ControlWriter {
-            val session = activeSession
-                ?: throw IllegalStateException("scrcpy control channel not available")
+            val session =
+                activeSession ?: throw IllegalStateException("scrcpy control channel not available")
             return session.controlWriter
                 ?: throw IllegalStateException("scrcpy control channel not available")
         }
@@ -1708,51 +1805,54 @@ class Scrcpy(
             val controlStream = session.controlStream ?: return
             if (controlReaderThread?.isAlive == true) return
 
-            controlReaderThread = thread(start = true, name = "scrcpy-control-reader") {
-                try {
-                    while (activeSession === session && !controlStream.closed) {
-                        try {
-                            when (controlInput.readUnsignedByte()) {
-                                DEVICE_MSG_TYPE_CLIPBOARD -> {
-                                    val size = controlInput.readInt()
-                                    if (size !in 0..DEVICE_MSG_MAX_SIZE) {
-                                        throw IllegalStateException("Invalid clipboard size: $size")
+            controlReaderThread =
+                thread(start = true, name = "scrcpy-control-reader") {
+                    try {
+                        while (activeSession === session && !controlStream.closed) {
+                            try {
+                                when (controlInput.readUnsignedByte()) {
+                                    DEVICE_MSG_TYPE_CLIPBOARD -> {
+                                        val size = controlInput.readInt()
+                                        if (size !in 0..DEVICE_MSG_MAX_SIZE) {
+                                            throw IllegalStateException(
+                                                "Invalid clipboard size: $size"
+                                            )
+                                        }
+                                        val payload = ByteArray(size)
+                                        controlInput.readFully(payload)
+                                        onRemoteClipboardText(payload.toString(Charsets.UTF_8))
                                     }
-                                    val payload = ByteArray(size)
-                                    controlInput.readFully(payload)
-                                    onRemoteClipboardText(payload.toString(Charsets.UTF_8))
-                                }
 
-                                DEVICE_MSG_TYPE_ACK_CLIPBOARD -> {
-                                    controlInput.readLong()
-                                }
+                                    DEVICE_MSG_TYPE_ACK_CLIPBOARD -> {
+                                        controlInput.readLong()
+                                    }
 
-                                DEVICE_MSG_TYPE_UHID_OUTPUT -> {
-                                    controlInput.readUnsignedShort()
-                                    val size = controlInput.readUnsignedShort()
-                                    controlInput.skipBytes(size)
-                                }
+                                    DEVICE_MSG_TYPE_UHID_OUTPUT -> {
+                                        controlInput.readUnsignedShort()
+                                        val size = controlInput.readUnsignedShort()
+                                        controlInput.skipBytes(size)
+                                    }
 
-                                else -> {
-                                    throw IllegalStateException("Unknown device message type")
+                                    else -> {
+                                        throw IllegalStateException("Unknown device message type")
+                                    }
                                 }
-                            }
-                        } catch (_: EOFException) {
-                            break
-                        } catch (_: InterruptedException) {
-                            if (activeSession !== session || controlStream.closed) {
+                            } catch (_: EOFException) {
+                                break
+                            } catch (_: InterruptedException) {
+                                if (activeSession !== session || controlStream.closed) {
+                                    break
+                                }
+                                Thread.interrupted()
+                            } catch (e: Exception) {
+                                Log.w(TAG, "control reader failed", e)
                                 break
                             }
-                            Thread.interrupted()
-                        } catch (e: Exception) {
-                            Log.w(TAG, "control reader failed", e)
-                            break
                         }
+                    } finally {
+                        if (activeSession === session) onSessionDied()
                     }
-                } finally {
-                    if (activeSession === session) onSessionDied()
                 }
-            }
         }
 
         private fun startServerLogThread(
@@ -1767,23 +1867,24 @@ class Scrcpy(
                 }
                 try {
                     BufferedReader(
-                        InputStreamReader(
-                            serverStream.inputStream,
-                            Charsets.UTF_8,
-                        ),
-                    ).use { reader ->
-                        while (true) {
-                            val line = reader.readLine() ?: break
-                            synchronized(serverLogBuffer) {
-                                if (serverLogBuffer.size >= SERVER_LOG_BUFFER_MAX_LINES) {
-                                    serverLogBuffer.removeFirst()
+                            InputStreamReader(
+                                serverStream.inputStream,
+                                Charsets.UTF_8,
+                            )
+                        )
+                        .use { reader ->
+                            while (true) {
+                                val line = reader.readLine() ?: break
+                                synchronized(serverLogBuffer) {
+                                    if (serverLogBuffer.size >= SERVER_LOG_BUFFER_MAX_LINES) {
+                                        serverLogBuffer.removeFirst()
+                                    }
+                                    serverLogBuffer.addLast(line)
                                 }
-                                serverLogBuffer.addLast(line)
+                                logEvent(line)
+                                Log.i(TAG, "[server:$socketName] $line")
                             }
-                            logEvent(line)
-                            Log.i(TAG, "[server:$socketName] $line")
                         }
-                    }
                 } catch (e: Exception) {
                     if (activeSession != null) {
                         Log.w(TAG, "server log thread failed", e)
@@ -1793,13 +1894,14 @@ class Scrcpy(
         }
 
         private fun snapshotServerLogs(maxLines: Int = 120): String {
-            val snapshot = synchronized(serverLogBuffer) {
-                if (serverLogBuffer.isEmpty()) {
-                    return ""
+            val snapshot =
+                synchronized(serverLogBuffer) {
+                    if (serverLogBuffer.isEmpty()) {
+                        return ""
+                    }
+                    val take = maxLines.coerceIn(1, SERVER_LOG_BUFFER_MAX_LINES)
+                    serverLogBuffer.toList().takeLast(take)
                 }
-                val take = maxLines.coerceIn(1, SERVER_LOG_BUFFER_MAX_LINES)
-                serverLogBuffer.toList().takeLast(take)
-            }
             return snapshot.joinToString("\n")
         }
 
@@ -1949,7 +2051,10 @@ class Scrcpy(
                 output.writeInt(bytes.size)
                 output.write(bytes)
                 output.flush()
-                Log.d(CLIPBOARD_LOG_TAG, "control writer: setClipboard paste=$paste bytes=${bytes.size}")
+                Log.d(
+                    CLIPBOARD_LOG_TAG,
+                    "control writer: setClipboard paste=$paste bytes=${bytes.size}",
+                )
             }
 
             @Synchronized
@@ -2109,8 +2214,7 @@ class Scrcpy(
 
             private fun encodeUnsignedFixedPoint16(value: Float) =
                 value.coerceIn(0f, 1f).let {
-                    if (it >= 1f) 0xffff
-                    else (it * 65536f).roundToInt().coerceIn(0, 0xfffe)
+                    if (it >= 1f) 0xffff else (it * 65536f).roundToInt().coerceIn(0, 0xfffe)
                 }
 
             private fun encodeSignedFixedPoint16(value: Float) =

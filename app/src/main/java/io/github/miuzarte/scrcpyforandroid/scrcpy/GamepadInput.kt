@@ -4,20 +4,19 @@ import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.math.roundToInt
 
 /**
  * Gamepad passthrough (UHID virtual gamepad).
  *
- * The scrcpy server has no dedicated gamepad control message; it forwards a
- * virtual HID gamepad over the UHID (create/input/destroy) messages. This mirrors
- * upstream scrcpy `--gamepad=uhid`: we capture the physical controller connected to
- * this (controller-side) device, keep a per-device state, and emit a 15-byte HID
- * input report whenever a button or axis changes.
+ * The scrcpy server has no dedicated gamepad control message; it forwards a virtual HID gamepad
+ * over the UHID (create/input/destroy) messages. This mirrors upstream scrcpy `--gamepad=uhid`: we
+ * capture the physical controller connected to this (controller-side) device, keep a per-device
+ * state, and emit a 15-byte HID input report whenever a button or axis changes.
  */
 object GamepadHid {
     const val VENDOR_ID = 0x045e // Microsoft
@@ -38,72 +37,108 @@ object GamepadHid {
     const val DPAD_BITS_MASK = BIT_DPAD_UP or BIT_DPAD_DOWN or BIT_DPAD_LEFT or BIT_DPAD_RIGHT
 
     /**
-     * True when [device] is a game controller. Android reports gamepad input across
-     * several sources (SOURCE_GAMEPAD for buttons, SOURCE_JOYSTICK for axes, and
-     * even KEYCODE_DPAD_* key events), so we key off the INPUT DEVICE's capabilities
-     * rather than any single event source.
+     * True when [device] is a game controller. Android reports gamepad input across several sources
+     * (SOURCE_GAMEPAD for buttons, SOURCE_JOYSTICK for axes, and even KEYCODE_DPAD_* key events),
+     * so we key off the INPUT DEVICE's capabilities rather than any single event source.
      */
     fun isGameController(device: InputDevice?): Boolean {
         if (device == null) return false
         // SOURCE_* 是"类别位 + 类型位"的复合常量 (KEYBOARD 0x101 / DPAD 0x201 / GAMEPAD 0x401
         // 共用低位 0x01), 所以只能整体比较; 用 `and != 0` 会把键盘/方向键类设备也判成手柄
         return device.supportsSource(InputDevice.SOURCE_GAMEPAD) ||
-                device.supportsSource(InputDevice.SOURCE_JOYSTICK)
+            device.supportsSource(InputDevice.SOURCE_JOYSTICK)
     }
 
     /**
-     * Standard gamepad report descriptor (Xbox-style). 15-byte reports:
-     *   [0..1] left stick X, [2..3] left stick Y (0..65535)
-     *   [4..5] right stick X, [6..7] right stick Y
-     *   [8..9] L2, [10..11] R2 (0..32767)
-     *   [12..13] buttons (16-bit little-endian), [14] hat switch (0..8)
+     * Standard gamepad report descriptor (Xbox-style). 15-byte reports: [0..1] left stick X, [2..3]
+     * left stick Y (0..65535) [4..5] right stick X, [6..7] right stick Y [8..9] L2, [10..11] R2
+     * (0..32767) [12..13] buttons (16-bit little-endian), [14] hat switch (0..8)
      */
-    val reportDescriptor: ByteArray = intArrayOf(
-        0x05, 0x01, // Usage Page (Generic Desktop)
-        0x09, 0x05, // Usage (Gamepad)
-        0xA1, 0x01, // Collection (Application)
-        0xA1, 0x00, // Collection (Physical)
-
-        0x05, 0x01, // Usage Page (Generic Desktop)
-        0x09, 0x30, // Usage (X)   left stick x
-        0x09, 0x31, // Usage (Y)   left stick y
-        0x09, 0x33, // Usage (Rx)  right stick x
-        0x09, 0x34, // Usage (Ry)  right stick y
-        0x15, 0x00, // Logical Minimum (0)
-        0x27, 0xFF, 0xFF, 0x00, 0x00, // Logical Maximum (65535)
-        0x75, 0x10, // Report Size (16)
-        0x95, 0x04, // Report Count (4)
-        0x81, 0x02, // Input (Data, Variable, Absolute)
-
-        0x05, 0x01, // Usage Page (Generic Desktop)
-        0x09, 0x32, // Usage (Z)
-        0x09, 0x35, // Usage (Rz)
-        0x15, 0x00, // Logical Minimum (0)
-        0x26, 0xFF, 0x7F, // Logical Maximum (32767)
-        0x75, 0x10, // Report Size (16)
-        0x95, 0x02, // Report Count (2)
-        0x81, 0x02, // Input (Data, Variable, Absolute)
-
-        0x05, 0x09, // Usage Page (Buttons)
-        0x19, 0x01, // Usage Minimum (1)
-        0x29, 0x10, // Usage Maximum (16)
-        0x15, 0x00, // Logical Minimum (0)
-        0x25, 0x01, // Logical Maximum (1)
-        0x95, 0x10, // Report Count (16)
-        0x75, 0x01, // Report Size (1)
-        0x81, 0x02, // Input (Data, Variable, Absolute)
-
-        0x05, 0x01, // Usage Page (Generic Desktop)
-        0x09, 0x39, // Usage (Hat switch)
-        0x15, 0x01, // Logical Minimum (1)
-        0x25, 0x08, // Logical Maximum (8)
-        0x75, 0x04, // Report Size (4)
-        0x95, 0x01, // Report Count (1)
-        0x81, 0x42, // Input (Data, Variable, Null State)
-
-        0xC0, // End Collection
-        0xC0, // End Collection
-    ).map { it.toByte() }.toByteArray()
+    val reportDescriptor: ByteArray =
+        intArrayOf(
+                0x05,
+                0x01, // Usage Page (Generic Desktop)
+                0x09,
+                0x05, // Usage (Gamepad)
+                0xA1,
+                0x01, // Collection (Application)
+                0xA1,
+                0x00, // Collection (Physical)
+                0x05,
+                0x01, // Usage Page (Generic Desktop)
+                0x09,
+                0x30, // Usage (X)   left stick x
+                0x09,
+                0x31, // Usage (Y)   left stick y
+                0x09,
+                0x33, // Usage (Rx)  right stick x
+                0x09,
+                0x34, // Usage (Ry)  right stick y
+                0x15,
+                0x00, // Logical Minimum (0)
+                0x27,
+                0xFF,
+                0xFF,
+                0x00,
+                0x00, // Logical Maximum (65535)
+                0x75,
+                0x10, // Report Size (16)
+                0x95,
+                0x04, // Report Count (4)
+                0x81,
+                0x02, // Input (Data, Variable, Absolute)
+                0x05,
+                0x01, // Usage Page (Generic Desktop)
+                0x09,
+                0x32, // Usage (Z)
+                0x09,
+                0x35, // Usage (Rz)
+                0x15,
+                0x00, // Logical Minimum (0)
+                0x26,
+                0xFF,
+                0x7F, // Logical Maximum (32767)
+                0x75,
+                0x10, // Report Size (16)
+                0x95,
+                0x02, // Report Count (2)
+                0x81,
+                0x02, // Input (Data, Variable, Absolute)
+                0x05,
+                0x09, // Usage Page (Buttons)
+                0x19,
+                0x01, // Usage Minimum (1)
+                0x29,
+                0x10, // Usage Maximum (16)
+                0x15,
+                0x00, // Logical Minimum (0)
+                0x25,
+                0x01, // Logical Maximum (1)
+                0x95,
+                0x10, // Report Count (16)
+                0x75,
+                0x01, // Report Size (1)
+                0x81,
+                0x02, // Input (Data, Variable, Absolute)
+                0x05,
+                0x01, // Usage Page (Generic Desktop)
+                0x09,
+                0x39, // Usage (Hat switch)
+                0x15,
+                0x01, // Logical Minimum (1)
+                0x25,
+                0x08, // Logical Maximum (8)
+                0x75,
+                0x04, // Report Size (4)
+                0x95,
+                0x01, // Report Count (1)
+                0x81,
+                0x42, // Input (Data, Variable, Null State)
+                0xC0, // End Collection
+                0xC0, // End Collection
+            )
+            .map { it.toByte() }
+            .toByteArray()
 
     /** Per-device gamepad state. */
     data class Slot(
@@ -117,34 +152,30 @@ object GamepadHid {
     )
 
     /** Android keycode -> report bit (or dpad direction bit). */
-    fun buttonBit(keyCode: Int): Int? = when (keyCode) {
-        KeyEvent.KEYCODE_BUTTON_A -> 0x0001 // south
-        KeyEvent.KEYCODE_BUTTON_B -> 0x0002 // east
-        KeyEvent.KEYCODE_BUTTON_X -> 0x0008 // west
-        KeyEvent.KEYCODE_BUTTON_Y -> 0x0010 // north
-        KeyEvent.KEYCODE_BUTTON_L1 -> 0x0040 // left shoulder
-        KeyEvent.KEYCODE_BUTTON_R1 -> 0x0080 // right shoulder
-        KeyEvent.KEYCODE_BUTTON_SELECT -> 0x0400 // back
-        // Generic.kl 系手柄 (没有厂商 kl 的手柄 / 遥控器) 的返回键在 Android 层就是 BACK,
-        // 之前它落在未映射分支里被静默丢弃, 这里并入虚拟手柄的同一个 select / back 位
-        KeyEvent.KEYCODE_BACK -> 0x0400
-        KeyEvent.KEYCODE_BUTTON_START -> 0x0800 // start
-        KeyEvent.KEYCODE_BUTTON_MODE -> 0x1000 // guide
-        KeyEvent.KEYCODE_BUTTON_THUMBL -> 0x2000 // left stick
-        KeyEvent.KEYCODE_BUTTON_THUMBR -> 0x4000 // right stick
-        KeyEvent.KEYCODE_DPAD_UP -> BIT_DPAD_UP
-        KeyEvent.KEYCODE_DPAD_DOWN -> BIT_DPAD_DOWN
-        KeyEvent.KEYCODE_DPAD_LEFT -> BIT_DPAD_LEFT
-        KeyEvent.KEYCODE_DPAD_RIGHT -> BIT_DPAD_RIGHT
-        else -> null
-    }
+    fun buttonBit(keyCode: Int): Int? =
+        when (keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A -> 0x0001 // south
+            KeyEvent.KEYCODE_BUTTON_B -> 0x0002 // east
+            KeyEvent.KEYCODE_BUTTON_X -> 0x0008 // west
+            KeyEvent.KEYCODE_BUTTON_Y -> 0x0010 // north
+            KeyEvent.KEYCODE_BUTTON_L1 -> 0x0040 // left shoulder
+            KeyEvent.KEYCODE_BUTTON_R1 -> 0x0080 // right shoulder
+            KeyEvent.KEYCODE_BUTTON_SELECT -> 0x0400 // back
+            // Generic.kl 系手柄 (没有厂商 kl 的手柄 / 遥控器) 的返回键在 Android 层就是 BACK,
+            // 之前它落在未映射分支里被静默丢弃, 这里并入虚拟手柄的同一个 select / back 位
+            KeyEvent.KEYCODE_BACK -> 0x0400
+            KeyEvent.KEYCODE_BUTTON_START -> 0x0800 // start
+            KeyEvent.KEYCODE_BUTTON_MODE -> 0x1000 // guide
+            KeyEvent.KEYCODE_BUTTON_THUMBL -> 0x2000 // left stick
+            KeyEvent.KEYCODE_BUTTON_THUMBR -> 0x4000 // right stick
+            KeyEvent.KEYCODE_DPAD_UP -> BIT_DPAD_UP
+            KeyEvent.KEYCODE_DPAD_DOWN -> BIT_DPAD_DOWN
+            KeyEvent.KEYCODE_DPAD_LEFT -> BIT_DPAD_LEFT
+            KeyEvent.KEYCODE_DPAD_RIGHT -> BIT_DPAD_RIGHT
+            else -> null
+        }
 
-    /**
-     * Hat-switch value for the current dpad directions:
-     *      8 1 2
-     *      7 0 3
-     *      6 5 4
-     */
+    /** Hat-switch value for the current dpad directions: 8 1 2 7 0 3 6 5 4 */
     fun dpadValue(buttons: Int): Int {
         val up = buttons and BIT_DPAD_UP != 0
         val down = buttons and BIT_DPAD_DOWN != 0
@@ -190,20 +221,21 @@ object GamepadHid {
 }
 
 /**
- * Captures gamepad key/motion events from the controller-side device and forwards
- * them as a UHID virtual gamepad. A UHID_CREATE is sent lazily on the first event
- * of a controller; UHID_INPUT on every state change; UHID_DESTROY on [destroy].
+ * Captures gamepad key/motion events from the controller-side device and forwards them as a UHID
+ * virtual gamepad. A UHID_CREATE is sent lazily on the first event of a controller; UHID_INPUT on
+ * every state change; UHID_DESTROY on [destroy].
  */
 class GamepadInputHandler(
     private val scope: CoroutineScope,
     private val deviceName: () -> String,
-    private val onUhidCreate: suspend (
-        id: Int,
-        vendorId: Int,
-        productId: Int,
-        name: String,
-        reportDesc: ByteArray,
-    ) -> Unit,
+    private val onUhidCreate:
+        suspend (
+            id: Int,
+            vendorId: Int,
+            productId: Int,
+            name: String,
+            reportDesc: ByteArray,
+        ) -> Unit,
     private val onUhidInput: suspend (id: Int, data: ByteArray) -> Unit,
     private val onUhidDestroy: suspend (id: Int) -> Unit,
     private val onDebugChanged: ((String) -> Unit)? = null,
@@ -246,16 +278,18 @@ class GamepadInputHandler(
 
         slot.axisLeftX = readAxis(device, event, MotionEvent.AXIS_X, 65535) ?: slot.axisLeftX
         slot.axisLeftY = readAxis(device, event, MotionEvent.AXIS_Y, 65535) ?: slot.axisLeftY
-        slot.axisRightX = readAxis(device, event, MotionEvent.AXIS_RX, 65535)
-            ?: readAxis(device, event, MotionEvent.AXIS_Z, 65535)
-                    ?: slot.axisRightX
-        slot.axisRightY = readAxis(device, event, MotionEvent.AXIS_RY, 65535)
-            ?: readAxis(device, event, MotionEvent.AXIS_RZ, 65535)
-                    ?: slot.axisRightY
-        slot.axisLeftTrigger = readAxis(device, event, MotionEvent.AXIS_LTRIGGER, 32767)
-            ?: slot.axisLeftTrigger
-        slot.axisRightTrigger = readAxis(device, event, MotionEvent.AXIS_RTRIGGER, 32767)
-            ?: slot.axisRightTrigger
+        slot.axisRightX =
+            readAxis(device, event, MotionEvent.AXIS_RX, 65535)
+                ?: readAxis(device, event, MotionEvent.AXIS_Z, 65535)
+                ?: slot.axisRightX
+        slot.axisRightY =
+            readAxis(device, event, MotionEvent.AXIS_RY, 65535)
+                ?: readAxis(device, event, MotionEvent.AXIS_RZ, 65535)
+                ?: slot.axisRightY
+        slot.axisLeftTrigger =
+            readAxis(device, event, MotionEvent.AXIS_LTRIGGER, 32767) ?: slot.axisLeftTrigger
+        slot.axisRightTrigger =
+            readAxis(device, event, MotionEvent.AXIS_RTRIGGER, 32767) ?: slot.axisRightTrigger
 
         // D-pad: some controllers report it only as a hat axis (AXIS_HAT_X/Y),
         // while others (or the OS compatibility layer) report it as KEYCODE_DPAD_*
@@ -374,8 +408,8 @@ class GamepadInputHandler(
     ): Int? {
         // Only consider axes the controller actually exposes (via its motion ranges),
         // so an absent axis falls through to the next fallback axis.
-        val range = device?.let { runCatching { it.getMotionRange(axis) }.getOrNull() }
-            ?: return null
+        val range =
+            device?.let { runCatching { it.getMotionRange(axis) }.getOrNull() } ?: return null
         val value = event.getAxisValue(axis)
         val min = range.min
         val max = range.max

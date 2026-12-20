@@ -12,12 +12,12 @@ import java.util.Locale
  * 应用内语言的唯一入口
  *
  * 分两条路径:
- * - API 33+: 交给系统的「按应用设定语言」, 由框架持久化并应用到全进程
- *   (Activity / Service / Application / 系统设置), 框架会下发 locale 配置变更并重建组件
+ * - API 33+: 交给系统的「按应用设定语言」, 由框架持久化并应用到全进程 (Activity / Service / Application / 系统设置), 框架会下发 locale
+ *   配置变更并重建组件
  * - API 26-32: 自己持久化到 SharedPreferences, 由 [LocalizedActivity] 包装 base context 生效
  *
- * [SUPPORTED_TAGS] 必须与 res/xml/locales_config.xml 及 values-xx 资源目录一致
- * (`:app:preBuild` 的 verifyAppLocaleWiring 会校验)
+ * [SUPPORTED_TAGS] 必须与 res/xml/locales_config.xml 及 values-xx 资源目录一致 (`:app:preBuild` 的
+ * verifyAppLocaleWiring 会校验)
  */
 object AppLocale {
     /** 跟随系统 */
@@ -46,12 +46,12 @@ object AppLocale {
         if (prefs.getBoolean(KEY_FRAMEWORK_UNAVAILABLE, false)) return null
         return runCatching {
             context.getSystemService(LocaleManager::class.java)?.applicationLocales
-        }.getOrNull()
+        }
+            .getOrNull()
     }
 
     private fun localeListOf(tag: String) =
-        if (tag.isEmpty()) LocaleList.getEmptyLocaleList()
-        else LocaleList.forLanguageTags(tag)
+        if (tag.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
 
     /**
      * 当前应用内语言, 空字符串表示跟随系统
@@ -61,9 +61,7 @@ object AppLocale {
     fun currentTag(context: Context): String =
         frameworkLocales(context)?.toLanguageTags() ?: storedTag(context)
 
-    /**
-     * 设置应用内语言, 空字符串表示跟随系统
-     */
+    /** 设置应用内语言, 空字符串表示跟随系统 */
     fun setTag(context: Context, tag: String) {
         // 始终写本地镜像: 供低于 33 使用, 也供框架异常时降级
         prefs(context).edit { putString(KEY_LANGUAGE_TAG, tag) }
@@ -71,13 +69,14 @@ object AppLocale {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
 
         runCatching {
-            context.getSystemService(LocaleManager::class.java)
-                ?.setApplicationLocales(localeListOf(tag))
-                ?: error("LocaleManager unavailable")
-        }.onFailure {
-            // 框架调用失败时固定走包装路径, 避免出现「设置了但不生效」的死状态
-            prefs(context).edit { putBoolean(KEY_FRAMEWORK_UNAVAILABLE, true) }
+            context
+                .getSystemService(LocaleManager::class.java)
+                ?.setApplicationLocales(localeListOf(tag)) ?: error("LocaleManager unavailable")
         }
+            .onFailure {
+                // 框架调用失败时固定走包装路径, 避免出现「设置了但不生效」的死状态
+                prefs(context).edit { putBoolean(KEY_FRAMEWORK_UNAVAILABLE, true) }
+            }
     }
 
     /**
@@ -94,7 +93,7 @@ object AppLocale {
         return context.createConfigurationContext(
             Configuration(context.resources.configuration).apply {
                 setLocale(Locale.forLanguageTag(tag))
-            },
+            }
         )
     }
 }

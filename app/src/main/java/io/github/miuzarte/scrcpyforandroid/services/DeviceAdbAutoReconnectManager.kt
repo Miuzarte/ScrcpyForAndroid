@@ -11,7 +11,7 @@ internal class DeviceAdbAutoReconnectManager(
     private val controller: ConnectionController,
     private val stateStore: ConnectionStateStore,
     private val backgroundRunner: DeviceAdbBackgroundRunner = DeviceAdbBackgroundRunner(),
-): Closeable {
+) : Closeable {
 
     /**
      * 判断是否应该自动重连
@@ -21,8 +21,8 @@ internal class DeviceAdbAutoReconnectManager(
      */
     fun shouldAutoReconnect(connectionType: DeviceConnectionType): Boolean {
         return when (connectionType) {
-            DeviceConnectionType.LAN -> true  // 无线连接支持自动重连
-            DeviceConnectionType.USB -> false  // USB 连接跳过自动重连
+            DeviceConnectionType.LAN -> true // 无线连接支持自动重连
+            DeviceConnectionType.USB -> false // USB 连接跳过自动重连
         }
     }
 
@@ -59,8 +59,8 @@ internal class DeviceAdbAutoReconnectManager(
             onReconnectFailure = onReconnectFailure,
             shouldAutoReconnect = {
                 shouldAutoReconnect(connectionType) &&
-                        stateStore.state.value.disconnectCause != DisconnectCause.User &&
-                        stateStore.state.value.disconnectCause != DisconnectCause.KillAdbOnClose
+                    stateStore.state.value.disconnectCause != DisconnectCause.User &&
+                    stateStore.state.value.disconnectCause != DisconnectCause.KillAdbOnClose
             },
         )
     }
@@ -78,7 +78,8 @@ internal class DeviceAdbAutoReconnectManager(
         discoverConnectService: suspend () -> Pair<String, Int>?,
         onMdnsPortChanged: suspend (host: String, oldPort: Int, newPort: Int) -> Unit,
         onKnownDeviceReconnected: suspend (DeviceShortcut) -> Unit,
-        onDiscoveredDeviceReconnected: suspend (host: String, port: Int, knownDevice: DeviceShortcut) -> Unit,
+        onDiscoveredDeviceReconnected:
+            suspend (host: String, port: Int, knownDevice: DeviceShortcut) -> Unit,
         retryIntervalMs: Long,
     ) {
         backgroundRunner.runAutoReconnectLoop(
@@ -86,8 +87,8 @@ internal class DeviceAdbAutoReconnectManager(
             isForeground = isForeground,
             isAutoReconnectEnabled = {
                 isAutoReconnectEnabled() &&
-                        stateStore.state.value.disconnectCause != DisconnectCause.User &&
-                        stateStore.state.value.disconnectCause != DisconnectCause.KillAdbOnClose
+                    stateStore.state.value.disconnectCause != DisconnectCause.User &&
+                    stateStore.state.value.disconnectCause != DisconnectCause.KillAdbOnClose
             },
             isBusy = isBusy,
             isAdbConnecting = isAdbConnecting,
@@ -100,7 +101,13 @@ internal class DeviceAdbAutoReconnectManager(
             discoverConnectService = discoverConnectService,
             onMdnsPortChanged = onMdnsPortChanged,
             connectKnownShortcut = { device, addressTarget ->
-                if (!controller.runAutoAdbConnect(addressTarget.host, addressTarget.port, connectTimeoutMs)) {
+                if (
+                    !controller.runAutoAdbConnect(
+                        addressTarget.host,
+                        addressTarget.port,
+                        connectTimeoutMs,
+                    )
+                ) {
                     false
                 } else {
                     controller.handleAdbConnected(

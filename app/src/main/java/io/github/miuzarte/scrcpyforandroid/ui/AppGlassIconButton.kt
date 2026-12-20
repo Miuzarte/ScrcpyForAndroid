@@ -39,19 +39,22 @@ fun AppGlassIconButton(
     }
     GlassIconButton(
         onClick = {},
-        modifier = modifier
-            .clearAndSetSemantics {
-                this.contentDescription = contentDescription
-                role = Role.Button
-                disabled()
-            }
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                    }
+        modifier =
+            modifier
+                .clearAndSetSemantics {
+                    this.contentDescription = contentDescription
+                    role = Role.Button
+                    disabled()
                 }
-            },
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent(PointerEventPass.Initial).changes.forEach {
+                                it.consume()
+                            }
+                        }
+                    }
+                },
         content = content,
     )
 }

@@ -5,11 +5,11 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /**
  * TouchEventHandler
@@ -28,15 +28,16 @@ class TouchEventHandler(
     private val pointerLabels: LinkedHashMap<Int, Int>,
     private var nextPointerLabel: Int,
     private val mouseHoverEnabled: Boolean,
-    private val onInjectTouch: suspend (
-        action: Int,
-        pointerId: Long,
-        x: Int,
-        y: Int,
-        pressure: Float,
-        actionButton: Int,
-        buttons: Int,
-    ) -> Unit,
+    private val onInjectTouch:
+        suspend (
+            action: Int,
+            pointerId: Long,
+            x: Int,
+            y: Int,
+            pressure: Float,
+            actionButton: Int,
+            buttons: Int,
+        ) -> Unit,
     private val onBackOrScreenOn: suspend (action: Int) -> Unit,
     private val onActiveTouchCountChanged: (Int) -> Unit,
     private val onActiveTouchDebugChanged: (String) -> Unit,
@@ -92,10 +93,10 @@ class TouchEventHandler(
 
     private fun isMouseLikeEvent(event: MotionEvent): Boolean {
         return event.isFromSource(InputDevice.SOURCE_MOUSE) ||
-                event.actionMasked == MotionEvent.ACTION_HOVER_ENTER ||
-                event.actionMasked == MotionEvent.ACTION_HOVER_MOVE ||
-                event.actionMasked == MotionEvent.ACTION_HOVER_EXIT ||
-                event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE
+            event.actionMasked == MotionEvent.ACTION_HOVER_ENTER ||
+            event.actionMasked == MotionEvent.ACTION_HOVER_MOVE ||
+            event.actionMasked == MotionEvent.ACTION_HOVER_EXIT ||
+            event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE
     }
 
     private data class ContentBounds(
@@ -106,11 +107,12 @@ class TouchEventHandler(
     )
 
     private fun calculateContentBounds(): ContentBounds {
-        val sessionAspect = if (session.height == 0) {
-            16f / 9f
-        } else {
-            session.width.toFloat() / session.height.toFloat()
-        }
+        val sessionAspect =
+            if (session.height == 0) {
+                16f / 9f
+            } else {
+                session.width.toFloat() / session.height.toFloat()
+            }
         val containerWidth = touchAreaSize.width.toFloat()
         val containerHeight = touchAreaSize.height.toFloat()
         val containerAspect = containerWidth / containerHeight
@@ -133,10 +135,14 @@ class TouchEventHandler(
     private fun mapToDevice(rawX: Float, rawY: Float, bounds: ContentBounds): Pair<Int, Int> {
         val normalizedX = ((rawX - bounds.left) / bounds.width).coerceIn(0f, 1f)
         val normalizedY = ((rawY - bounds.top) / bounds.height).coerceIn(0f, 1f)
-        val x = (normalizedX * (session.width - 1).coerceAtLeast(0)).roundToInt()
-            .coerceIn(0, (session.width - 1).coerceAtLeast(0))
-        val y = (normalizedY * (session.height - 1).coerceAtLeast(0)).roundToInt()
-            .coerceIn(0, (session.height - 1).coerceAtLeast(0))
+        val x =
+            (normalizedX * (session.width - 1).coerceAtLeast(0))
+                .roundToInt()
+                .coerceIn(0, (session.width - 1).coerceAtLeast(0))
+        val y =
+            (normalizedY * (session.height - 1).coerceAtLeast(0))
+                .roundToInt()
+                .coerceIn(0, (session.height - 1).coerceAtLeast(0))
         return x to y
     }
 
@@ -157,17 +163,18 @@ class TouchEventHandler(
             onActiveTouchDebugChanged("")
             return
         }
-        val debug = activePointerIds
-            .sortedBy { getPointerLabel(it) }
-            .joinToString(separator = "\n") { pointerId ->
-                val label = getPointerLabel(pointerId)
-                val pos = activePointerDevicePositions[pointerId]
-                if (pos == null) {
-                    "#$label(id=$pointerId):?"
-                } else {
-                    "#$label(id=$pointerId):${pos.first},${pos.second}"
+        val debug =
+            activePointerIds
+                .sortedBy { getPointerLabel(it) }
+                .joinToString(separator = "\n") { pointerId ->
+                    val label = getPointerLabel(pointerId)
+                    val pos = activePointerDevicePositions[pointerId]
+                    if (pos == null) {
+                        "#$label(id=$pointerId):?"
+                    } else {
+                        "#$label(id=$pointerId):${pos.first},${pos.second}"
+                    }
                 }
-            }
         onActiveTouchDebugChanged(debug)
     }
 
@@ -181,65 +188,66 @@ class TouchEventHandler(
         val pressure = event.getPressure(0).coerceIn(0f, 1f)
         val buttons = event.buttonState
         val actionButton = event.actionButton
-        val isHoverMotion = when (event.actionMasked) {
-            MotionEvent.ACTION_HOVER_ENTER,
-            MotionEvent.ACTION_HOVER_MOVE,
-            MotionEvent.ACTION_HOVER_EXIT,
-                -> true
+        val isHoverMotion =
+            when (event.actionMasked) {
+                MotionEvent.ACTION_HOVER_ENTER,
+                MotionEvent.ACTION_HOVER_MOVE,
+                MotionEvent.ACTION_HOVER_EXIT -> true
 
-            MotionEvent.ACTION_MOVE -> buttons == 0
-            else -> false
-        }
+                MotionEvent.ACTION_MOVE -> buttons == 0
+                else -> false
+            }
 
         if (!mouseHoverEnabled && isHoverMotion) {
             return true
         }
 
-        if (actionButton == MotionEvent.BUTTON_SECONDARY ||
-            buttons and MotionEvent.BUTTON_SECONDARY != 0
+        if (
+            actionButton == MotionEvent.BUTTON_SECONDARY ||
+                buttons and MotionEvent.BUTTON_SECONDARY != 0
         ) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN,
-                MotionEvent.ACTION_BUTTON_PRESS,
-                    -> {
+                MotionEvent.ACTION_BUTTON_PRESS -> {
                     coroutineScope.launch {
                         runCatching {
                             onBackOrScreenOn(0)
-                        }.onFailure { e ->
-                            Log.w(FULLSCREEN_TOUCH_LOG_TAG, "mouse secondary down failed", e)
                         }
+                            .onFailure { e ->
+                                Log.w(FULLSCREEN_TOUCH_LOG_TAG, "mouse secondary down failed", e)
+                            }
                     }
                 }
 
                 MotionEvent.ACTION_UP,
-                MotionEvent.ACTION_BUTTON_RELEASE,
-                    -> {
+                MotionEvent.ACTION_BUTTON_RELEASE -> {
                     coroutineScope.launch {
                         runCatching {
                             onBackOrScreenOn(1)
-                        }.onFailure { e ->
-                            Log.w(FULLSCREEN_TOUCH_LOG_TAG, "mouse secondary up failed", e)
                         }
+                            .onFailure { e ->
+                                Log.w(FULLSCREEN_TOUCH_LOG_TAG, "mouse secondary up failed", e)
+                            }
                     }
                 }
             }
             return true
         }
 
-        val injectAction = when (event.actionMasked) {
-            MotionEvent.ACTION_HOVER_ENTER -> MotionEvent.ACTION_HOVER_ENTER
-            MotionEvent.ACTION_HOVER_MOVE -> MotionEvent.ACTION_HOVER_MOVE
-            MotionEvent.ACTION_HOVER_EXIT -> MotionEvent.ACTION_HOVER_EXIT
-            MotionEvent.ACTION_DOWN -> MotionEvent.ACTION_DOWN
-            MotionEvent.ACTION_UP -> MotionEvent.ACTION_UP
-            MotionEvent.ACTION_MOVE -> MotionEvent.ACTION_MOVE
+        val injectAction =
+            when (event.actionMasked) {
+                MotionEvent.ACTION_HOVER_ENTER -> MotionEvent.ACTION_HOVER_ENTER
+                MotionEvent.ACTION_HOVER_MOVE -> MotionEvent.ACTION_HOVER_MOVE
+                MotionEvent.ACTION_HOVER_EXIT -> MotionEvent.ACTION_HOVER_EXIT
+                MotionEvent.ACTION_DOWN -> MotionEvent.ACTION_DOWN
+                MotionEvent.ACTION_UP -> MotionEvent.ACTION_UP
+                MotionEvent.ACTION_MOVE -> MotionEvent.ACTION_MOVE
 
-            MotionEvent.ACTION_BUTTON_PRESS,
-            MotionEvent.ACTION_BUTTON_RELEASE,
-                -> return true
+                MotionEvent.ACTION_BUTTON_PRESS,
+                MotionEvent.ACTION_BUTTON_RELEASE -> return true
 
-            else -> return true
-        }
+                else -> return true
+            }
 
         coroutineScope.launch {
             runCatching {
@@ -252,9 +260,10 @@ class TouchEventHandler(
                     actionButton,
                     buttons,
                 )
-            }.onFailure { e ->
-                Log.w(FULLSCREEN_TOUCH_LOG_TAG, "handleMouseEvent failed", e)
             }
+                .onFailure { e ->
+                    Log.w(FULLSCREEN_TOUCH_LOG_TAG, "handleMouseEvent failed", e)
+                }
         }
         return true
     }
@@ -267,9 +276,14 @@ class TouchEventHandler(
         coroutineScope.launch {
             runCatching {
                 onInjectTouch(UiMotionActions.UP, pointerId.toLong(), x, y, 0f, 0, 0)
-            }.onFailure { e ->
-                Log.w(FULLSCREEN_TOUCH_LOG_TAG, "releasePointer failed for pointerId=$pointerId", e)
             }
+                .onFailure { e ->
+                    Log.w(
+                        FULLSCREEN_TOUCH_LOG_TAG,
+                        "releasePointer failed for pointerId=$pointerId",
+                        e,
+                    )
+                }
         }
         activePointerIds -= pointerId
         activePointerPositions.remove(pointerId)
@@ -308,7 +322,8 @@ class TouchEventHandler(
 
     private fun getEndedPointerId(event: MotionEvent): Int? {
         return when (event.actionMasked) {
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> event.getPointerId(event.actionIndex)
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_POINTER_UP -> event.getPointerId(event.actionIndex)
             else -> null
         }
     }
@@ -342,13 +357,14 @@ class TouchEventHandler(
                             0,
                             0,
                         )
-                    }.onFailure { e ->
-                        Log.w(
-                            FULLSCREEN_TOUCH_LOG_TAG,
-                            "handlePointerDown failed for pointerId=$pointerId",
-                            e,
-                        )
                     }
+                        .onFailure { e ->
+                            Log.w(
+                                FULLSCREEN_TOUCH_LOG_TAG,
+                                "handlePointerDown failed for pointerId=$pointerId",
+                                e,
+                            )
+                        }
                 }
             }
         }
@@ -373,14 +389,15 @@ class TouchEventHandler(
             pendingMoveJobs[pointerId] = coroutineScope.launch {
                 runCatching {
                     onInjectTouch(UiMotionActions.MOVE, pointerId.toLong(), x, y, pressure, 0, 0)
-                }.onFailure { e ->
-                    if (e is CancellationException) throw e
-                    Log.w(
-                        FULLSCREEN_TOUCH_LOG_TAG,
-                        "handlePointerMove failed for pointerId=$pointerId",
-                        e,
-                    )
                 }
+                    .onFailure { e ->
+                        if (e is CancellationException) throw e
+                        Log.w(
+                            FULLSCREEN_TOUCH_LOG_TAG,
+                            "handlePointerMove failed for pointerId=$pointerId",
+                            e,
+                        )
+                    }
             }
         }
     }
@@ -397,5 +414,4 @@ class TouchEventHandler(
             releasePointer(endedPointerId, bounds)
         }
     }
-
 }

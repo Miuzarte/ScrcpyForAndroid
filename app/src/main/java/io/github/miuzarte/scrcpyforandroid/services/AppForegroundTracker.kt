@@ -11,7 +11,7 @@ import android.util.Log
  *
  * 回到前台时通知当前 [AppRuntime.scrcpy] 读取一次剪贴板
  */
-internal object AppForegroundTracker: Application.ActivityLifecycleCallbacks {
+internal object AppForegroundTracker : Application.ActivityLifecycleCallbacks {
     private const val TAG = "AppForeground"
 
     private var registeredApplication: Application? = null

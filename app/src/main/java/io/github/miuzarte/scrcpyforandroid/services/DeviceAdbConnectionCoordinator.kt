@@ -7,17 +7,17 @@ import io.github.miuzarte.scrcpyforandroid.models.DeviceConnectionType
 import io.github.miuzarte.scrcpyforandroid.nativecore.AdbPairingResult
 import io.github.miuzarte.scrcpyforandroid.nativecore.NativeAdbService
 import io.github.miuzarte.scrcpyforandroid.storage.ScrcpyOptions
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.parcelize.Parcelize
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.parcelize.Parcelize
 
 @Parcelize
 internal data class DeviceAdbSessionState(
@@ -29,16 +29,17 @@ internal data class DeviceAdbSessionState(
     val connectedScrcpyProfileId: String = ScrcpyOptions.GLOBAL_PROFILE_ID,
     val audioForwardingSupported: Boolean = true,
     val cameraMirroringSupported: Boolean = true,
-): Parcelable
+) : Parcelable
 
 internal class DeviceAdbConnectionCoordinator(
-    private val adbService: NativeAdbService = NativeAdbService,
+    private val adbService: NativeAdbService = NativeAdbService
 ) {
     suspend fun connectWithTimeout(host: String, port: Int, timeoutMs: Long) {
         withContext(Dispatchers.IO) {
             val resolved = resolveHost(host)
             // 不再使用 withTimeout 包裹, 因为 Java 阻塞 Socket 无法被协程取消中断
-            // 超时由 socket.connect(address, timeoutMs) 自身控制, 取消由 NativeAdbService.cancelPendingConnect() 处理
+            // 超时由 socket.connect(address, timeoutMs) 自身控制, 取消由
+            // NativeAdbService.cancelPendingConnect() 处理
             adbService.connect(resolved, port, timeout = timeoutMs.milliseconds)
         }
     }
@@ -59,12 +60,13 @@ internal class DeviceAdbConnectionCoordinator(
     ): ConnectionTarget {
         return withContext(Dispatchers.IO) {
             // 创建 USB 连接目标
-            val target = ConnectionTarget(
-                host = String.format("0x%04X/0x%04X", usbDevice.vendorId, usbDevice.productId),
-                port = 0,
-                deviceId = usbDevice.deviceId,
-                connectionType = DeviceConnectionType.USB,
-            )
+            val target =
+                ConnectionTarget(
+                    host = String.format("0x%04X/0x%04X", usbDevice.vendorId, usbDevice.productId),
+                    port = 0,
+                    deviceId = usbDevice.deviceId,
+                    connectionType = DeviceConnectionType.USB,
+                )
 
             // 通过 USB 流连接
             adbService.connectUsb(inputStream, outputStream, usbDevice.deviceId, abortHandshake)
@@ -118,12 +120,10 @@ internal class DeviceAdbConnectionCoordinator(
     }
 
     private fun resolveHost(host: String): String {
-        val bareHost = if (host.startsWith('[') && host.endsWith(']'))
-            host.substring(1, host.length - 1)
-        else
-            host
-        return runCatching { InetAddress.getByName(bareHost).hostAddress }
-            .getOrDefault(host)
+        val bareHost =
+            if (host.startsWith('[') && host.endsWith(']')) host.substring(1, host.length - 1)
+            else host
+        return runCatching { InetAddress.getByName(bareHost).hostAddress }.getOrDefault(host)
     }
 
     suspend fun isConnected(timeoutMs: Long): Boolean {
@@ -135,9 +135,8 @@ internal class DeviceAdbConnectionCoordinator(
     }
 
     /**
-     * 真实链路探测: 限时执行一次 no-op shell 往返
-     * 标志位查询无法发现 TCP 半开 (对端掉电不发 FIN) 导致的假死连接;
-     * 探测超时/失败即判定断开, 由 keepAlive 循环走既有断开+自动重连链路
+     * 真实链路探测: 限时执行一次 no-op shell 往返 标志位查询无法发现 TCP 半开 (对端掉电不发 FIN) 导致的假死连接; 探测超时/失败即判定断开, 由
+     * keepAlive 循环走既有断开+自动重连链路
      */
     suspend fun probeConnection(timeoutMs: Long): Boolean {
         return withContext(Dispatchers.IO) {
@@ -151,11 +150,12 @@ internal class DeviceAdbConnectionCoordinator(
         return withContext(Dispatchers.IO) {
             val resolved = resolveHost(host)
             runCatching {
-                Socket().use { socket ->
-                    socket.connect(InetSocketAddress(resolved, port), timeoutMs)
-                    true
+                    Socket().use { socket ->
+                        socket.connect(InetSocketAddress(resolved, port), timeoutMs)
+                        true
+                    }
                 }
-            }.getOrDefault(false)
+                .getOrDefault(false)
         }
     }
 

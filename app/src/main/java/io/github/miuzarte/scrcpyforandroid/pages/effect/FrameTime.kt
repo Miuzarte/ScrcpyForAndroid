@@ -3,9 +3,7 @@ package io.github.miuzarte.scrcpyforandroid.pages.effect
 import androidx.compose.runtime.*
 
 @Composable
-internal fun rememberFrameTimeSeconds(
-    playing: Boolean = true,
-): () -> Float {
+internal fun rememberFrameTimeSeconds(playing: Boolean = true): () -> Float {
     var time by remember { mutableFloatStateOf(0f) }
     var startOffset by remember { mutableFloatStateOf(0f) }
 

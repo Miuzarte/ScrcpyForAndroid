@@ -12,19 +12,17 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Decoder always renders into a persistent SurfaceTexture-backed Surface.
- * UI surfaces are display-only targets fed from that persistent texture via EGL.
+ * Decoder always renders into a persistent SurfaceTexture-backed Surface. UI surfaces are
+ * display-only targets fed from that persistent texture via EGL.
  */
 class PersistentVideoRenderer {
     private val tag = "PersistentVideoRenderer"
     private val renderThread = HandlerThread("PersistentVideoRenderer").apply { start() }
     private val handler = Handler(renderThread.looper)
 
-    @Volatile
-    private var initialized = false
+    @Volatile private var initialized = false
 
-    @Volatile
-    private var released = false
+    @Volatile private var released = false
 
     private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
@@ -72,12 +70,12 @@ class PersistentVideoRenderer {
      * + Surface), returning a fresh [Surface] for a new MediaCodec to render into.
      *
      * This is needed because some OMX decoders (notably MTK) fail when a new codec is configured
-     * against a surface that still has pending buffers from a previously released codec.
-     * By recreating the underlying SurfaceTexture + texture, the new codec gets a clean buffer
-     * queue with no leftover state.
+     * against a surface that still has pending buffers from a previously released codec. By
+     * recreating the underlying SurfaceTexture + texture, the new codec gets a clean buffer queue
+     * with no leftover state.
      *
-     * - Must be called after the old decoder has been released, so no producer is writing to
-     *   the old surface at the same time.
+     * - Must be called after the old decoder has been released, so no producer is writing to the
+     *   old surface at the same time.
      * - Runs on the renderer HandlerThread (via [handler]) so it is serialized with [drawFrame].
      * - EGL context, display/record EGL surfaces, and the shader program are preserved; only
      *   `oesTextureId` / `decoderSurfaceTexture` / `decoderSurface` are recreated.
@@ -128,21 +126,22 @@ class PersistentVideoRenderer {
 
         // Recreate from scratch (mirrors initializeLocked lines 243-259)
         oesTextureId = createExternalTexture()
-        decoderSurfaceTexture = SurfaceTexture(oesTextureId).apply {
-            setOnFrameAvailableListener(
-                {
-                    val n = frameAvailableCount.incrementAndGet()
-                    if (n == 1L || n % 120L == 0L) {
-                        Log.i(
-                            tag,
-                            "onFrameAvailable(): available=$n consumed=${frameConsumedCount.get()} rendered=${frameRenderedCount.get()} display=${displaySurfaceId != null}",
-                        )
-                    }
-                    drawFrame()
-                },
-                handler,
-            )
-        }
+        decoderSurfaceTexture =
+            SurfaceTexture(oesTextureId).apply {
+                setOnFrameAvailableListener(
+                    {
+                        val n = frameAvailableCount.incrementAndGet()
+                        if (n == 1L || n % 120L == 0L) {
+                            Log.i(
+                                tag,
+                                "onFrameAvailable(): available=$n consumed=${frameConsumedCount.get()} rendered=${frameRenderedCount.get()} display=${displaySurfaceId != null}",
+                            )
+                        }
+                        drawFrame()
+                    },
+                    handler,
+                )
+            }
         decoderSurface = Surface(decoderSurfaceTexture)
         Log.i(tag, "recreateDecoderSurfaceLocked(): decoder surface rebuilt, texture=$oesTextureId")
     }
@@ -155,25 +154,24 @@ class PersistentVideoRenderer {
         Log.i(
             tag,
             "attachDisplaySurface(): request surfaceId=$newId " +
-                    "size=${requestedWidth}x$requestedHeight old=${displaySurfaceId}",
+                "size=${requestedWidth}x$requestedHeight old=${displaySurfaceId}",
         )
         handler.post {
             if (released || !surface.isValid) return@post
             if (
                 displaySurfaceId == newId &&
-                displaySurface === surface &&
-                displayEglSurface !== EGL14.EGL_NO_SURFACE
+                    displaySurface === surface &&
+                    displayEglSurface !== EGL14.EGL_NO_SURFACE
             ) {
                 if (
-                    displaySurfaceWidth != requestedWidth ||
-                    displaySurfaceHeight != requestedHeight
+                    displaySurfaceWidth != requestedWidth || displaySurfaceHeight != requestedHeight
                 ) {
                     displaySurfaceWidth = requestedWidth
                     displaySurfaceHeight = requestedHeight
                     Log.i(
                         tag,
                         "attachDisplaySurface(): update viewport surfaceId=$newId " +
-                                "size=${requestedWidth}x$requestedHeight",
+                            "size=${requestedWidth}x$requestedHeight",
                     )
                     drawFrame()
                 }
@@ -184,17 +182,18 @@ class PersistentVideoRenderer {
             displaySurfaceId = newId
             displaySurfaceWidth = requestedWidth
             displaySurfaceHeight = requestedHeight
-            displayEglSurface = EGL14.eglCreateWindowSurface(
-                eglDisplay,
-                eglConfig,
-                surface,
-                intArrayOf(EGL14.EGL_NONE),
-                0,
-            )
+            displayEglSurface =
+                EGL14.eglCreateWindowSurface(
+                    eglDisplay,
+                    eglConfig,
+                    surface,
+                    intArrayOf(EGL14.EGL_NONE),
+                    0,
+                )
             Log.i(
                 tag,
                 "attachDisplaySurface(): attached surfaceId=$newId " +
-                        "size=${requestedWidth}x$requestedHeight",
+                    "size=${requestedWidth}x$requestedHeight",
             )
             drawFrame()
         }
@@ -224,10 +223,7 @@ class PersistentVideoRenderer {
     ) {
         ensureInitialized()
         val newId = System.identityHashCode(surface)
-        if (recordSurfaceId == newId &&
-            recordWidth == width &&
-            recordHeight == height
-        ) {
+        if (recordSurfaceId == newId && recordWidth == width && recordHeight == height) {
             onRecordFrameRendered = onFrameRendered
             return
         }
@@ -240,13 +236,14 @@ class PersistentVideoRenderer {
             recordWidth = width.coerceAtLeast(1)
             recordHeight = height.coerceAtLeast(1)
             onRecordFrameRendered = onFrameRendered
-            recordEglSurface = EGL14.eglCreateWindowSurface(
-                eglDisplay,
-                eglConfig,
-                surface,
-                intArrayOf(EGL14.EGL_NONE),
-                0,
-            )
+            recordEglSurface =
+                EGL14.eglCreateWindowSurface(
+                    eglDisplay,
+                    eglConfig,
+                    surface,
+                    intArrayOf(EGL14.EGL_NONE),
+                    0,
+                )
             Log.i(tag, "attachRecordSurface(): attached surfaceId=$newId")
             drawFrame()
         }
@@ -329,49 +326,58 @@ class PersistentVideoRenderer {
 
         val configs = arrayOfNulls<EGLConfig>(1)
         val numConfigs = IntArray(1)
-        val attribs = intArrayOf(
-            EGL14.EGL_RENDERABLE_TYPE, 4,
-            EGL14.EGL_RED_SIZE, 8,
-            EGL14.EGL_GREEN_SIZE, 8,
-            EGL14.EGL_BLUE_SIZE, 8,
-            EGL14.EGL_ALPHA_SIZE, 8,
-            EGL14.EGL_NONE,
-        )
+        val attribs =
+            intArrayOf(
+                EGL14.EGL_RENDERABLE_TYPE,
+                4,
+                EGL14.EGL_RED_SIZE,
+                8,
+                EGL14.EGL_GREEN_SIZE,
+                8,
+                EGL14.EGL_BLUE_SIZE,
+                8,
+                EGL14.EGL_ALPHA_SIZE,
+                8,
+                EGL14.EGL_NONE,
+            )
         check(EGL14.eglChooseConfig(eglDisplay, attribs, 0, configs, 0, 1, numConfigs, 0))
         eglConfig = configs[0]
-        eglContext = EGL14.eglCreateContext(
-            eglDisplay,
-            eglConfig,
-            EGL14.EGL_NO_CONTEXT,
-            intArrayOf(0x3098, 2, EGL14.EGL_NONE),
-            0,
-        )
+        eglContext =
+            EGL14.eglCreateContext(
+                eglDisplay,
+                eglConfig,
+                EGL14.EGL_NO_CONTEXT,
+                intArrayOf(0x3098, 2, EGL14.EGL_NONE),
+                0,
+            )
         check(eglContext != EGL14.EGL_NO_CONTEXT)
-        eglPbufferSurface = EGL14.eglCreatePbufferSurface(
-            eglDisplay,
-            eglConfig,
-            intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE),
-            0,
-        )
+        eglPbufferSurface =
+            EGL14.eglCreatePbufferSurface(
+                eglDisplay,
+                eglConfig,
+                intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE),
+                0,
+            )
         check(eglPbufferSurface != EGL14.EGL_NO_SURFACE)
         check(EGL14.eglMakeCurrent(eglDisplay, eglPbufferSurface, eglPbufferSurface, eglContext))
 
         oesTextureId = createExternalTexture()
-        decoderSurfaceTexture = SurfaceTexture(oesTextureId).apply {
-            setOnFrameAvailableListener(
-                {
-                    val n = frameAvailableCount.incrementAndGet()
-                    if (n == 1L || n % 120L == 0L) {
-                        Log.i(
-                            tag,
-                            "onFrameAvailable(): available=$n consumed=${frameConsumedCount.get()} rendered=${frameRenderedCount.get()} display=${displaySurfaceId != null}",
-                        )
-                    }
-                    drawFrame()
-                },
-                handler,
-            )
-        }
+        decoderSurfaceTexture =
+            SurfaceTexture(oesTextureId).apply {
+                setOnFrameAvailableListener(
+                    {
+                        val n = frameAvailableCount.incrementAndGet()
+                        if (n == 1L || n % 120L == 0L) {
+                            Log.i(
+                                tag,
+                                "onFrameAvailable(): available=$n consumed=${frameConsumedCount.get()} rendered=${frameRenderedCount.get()} display=${displaySurfaceId != null}",
+                            )
+                        }
+                        drawFrame()
+                    },
+                    handler,
+                )
+            }
         decoderSurface = Surface(decoderSurfaceTexture)
         Log.i(tag, "initializeLocked(): decoder surface created")
 
@@ -431,8 +437,8 @@ class PersistentVideoRenderer {
                     Log.i(
                         tag,
                         "drawFrame(): rendered=$rendered consumed=${frameConsumedCount.get()} " +
-                                "available=${frameAvailableCount.get()} " +
-                                "viewport=${displaySurfaceWidth}x${displaySurfaceHeight}",
+                            "available=${frameAvailableCount.get()} " +
+                            "viewport=${displaySurfaceWidth}x${displaySurfaceHeight}",
                     )
                 }
             }
@@ -542,22 +548,36 @@ class PersistentVideoRenderer {
     }
 
     companion object {
-        private val VERTICES = ByteBuffer.allocateDirect(4 * 4 * 4)
-            .order(ByteOrder.nativeOrder())
-            .asFloatBuffer()
-            .apply {
-                put(
-                    floatArrayOf(
-                        -1f, -1f, 0f, 1f,
-                        1f, -1f, 1f, 1f,
-                        -1f, 1f, 0f, 0f,
-                        1f, 1f, 1f, 0f,
-                    ),
-                )
-                position(0)
-            }
+        private val VERTICES =
+            ByteBuffer.allocateDirect(4 * 4 * 4)
+                .order(ByteOrder.nativeOrder())
+                .asFloatBuffer()
+                .apply {
+                    put(
+                        floatArrayOf(
+                            -1f,
+                            -1f,
+                            0f,
+                            1f,
+                            1f,
+                            -1f,
+                            1f,
+                            1f,
+                            -1f,
+                            1f,
+                            0f,
+                            0f,
+                            1f,
+                            1f,
+                            1f,
+                            0f,
+                        )
+                    )
+                    position(0)
+                }
 
-        private const val VERTEX_SHADER = """
+        private const val VERTEX_SHADER =
+            """
             attribute vec4 aPosition;
             attribute vec4 aTexCoord;
             uniform mat4 uMvpMatrix;
@@ -569,7 +589,8 @@ class PersistentVideoRenderer {
             }
         """
 
-        private const val FRAGMENT_SHADER = """
+        private const val FRAGMENT_SHADER =
+            """
             #extension GL_OES_EGL_image_external : require
             precision mediump float;
             varying vec2 vTexCoord;

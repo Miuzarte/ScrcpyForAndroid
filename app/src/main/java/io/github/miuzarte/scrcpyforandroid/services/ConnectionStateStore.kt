@@ -43,12 +43,13 @@ internal class ConnectionStateStore {
     ) {
         update {
             it.copy(
-                adbSession = it.adbSession.copy(
-                    isConnected = true,
-                    currentTarget = target,
-                    connectedScrcpyProfileId = scrcpyProfileId,
-                    statusLine = "${target.host}:${target.port}",
-                ),
+                adbSession =
+                    it.adbSession.copy(
+                        isConnected = true,
+                        currentTarget = target,
+                        connectedScrcpyProfileId = scrcpyProfileId,
+                        statusLine = "${target.host}:${target.port}",
+                    ),
                 disconnectCause = null,
                 lastError = null,
             )
@@ -62,10 +63,11 @@ internal class ConnectionStateStore {
     ) {
         update {
             it.copy(
-                adbSession = DeviceAdbSessionState(
-                    statusLine = statusLine,
-                    connectedDeviceLabel = connectedDeviceLabel,
-                ),
+                adbSession =
+                    DeviceAdbSessionState(
+                        statusLine = statusLine,
+                        connectedDeviceLabel = connectedDeviceLabel,
+                    ),
                 disconnectCause = cause,
                 lastError = null,
             )

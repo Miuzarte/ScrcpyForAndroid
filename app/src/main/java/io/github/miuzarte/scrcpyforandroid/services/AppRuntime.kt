@@ -30,6 +30,7 @@ object AppRuntime {
 
     var scrcpy: Scrcpy? = null
         private set
+
     var currentConnectionTarget: ConnectionTarget? = null
     var currentConnectedDevice: ConnectedDeviceInfo? = null
 
@@ -52,27 +53,31 @@ object AppRuntime {
                 return Session(existingScrcpy, existingServices)
             }
 
-            val createdScrcpy = Scrcpy(
-                appContext = appContext,
-                initialSessionConfig = sessionConfig,
-            )
+            val createdScrcpy =
+                Scrcpy(
+                    appContext = appContext,
+                    initialSessionConfig = sessionConfig,
+                )
             val adbCoordinator = DeviceAdbConnectionCoordinator()
             val connectionStateStore = ConnectionStateStore()
-            val connectionController = ConnectionController(
-                scrcpy = createdScrcpy,
-                stateStore = connectionStateStore,
-                adbCoordinator = adbCoordinator,
-            )
-            val autoReconnectManager = DeviceAdbAutoReconnectManager(
-                controller = connectionController,
-                stateStore = connectionStateStore,
-            )
-            val services = DeviceConnectionServices(
-                adbCoordinator = adbCoordinator,
-                connectionStateStore = connectionStateStore,
-                connectionController = connectionController,
-                autoReconnectManager = autoReconnectManager,
-            )
+            val connectionController =
+                ConnectionController(
+                    scrcpy = createdScrcpy,
+                    stateStore = connectionStateStore,
+                    adbCoordinator = adbCoordinator,
+                )
+            val autoReconnectManager =
+                DeviceAdbAutoReconnectManager(
+                    controller = connectionController,
+                    stateStore = connectionStateStore,
+                )
+            val services =
+                DeviceConnectionServices(
+                    adbCoordinator = adbCoordinator,
+                    connectionStateStore = connectionStateStore,
+                    connectionController = connectionController,
+                    autoReconnectManager = autoReconnectManager,
+                )
             scrcpy = createdScrcpy
             sessionServices = services
             return Session(createdScrcpy, services)
@@ -82,8 +87,7 @@ object AppRuntime {
     /**
      * 收尾会话
      *
-     * 只应在 MainActivity 真正退出 (isFinishing) 时调用;
-     * Activity 重建 (配置变更) 不能走这里, 否则连接状态与自动重连会被重置
+     * 只应在 MainActivity 真正退出 (isFinishing) 时调用; Activity 重建 (配置变更) 不能走这里, 否则连接状态与自动重连会被重置
      */
     internal fun releaseSession() {
         synchronized(sessionLock) {
@@ -103,9 +107,10 @@ object AppRuntime {
     private val snackbarHostStateStack = mutableListOf<SnackbarHostState>()
 
     var snackbarHostState: SnackbarHostState?
-        get() = synchronized(snackbarHostStateLock) {
-            snackbarHostStateStack.lastOrNull()
-        }
+        get() =
+            synchronized(snackbarHostStateLock) {
+                snackbarHostStateStack.lastOrNull()
+            }
         set(value) {
             synchronized(snackbarHostStateLock) {
                 snackbarHostStateStack.clear()
@@ -139,11 +144,12 @@ object AppRuntime {
         snackbarScope.launch {
             if (dismissNewest) snackbarDismissNewest()
             it.showSnackbar(
-                message = message,
-                actionLabel = actionLabel,
-                withDismissAction = withDismissAction,
-                duration = duration,
-            ).let { result -> onResult?.invoke(result) }
+                    message = message,
+                    actionLabel = actionLabel,
+                    withDismissAction = withDismissAction,
+                    duration = duration,
+                )
+                .let { result -> onResult?.invoke(result) }
         }
     }
 
@@ -154,14 +160,15 @@ object AppRuntime {
         duration: SnackbarDuration = SnackbarDuration.Short,
         onResult: ((SnackbarResult) -> Unit)? = null,
         dismissNewest: Boolean = false,
-    ) = snackbar(
-        message = stringResource(messageResId),
-        actionLabel = actionLabelResId?.let(::stringResource),
-        withDismissAction = withDismissAction,
-        duration = duration,
-        onResult = onResult,
-        dismissNewest = dismissNewest,
-    )
+    ) =
+        snackbar(
+            message = stringResource(messageResId),
+            actionLabel = actionLabelResId?.let(::stringResource),
+            withDismissAction = withDismissAction,
+            duration = duration,
+            onResult = onResult,
+            dismissNewest = dismissNewest,
+        )
 
     fun snackbar(
         @StringRes messageResId: Int,
@@ -171,18 +178,21 @@ object AppRuntime {
         duration: SnackbarDuration = SnackbarDuration.Short,
         onResult: ((SnackbarResult) -> Unit)? = null,
         dismissNewest: Boolean = false,
-    ) = snackbar(
-        message = stringResource(messageResId, *args),
-        actionLabel = actionLabelResId?.let(::stringResource),
-        withDismissAction = withDismissAction,
-        duration = duration,
-        onResult = onResult,
-        dismissNewest = dismissNewest,
-    )
+    ) =
+        snackbar(
+            message = stringResource(messageResId, *args),
+            actionLabel = actionLabelResId?.let(::stringResource),
+            withDismissAction = withDismissAction,
+            duration = duration,
+            onResult = onResult,
+            dismissNewest = dismissNewest,
+        )
 
     // application context 不经过 Activity 的 base context,
     // 这里按当前应用内语言包装, 使 snackbar 等全局文案跟随应用内语言
-    fun stringResource(@StringRes resId: Int) = AppLocale.localizedContext(appContext).getString(resId)
+    fun stringResource(@StringRes resId: Int) =
+        AppLocale.localizedContext(appContext).getString(resId)
+
     fun stringResource(@StringRes resId: Int, vararg args: Any) =
         AppLocale.localizedContext(appContext).getString(resId, *args)
 }

@@ -19,8 +19,8 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
@@ -51,13 +51,14 @@ fun AdaptiveTopAppBar(
         val backdrop = LocalTopAppBarBackdrop.current
         val surfaceColor = colorScheme.surface
         val bandBrush = remember(surfaceColor) { GlassTopAppBarDefaults.bandBrush(surfaceColor) }
-        val contentScrolled by remember(scrollBehavior) {
-            derivedStateOf {
-                scrollBehavior?.state?.let {
-                    it.contentOffset < -1f || it.overscrollOffset < -1f
-                } ?: false
+        val contentScrolled by
+            remember(scrollBehavior) {
+                derivedStateOf {
+                    scrollBehavior?.state?.let {
+                        it.contentOffset < -1f || it.overscrollOffset < -1f
+                    } ?: false
+                }
             }
-        }
         GlassTopAppBar(
             title = title,
             isContentScrolled = contentScrolled,
@@ -182,18 +183,17 @@ fun AdaptiveTopAppBarMenuButton(
     if (LocalTopAppBarStyle.current == AppSettings.TopAppBarStyle.GLASS) {
         GlassIconButton(
             onClick = onClick,
-            modifier = modifier.glassPopupAnchor(
-                anchor = anchor,
-                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-                floating = true,
-            ),
+            modifier =
+                modifier.glassPopupAnchor(
+                    anchor = anchor,
+                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                    floating = true,
+                ),
         ) {
             Icon(
                 imageVector = imageVector,
                 contentDescription = contentDescription,
-                modifier = Modifier
-                    .size(28.dp)
-                    .glassPopupAnchorContent(anchor),
+                modifier = Modifier.size(28.dp).glassPopupAnchorContent(anchor),
             )
         }
     } else {

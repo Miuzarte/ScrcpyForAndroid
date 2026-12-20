@@ -1,7 +1,6 @@
 package io.github.miuzarte.scrcpyforandroid.nativecore
 
 import android.util.Log
-import org.conscrypt.Conscrypt
 import java.io.Closeable
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -9,6 +8,7 @@ import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import javax.net.ssl.SSLSocket
+import org.conscrypt.Conscrypt
 
 private const val TAG = "DirectAdbPairing"
 
@@ -22,9 +22,7 @@ private const val EXPORTED_KEY_LABEL = "adb-label\u0000"
 private const val EXPORTED_KEY_SIZE = 64
 private const val PAIRING_PACKET_HEADER_SIZE = 6
 
-/**
- * PeerInfo container used to pack peer metadata for the pairing exchange.
- */
+/** PeerInfo container used to pack peer metadata for the pairing exchange. */
 private class PeerInfo(val type: Byte, rawData: ByteArray) {
     val data = ByteArray(MAX_PEER_INFO_SIZE - 1)
 
@@ -38,11 +36,12 @@ private class PeerInfo(val type: Byte, rawData: ByteArray) {
     }
 
     /**
-     * Reads the payload as a NUL-terminated ASCII/UTF-8 string, which is how the
-     * device encodes its GUID in [ADB_DEVICE_GUID] peer info.
+     * Reads the payload as a NUL-terminated ASCII/UTF-8 string, which is how the device encodes its
+     * GUID in [ADB_DEVICE_GUID] peer info.
      */
     fun stringOrNull(): String? =
-        data.takeWhile { it != 0.toByte() }
+        data
+            .takeWhile { it != 0.toByte() }
             .toByteArray()
             .toString(Charsets.UTF_8)
             .takeIf { it.isNotBlank() }
@@ -60,9 +59,7 @@ private class PeerInfo(val type: Byte, rawData: ByteArray) {
     }
 }
 
-/**
- * Small header framing structure used by the ADB pairing packet format.
- */
+/** Small header framing structure used by the ADB pairing packet format. */
 private class PairingPacketHeader(val version: Byte, val type: Byte, val payload: Int) {
     object Type {
         const val SPAKE2_MSG: Byte = 0
@@ -99,8 +96,8 @@ private class PairingPacketHeader(val version: Byte, val type: Byte, val payload
 }
 
 /**
- * Wrapper around native SPAKE2 pairing context used to perform the cryptographic
- * exchanges. The native implementation is provided by the `adbpairing` library.
+ * Wrapper around native SPAKE2 pairing context used to perform the cryptographic exchanges. The
+ * native implementation is provided by the `adbpairing` library.
  */
 private class PairingContext private constructor(private val nativePtr: Long) {
 
@@ -117,9 +114,13 @@ private class PairingContext private constructor(private val nativePtr: Long) {
     }
 
     private external fun nativeMsg(nativePtr: Long): ByteArray
+
     private external fun nativeInitCipher(nativePtr: Long, theirMsg: ByteArray): Boolean
+
     private external fun nativeEncrypt(nativePtr: Long, inbuf: ByteArray): ByteArray?
+
     private external fun nativeDecrypt(nativePtr: Long, inbuf: ByteArray): ByteArray?
+
     private external fun nativeDestroy(nativePtr: Long)
 
     companion object {
@@ -136,22 +137,21 @@ private class PairingContext private constructor(private val nativePtr: Long) {
 /**
  * Client-side implementation of the ADB pairing protocol.
  *
- * Connects to the device's pairing port, performs the TLS handshake, derives
- * keying material using the user-supplied pairing code, and exchanges peer
- * information to complete pairing.
+ * Connects to the device's pairing port, performs the TLS handshake, derives keying material using
+ * the user-supplied pairing code, and exchanges peer information to complete pairing.
  */
 internal class DirectAdbPairingClient(
     private val host: String,
     private val port: Int,
     private val pairingCode: String,
     private val key: AdbPairingKey,
-): Closeable {
+) : Closeable {
 
     private enum class State {
         READY,
         EXCHANGING_MSGS,
         EXCHANGING_PEER_INFO,
-        STOPPED;
+        STOPPED,
     }
 
     private lateinit var socket: Socket
@@ -163,8 +163,8 @@ internal class DirectAdbPairingClient(
     private var state: State = State.READY
 
     /**
-     * GUID reported by the device during the peer info exchange, when available.
-     * The device advertises its `_adb-tls-connect._tcp` service under this name.
+     * GUID reported by the device during the peer info exchange, when available. The device
+     * advertises its `_adb-tls-connect._tcp` service under this name.
      */
     var deviceGuid: String? = null
         private set
@@ -193,8 +193,8 @@ internal class DirectAdbPairingClient(
         socket = Socket(host, port)
         socket.tcpNoDelay = true
 
-        val sslSocket = key.sslContext.socketFactory
-            .createSocket(socket, host, port, true) as SSLSocket
+        val sslSocket =
+            key.sslContext.socketFactory.createSocket(socket, host, port, true) as SSLSocket
         sslSocket.startHandshake()
 
         inputStream = DataInputStream(sslSocket.inputStream)
@@ -206,9 +206,10 @@ internal class DirectAdbPairingClient(
         codeBytes.copyInto(password)
         keyMaterial.copyInto(password, destinationOffset = codeBytes.size)
 
-        pairingContext = checkNotNull(PairingContext.create(password)) {
-            "Unable to create pairing context"
-        }
+        pairingContext =
+            checkNotNull(PairingContext.create(password)) {
+                "Unable to create pairing context"
+            }
     }
 
     private fun exportTlsKeyingMaterial(sslSocket: SSLSocket): ByteArray {
@@ -222,7 +223,7 @@ internal class DirectAdbPairingClient(
         }
 
         throw IllegalStateException(
-            "TLS socket is not backed by bundled Conscrypt: ${sslSocket.javaClass.name}",
+            "TLS socket is not backed by bundled Conscrypt: ${sslSocket.javaClass.name}"
         )
     }
 
@@ -294,8 +295,10 @@ internal class DirectAdbPairingClient(
         private val isLibraryLoaded: Boolean = runCatching {
             System.loadLibrary("adbpairing")
             true
-        }.onFailure {
-            Log.e(TAG, "loadLibrary(adbpairing) failed", it)
-        }.getOrDefault(false)
+        }
+            .onFailure {
+                Log.e(TAG, "loadLibrary(adbpairing) failed", it)
+            }
+            .getOrDefault(false)
     }
 }

@@ -33,9 +33,7 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 @Composable
-internal fun VirtualButtonOrderScreen(
-    scrollBehavior: ScrollBehavior,
-) {
+internal fun VirtualButtonOrderScreen(scrollBehavior: ScrollBehavior) {
     val haptic = LocalHapticFeedback.current
     val navigator = LocalRootNavigator.current
     val blurBackdrop = rememberBlurBackdrop(LocalEnableBlur.current)
@@ -47,9 +45,7 @@ internal fun VirtualButtonOrderScreen(
             BlurredBar(backdrop = blurBackdrop) {
                 AdaptiveTopAppBar(
                     title = stringResource(R.string.vb_order_title),
-                    color =
-                        if (blurActive) Color.Transparent
-                        else colorScheme.surface,
+                    color = if (blurActive) Color.Transparent else colorScheme.surface,
                     navigationIcon = {
                         AdaptiveBackButton(
                             onClick = {
@@ -64,11 +60,7 @@ internal fun VirtualButtonOrderScreen(
             }
         },
     ) { pagePadding ->
-        Box(
-            modifier =
-                if (blurActive) Modifier.layerBackdrop(blurBackdrop)
-                else Modifier,
-        ) {
+        Box(modifier = if (blurActive) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
             VirtualButtonOrderPage(
                 contentPadding = pagePadding,
                 scrollBehavior = scrollBehavior,
@@ -90,13 +82,11 @@ internal fun VirtualButtonOrderPage(
     var asBundle by rememberSaveable(asBundleShared) { mutableStateOf(asBundleShared) }
     val asBundleLatest by rememberUpdatedState(asBundle)
     LaunchedEffect(asBundleShared) {
-        if (asBundle != asBundleShared)
-            asBundle = asBundleShared
+        if (asBundle != asBundleShared) asBundle = asBundleShared
     }
     LaunchedEffect(asBundle) {
         delay(Settings.BUNDLE_SAVE_DELAY)
-        if (asBundle != asBundleSharedLatest)
-            appSettings.saveBundle(asBundle)
+        if (asBundle != asBundleSharedLatest) appSettings.saveBundle(asBundle)
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -106,9 +96,10 @@ internal fun VirtualButtonOrderPage(
         }
     }
 
-    var buttonItems by remember(asBundle.virtualButtonsLayout) {
-        mutableStateOf(VirtualButtonActions.parseStoredLayout(asBundle.virtualButtonsLayout))
-    }
+    var buttonItems by
+        remember(asBundle.virtualButtonsLayout) {
+            mutableStateOf(VirtualButtonActions.parseStoredLayout(asBundle.virtualButtonsLayout))
+        }
 
     LazyColumn(
         contentPadding = contentPadding,
@@ -144,38 +135,41 @@ internal fun VirtualButtonOrderPage(
                             title =
                                 if (action.keycode == null) actionTitle
                                 else "$actionTitle (${action.keycode})",
-                            subtitle =
-                                if (item.showOutside) textExternal
-                                else textMoreMenu,
-                            endActions = listOf(
-                                ReorderableList.EndAction.Checkbox(
-                                    checked = item.showOutside,
-                                    enabled = action != VirtualButtonAction.MORE,
-                                    onClick = {
-                                        val checked = !item.showOutside
-                                        buttonItems = buttonItems.map { current ->
-                                            if (current.action.id == action.id)
-                                                current.copy(showOutside = checked)
-                                            else current
-                                        }
-                                        asBundle = asBundle.copy(
-                                            virtualButtonsLayout = VirtualButtonActions
-                                                .encodeStoredLayout(buttonItems),
-                                        )
-                                    },
+                            subtitle = if (item.showOutside) textExternal else textMoreMenu,
+                            endActions =
+                                listOf(
+                                    ReorderableList.EndAction.Checkbox(
+                                        checked = item.showOutside,
+                                        enabled = action != VirtualButtonAction.MORE,
+                                        onClick = {
+                                            val checked = !item.showOutside
+                                            buttonItems = buttonItems.map { current ->
+                                                if (current.action.id == action.id)
+                                                    current.copy(showOutside = checked)
+                                                else current
+                                            }
+                                            asBundle =
+                                                asBundle.copy(
+                                                    virtualButtonsLayout =
+                                                        VirtualButtonActions.encodeStoredLayout(
+                                                            buttonItems
+                                                        )
+                                                )
+                                        },
+                                    )
                                 ),
-                            ),
                         )
                     }
                 },
                 orientation = ReorderableList.Orientation.Column,
                 onSettle = { fromIndex, toIndex ->
-                    buttonItems = buttonItems.toMutableList()
-                        .apply { add(toIndex, removeAt(fromIndex)) }
-                    asBundle = asBundle.copy(
-                        virtualButtonsLayout = VirtualButtonActions
-                            .encodeStoredLayout(buttonItems),
-                    )
+                    buttonItems =
+                        buttonItems.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+                    asBundle =
+                        asBundle.copy(
+                            virtualButtonsLayout =
+                                VirtualButtonActions.encodeStoredLayout(buttonItems)
+                        )
                 },
             )()
         }

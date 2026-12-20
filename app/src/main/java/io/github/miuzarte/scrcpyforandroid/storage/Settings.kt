@@ -10,21 +10,20 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
 import kotlin.reflect.KProperty
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 
 private const val TAG = "Settings"
 
 abstract class Settings(
     context: Context,
     private val name: String,
-    corruptionHandler: ReplaceFileCorruptionHandler<Preferences>? =
-        ReplaceFileCorruptionHandler {
-            Log.e(TAG, "Preferences corrupted, resetting.", it)
-            emptyPreferences()
-        },
+    corruptionHandler: ReplaceFileCorruptionHandler<Preferences>? = ReplaceFileCorruptionHandler {
+        Log.e(TAG, "Preferences corrupted, resetting.", it)
+        emptyPreferences()
+    },
 ) {
     private val settingsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -32,18 +31,18 @@ abstract class Settings(
         val key: Preferences.Key<T>,
         val defaultValue: T,
     ) {
-        val name: String get() = key.name
+        val name: String
+            get() = key.name
     }
 
-    protected fun <T> Preferences.read(pair: Pair<T>): T =
-        this[pair.key] ?: pair.defaultValue
+    protected fun <T> Preferences.read(pair: Pair<T>): T = this[pair.key] ?: pair.defaultValue
 
     protected interface BundleField<B> {
         suspend fun persist(settings: Settings, current: B, new: B)
     }
 
     protected fun <B, T> bundleField(pair: Pair<T>, selector: (B) -> T): BundleField<B> =
-        object: BundleField<B> {
+        object : BundleField<B> {
             override suspend fun persist(settings: Settings, current: B, new: B) {
                 val currentValue = selector(current)
                 val newValue = selector(new)
@@ -58,7 +57,7 @@ abstract class Settings(
         selector: (B) -> T,
         encode: (T) -> S,
     ): BundleField<B> =
-        object: BundleField<B> {
+        object : BundleField<B> {
             override suspend fun persist(settings: Settings, current: B, new: B) {
                 val currentValue = encode(selector(current))
                 val newValue = encode(selector(new))
@@ -68,12 +67,8 @@ abstract class Settings(
             }
         }
 
-    /**
-     * 设置项委托类, 自动提供 get/set/observe/asState/asMutableState 方法
-     */
-    inner class SettingProperty<T>(
-        val pair: Pair<T>,
-    ) {
+    /** 设置项委托类, 自动提供 get/set/observe/asState/asMutableState 方法 */
+    inner class SettingProperty<T>(val pair: Pair<T>) {
         // 创建时注册自身
         init {
             registerProperty(pair.name, this)
@@ -89,11 +84,9 @@ abstract class Settings(
 
         fun observe(): Flow<T> = this@Settings.observe(pair)
 
-        @Composable
-        fun asState(): State<T> = this@Settings.asState(pair)
+        @Composable fun asState(): State<T> = this@Settings.asState(pair)
 
-        @Composable
-        fun asMutableState(): MutableState<T> = this@Settings.asMutableState(pair)
+        @Composable fun asMutableState(): MutableState<T> = this@Settings.asMutableState(pair)
     }
 
     // 注册表, 用于遍历
@@ -106,11 +99,12 @@ abstract class Settings(
     protected fun getAllProperties(): Map<String, SettingProperty<*>> = propertyRegistry.toMap()
 
     // 为 Context 添加扩展委托属性, 确保 DataStore 单例
-    private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
-        name = this.name,
-        corruptionHandler = corruptionHandler,
-        scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
-    )
+    private val Context.dataStore: DataStore<Preferences> by
+        preferencesDataStore(
+            name = this.name,
+            corruptionHandler = corruptionHandler,
+            scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+        )
 
     // 对外暴露的 DataStore 实例
     protected val dataStore: DataStore<Preferences> = context.dataStore
@@ -142,8 +136,9 @@ abstract class Settings(
     protected suspend fun <T> getValue(pair: Pair<T>): T =
         dataStore.data.first()[pair.key] ?: pair.defaultValue
 
-    protected suspend fun <T> setValue(pair: Pair<T>, value: T) =
-        dataStore.edit { preferences -> preferences[pair.key] = value }
+    protected suspend fun <T> setValue(pair: Pair<T>, value: T) = dataStore.edit { preferences ->
+        preferences[pair.key] = value
+    }
 
     protected fun <T> observe(pair: Pair<T>): Flow<T> =
         dataStore.data.map { preferences -> preferences[pair.key] ?: pair.defaultValue }
@@ -158,7 +153,7 @@ abstract class Settings(
         val state = asState(pair)
 
         return rememberSaveable(state.value) {
-            object: MutableState<T> {
+            object : MutableState<T> {
                 override var value: T
                     get() = state.value
                     set(newValue) {
@@ -168,6 +163,7 @@ abstract class Settings(
                     }
 
                 override fun component1(): T = value
+
                 override fun component2(): (T) -> Unit = { value = it }
             }
         }

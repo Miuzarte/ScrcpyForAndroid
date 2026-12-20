@@ -5,8 +5,8 @@ import android.os.Looper
 import kotlin.math.roundToInt
 
 /**
- * Simple debouncer that delays execution of [block] until [delayMs]
- * milliseconds have elapsed since the last call to [invoke].
+ * Simple debouncer that delays execution of [block] until [delayMs] milliseconds have elapsed since
+ * the last call to [invoke].
  *
  * All calls happen on the main thread via [Handler].
  */

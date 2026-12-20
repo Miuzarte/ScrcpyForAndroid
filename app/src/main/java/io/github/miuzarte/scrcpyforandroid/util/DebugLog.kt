@@ -11,5 +11,5 @@ internal fun summarizeTextForLog(text: CharSequence?): String {
     }
     val content = text.toString()
     return "len=${content.length},nonAscii=$nonAscii,blank=${content.isBlank()}," +
-            "hash=${Integer.toHexString(content.hashCode())}"
+        "hash=${Integer.toHexString(content.hashCode())}"
 }

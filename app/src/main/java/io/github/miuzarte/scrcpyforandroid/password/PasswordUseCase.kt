@@ -20,15 +20,23 @@ class PasswordUseCase {
                     title = authTitle,
                     subtitle = entry.name,
                 )
-            ) return Result.failure(IllegalStateException(AppRuntime.stringResource(R.string.password_auth_failed)))
+            )
+                return Result.failure(
+                    IllegalStateException(AppRuntime.stringResource(R.string.password_auth_failed))
+                )
         } else if (entry.createdWithAuth.hasAuthenticatedOrigin && !canAuthNow) {
-            return Result.failure(IllegalStateException(AppRuntime.stringResource(R.string.password_security_state_changed)))
+            return Result.failure(
+                IllegalStateException(
+                    AppRuntime.stringResource(R.string.password_security_state_changed)
+                )
+            )
         }
 
-        val password = entry.cipherText
-            ?: return Result.failure(
-                IllegalStateException(AppRuntime.stringResource(R.string.password_expired)),
-            )
+        val password =
+            entry.cipherText
+                ?: return Result.failure(
+                    IllegalStateException(AppRuntime.stringResource(R.string.password_expired))
+                )
         return Result.success(password.copyOf())
     }
 }

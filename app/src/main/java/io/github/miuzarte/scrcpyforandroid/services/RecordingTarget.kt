@@ -14,10 +14,11 @@ import java.io.FileOutputStream
 /**
  * 录制输出目标
  *
- * Android 10+ 通过 MediaStore 在 Movies/Scrcpy (音频回退到 Music/Scrcpy) 创建 pending 文件,
- * 避免直接写 /storage/emulated/0 触发 EPERM; 旧版本退回应用专属外部目录.
+ * Android 10+ 通过 MediaStore 在 Movies/Scrcpy (音频回退到 Music/Scrcpy) 创建 pending 文件, 避免直接写
+ * /storage/emulated/0 触发 EPERM; 旧版本退回应用专属外部目录.
  */
-class RecordingTarget private constructor(
+class RecordingTarget
+private constructor(
     val displayName: String,
     private val context: Context,
     private val uri: Uri?,
@@ -26,7 +27,8 @@ class RecordingTarget private constructor(
 ) {
     private var finished = false
 
-    val fileDescriptor get() = descriptor.fileDescriptor
+    val fileDescriptor
+        get() = descriptor.fileDescriptor
 
     fun outputStream(): FileOutputStream = FileOutputStream(descriptor.fileDescriptor)
 
@@ -50,9 +52,10 @@ class RecordingTarget private constructor(
                         null,
                         null,
                     )
-                }.onFailure {
-                    Log.w(TAG, "finish(): failed to publish $outputUri", it)
                 }
+                    .onFailure {
+                        Log.w(TAG, "finish(): failed to publish $outputUri", it)
+                    }
             } else {
                 runCatching { context.contentResolver.delete(outputUri, null, null) }
             }
@@ -83,45 +86,51 @@ class RecordingTarget private constructor(
             mimeType: String,
             isVideo: Boolean,
         ): RecordingTarget {
-            val collection = if (isVideo) {
-                MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            } else {
-                MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            }
+            val collection =
+                if (isVideo) {
+                    MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                } else {
+                    MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                }
             // MediaStore 对音频只允许 Music 等固定目录, 视频放 Movies/Scrcpy, 音频放 Music/Scrcpy
-            val relativeDirectories = if (isVideo) {
-                listOf("${Environment.DIRECTORY_MOVIES}/$ROOT_DIRECTORY")
-            } else {
-                listOf("${Environment.DIRECTORY_MUSIC}/$ROOT_DIRECTORY")
-            }
+            val relativeDirectories =
+                if (isVideo) {
+                    listOf("${Environment.DIRECTORY_MOVIES}/$ROOT_DIRECTORY")
+                } else {
+                    listOf("${Environment.DIRECTORY_MUSIC}/$ROOT_DIRECTORY")
+                }
             var lastError: Exception? = null
             for (relativeDirectory in relativeDirectories) {
                 try {
-                    val resolvedName = uniqueDisplayName(
-                        context = context,
-                        collection = collection,
-                        relativeDirectory = relativeDirectory,
-                        displayName = displayName,
-                    )
-                    val values = ContentValues().apply {
-                        put(MediaStore.MediaColumns.DISPLAY_NAME, resolvedName)
-                        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                        put(MediaStore.MediaColumns.RELATIVE_PATH, relativeDirectory)
-                        put(MediaStore.MediaColumns.IS_PENDING, 1)
-                    }
+                    val resolvedName =
+                        uniqueDisplayName(
+                            context = context,
+                            collection = collection,
+                            relativeDirectory = relativeDirectory,
+                            displayName = displayName,
+                        )
+                    val values =
+                        ContentValues().apply {
+                            put(MediaStore.MediaColumns.DISPLAY_NAME, resolvedName)
+                            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                            put(MediaStore.MediaColumns.RELATIVE_PATH, relativeDirectory)
+                            put(MediaStore.MediaColumns.IS_PENDING, 1)
+                        }
                     val uri = context.contentResolver.insert(collection, values)
                     if (uri == null) {
-                        lastError = IllegalStateException(
-                            "MediaStore insert returned null for $relativeDirectory",
-                        )
+                        lastError =
+                            IllegalStateException(
+                                "MediaStore insert returned null for $relativeDirectory"
+                            )
                         continue
                     }
                     val descriptor = context.contentResolver.openFileDescriptor(uri, "rw")
                     if (descriptor == null) {
                         runCatching { context.contentResolver.delete(uri, null, null) }
-                        lastError = IllegalStateException(
-                            "MediaStore openFileDescriptor returned null for $uri",
-                        )
+                        lastError =
+                            IllegalStateException(
+                                "MediaStore openFileDescriptor returned null for $uri"
+                            )
                         continue
                     }
                     return RecordingTarget(resolvedName, context, uri, descriptor, null)
@@ -143,31 +152,34 @@ class RecordingTarget private constructor(
         ): String {
             val existing = mutableSetOf<String>()
             runCatching {
-                context.contentResolver.query(
-                    collection,
-                    arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
-                    "${'$'}{MediaStore.MediaColumns.RELATIVE_PATH}=?",
-                    arrayOf(relativeDirectory),
-                    null,
-                )?.use { cursor ->
-                    val index = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
-                    if (index >= 0) {
-                        while (cursor.moveToNext()) {
-                            cursor.getString(index)?.let { existing += it }
+                context.contentResolver
+                    .query(
+                        collection,
+                        arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
+                        "${'$'}{MediaStore.MediaColumns.RELATIVE_PATH}=?",
+                        arrayOf(relativeDirectory),
+                        null,
+                    )
+                    ?.use { cursor ->
+                        val index = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+                        if (index >= 0) {
+                            while (cursor.moveToNext()) {
+                                cursor.getString(index)?.let { existing += it }
+                            }
                         }
                     }
-                }
             }
             if (displayName !in existing) return displayName
             val baseName = displayName.substringBeforeLast('.', displayName)
             val extension = displayName.substringAfterLast('.', "")
             var index = 1
             while (true) {
-                val candidate = if (extension.isBlank()) {
-                    "$baseName ($index)"
-                } else {
-                    "$baseName ($index).$extension"
-                }
+                val candidate =
+                    if (extension.isBlank()) {
+                        "$baseName ($index)"
+                    } else {
+                        "$baseName ($index).$extension"
+                    }
                 if (candidate !in existing) return candidate
                 index += 1
             }
@@ -177,20 +189,23 @@ class RecordingTarget private constructor(
             context: Context,
             displayName: String,
         ): RecordingTarget {
-            val root = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES)
-                ?: File(context.filesDir, Environment.DIRECTORY_MOVIES)
-            val directory = File(root, ROOT_DIRECTORY).apply {
-                if (!exists() && !mkdirs()) {
-                    throw IllegalStateException("Unable to create directory: $absolutePath")
+            val root =
+                context.getExternalFilesDir(Environment.DIRECTORY_MOVIES)
+                    ?: File(context.filesDir, Environment.DIRECTORY_MOVIES)
+            val directory =
+                File(root, ROOT_DIRECTORY).apply {
+                    if (!exists() && !mkdirs()) {
+                        throw IllegalStateException("Unable to create directory: $absolutePath")
+                    }
                 }
-            }
             val file = uniqueFile(directory, displayName)
-            val descriptor = ParcelFileDescriptor.open(
-                file,
-                ParcelFileDescriptor.MODE_CREATE or
+            val descriptor =
+                ParcelFileDescriptor.open(
+                    file,
+                    ParcelFileDescriptor.MODE_CREATE or
                         ParcelFileDescriptor.MODE_READ_WRITE or
                         ParcelFileDescriptor.MODE_TRUNCATE,
-            )
+                )
             return RecordingTarget(displayName, context, null, descriptor, file)
         }
 
@@ -202,11 +217,12 @@ class RecordingTarget private constructor(
             while (candidate.exists()) {
                 index += 1
                 val suffix = " ($index)"
-                candidate = if (extension.isBlank()) {
-                    File(directory, baseName + suffix)
-                } else {
-                    File(directory, "$baseName$suffix.$extension")
-                }
+                candidate =
+                    if (extension.isBlank()) {
+                        File(directory, baseName + suffix)
+                    } else {
+                        File(directory, "$baseName$suffix.$extension")
+                    }
             }
             return candidate
         }

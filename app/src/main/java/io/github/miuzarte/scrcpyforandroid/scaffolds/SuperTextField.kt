@@ -77,18 +77,18 @@ fun SuperTextField(
 
     // 监听焦点状态变化并触发回调
     LaunchedEffect(isFocused) {
-        if (isFocused) onFocusGained?.invoke()
-        else onFocusLost?.invoke()
+        if (isFocused) onFocusGained?.invoke() else onFocusLost?.invoke()
     }
 
     TextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier
-            .onFocusChanged { focusState ->
-                isFocused = focusState.isFocused
-            }
-            .focusRequester(focusRequester),
+        modifier =
+            modifier
+                .onFocusChanged { focusState ->
+                    isFocused = focusState.isFocused
+                }
+                .focusRequester(focusRequester),
         label = label,
         enabled = enabled,
         readOnly = readOnly,

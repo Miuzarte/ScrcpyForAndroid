@@ -13,12 +13,13 @@ object RecordingFileResolver {
         now: LocalDateTime = LocalDateTime.now(),
     ): RecordingTarget {
         val resolvedName = RecordFilenameTemplate.resolve(options.recordFilename, sessionInfo, now)
-        val fileName = ensureExtension(
-            sanitizeFileName(resolvedName).ifBlank {
-                throw IllegalArgumentException("Recording filename resolved to blank")
-            },
-            options.recordFormat,
-        )
+        val fileName =
+            ensureExtension(
+                sanitizeFileName(resolvedName).ifBlank {
+                    throw IllegalArgumentException("Recording filename resolved to blank")
+                },
+                options.recordFormat,
+            )
         val mimeType = mimeTypeFor(options)
         val isVideo = options.recordFormat == ClientOptions.RecordFormat.MP4
         return RecordingTarget.create(
@@ -33,12 +34,13 @@ object RecordingFileResolver {
         fileName: String,
         format: ClientOptions.RecordFormat,
     ): String {
-        val extension = when (format) {
-            ClientOptions.RecordFormat.M4A -> "m4a"
-            ClientOptions.RecordFormat.AAC -> "aac"
-            ClientOptions.RecordFormat.WAV -> "wav"
-            else -> "mp4"
-        }
+        val extension =
+            when (format) {
+                ClientOptions.RecordFormat.M4A -> "m4a"
+                ClientOptions.RecordFormat.AAC -> "aac"
+                ClientOptions.RecordFormat.WAV -> "wav"
+                else -> "mp4"
+            }
         if (fileName.substringAfterLast('.', "").equals(extension, ignoreCase = true)) {
             return fileName
         }
@@ -54,6 +56,5 @@ object RecordingFileResolver {
         }
     }
 
-    fun sanitizeFileName(name: String): String =
-        name.replace(Regex("""[\\/:*?"<>|]"""), "").trim()
+    fun sanitizeFileName(name: String): String = name.replace(Regex("""[\\/:*?"<>|]"""), "").trim()
 }

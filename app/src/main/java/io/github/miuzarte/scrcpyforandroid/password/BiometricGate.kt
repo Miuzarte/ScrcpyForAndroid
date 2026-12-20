@@ -12,15 +12,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.services.AppRuntime
-import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 object BiometricGate {
 
     private const val ALLOWED_AUTHENTICATORS =
         BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
     private val allowedAuthenticators: Int
         get() =
@@ -33,13 +33,13 @@ object BiometricGate {
     private val sessionIds = AtomicLong(0L)
 
     fun canAuthenticate(): Boolean {
-        return BiometricManager.from(AppRuntime.context)
-            .canAuthenticate(allowedAuthenticators) == BiometricManager.BIOMETRIC_SUCCESS
+        return BiometricManager.from(AppRuntime.context).canAuthenticate(allowedAuthenticators) ==
+            BiometricManager.BIOMETRIC_SUCCESS
     }
 
     fun isDeviceSecure(): Boolean {
-        val manager = AppRuntime.context
-            .getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        val manager =
+            AppRuntime.context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         return manager.isDeviceSecure
     }
 
@@ -70,21 +70,24 @@ object BiometricGate {
             continuation.resume(result)
         }
 
-        prompt = BiometricPrompt(
-            activity,
-            ContextCompat.getMainExecutor(activity),
-            object: BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    finish(true)
-                }
+        prompt =
+            BiometricPrompt(
+                activity,
+                ContextCompat.getMainExecutor(activity),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(
+                        result: BiometricPrompt.AuthenticationResult
+                    ) {
+                        finish(true)
+                    }
 
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    finish(false)
-                }
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        finish(false)
+                    }
 
-                override fun onAuthenticationFailed() = Unit
-            },
-        )
+                    override fun onAuthenticationFailed() = Unit
+                },
+            )
 
         prompt.authenticate(
             BiometricPrompt.PromptInfo.Builder()
@@ -96,7 +99,7 @@ object BiometricGate {
                         setNegativeButtonText(activity.getString(R.string.button_cancel))
                     }
                 }
-                .build(),
+                .build()
         )
 
         continuation.invokeOnCancellation {

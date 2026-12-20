@@ -18,22 +18,29 @@ import kotlinx.coroutines.withContext
 private const val ROOT_REMOTE_PATH = "/"
 private const val INITIAL_REMOTE_PATH = "/storage/emulated/0"
 
-internal enum class FileManagerSortField { NAME, SIZE, TIME, EXTENSION }
+internal enum class FileManagerSortField {
+    NAME,
+    SIZE,
+    TIME,
+    EXTENSION,
+}
 
 internal data class FileManagerScrollPosition(val index: Int, val offset: Int)
 
 internal sealed interface PendingTreeDownload {
-    data class File(val remotePath: String, val fileName: String): PendingTreeDownload
-    data class Directory(val snapshot: DirectoryDownloadSnapshot): PendingTreeDownload
+    data class File(val remotePath: String, val fileName: String) : PendingTreeDownload
+
+    data class Directory(val snapshot: DirectoryDownloadSnapshot) : PendingTreeDownload
 }
 
-internal class FileManagerViewModel: ViewModel() {
+internal class FileManagerViewModel : ViewModel() {
 
-    private val asBundleSync = BundleSyncDelegate(
-        sharedFlow = appSettings.bundleState,
-        save = { appSettings.saveBundle(it) },
-        scope = viewModelScope,
-    )
+    private val asBundleSync =
+        BundleSyncDelegate(
+            sharedFlow = appSettings.bundleState,
+            save = { appSettings.saveBundle(it) },
+            scope = viewModelScope,
+        )
     private val asBundle = asBundleSync.value
 
     private val _currentPath = MutableStateFlow(INITIAL_REMOTE_PATH)
@@ -75,68 +82,82 @@ internal class FileManagerViewModel: ViewModel() {
         val highlightIndex: Int,
     )
 
-    val breadcrumbState: StateFlow<BreadcrumbState> = _currentPath
-        .map { current ->
-            val longest = longestHistoricalPrefix(current)
-            val stack = buildPathStack(longest)
-            val highlight = buildPathStack(current).lastIndex
-            BreadcrumbState(stack = stack, highlightIndex = highlight)
-        }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            BreadcrumbState(buildPathStack(INITIAL_REMOTE_PATH), buildPathStack(INITIAL_REMOTE_PATH).lastIndex),
-        )
+    val breadcrumbState: StateFlow<BreadcrumbState> =
+        _currentPath
+            .map { current ->
+                val longest = longestHistoricalPrefix(current)
+                val stack = buildPathStack(longest)
+                val highlight = buildPathStack(current).lastIndex
+                BreadcrumbState(stack = stack, highlightIndex = highlight)
+            }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                BreadcrumbState(
+                    buildPathStack(INITIAL_REMOTE_PATH),
+                    buildPathStack(INITIAL_REMOTE_PATH).lastIndex,
+                ),
+            )
 
-    val canNavigateUp: StateFlow<Boolean> = _currentPath
-        .map { it != ROOT_REMOTE_PATH }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            false,
-        )
+    val canNavigateUp: StateFlow<Boolean> =
+        _currentPath
+            .map { it != ROOT_REMOTE_PATH }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                false,
+            )
 
     private val _directoryCache = MutableStateFlow<Map<String, List<RemoteFileEntry>>>(emptyMap())
     val directoryCache: StateFlow<Map<String, List<RemoteFileEntry>>> =
         _directoryCache.asStateFlow()
 
-    val cachedEntries: StateFlow<List<RemoteFileEntry>?> = combine(
-        _directoryCache, currentPath,
-    ) { cache, path -> cache[path] }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            null,
-        )
+    val cachedEntries: StateFlow<List<RemoteFileEntry>?> =
+        combine(
+                _directoryCache,
+                currentPath,
+            ) { cache, path ->
+                cache[path]
+            }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                null,
+            )
 
-    val sortField: StateFlow<FileManagerSortField> = asBundle
-        .map {
-            runCatching { FileManagerSortField.valueOf(it.fileManagerSortBy) }.getOrDefault(
+    val sortField: StateFlow<FileManagerSortField> =
+        asBundle
+            .map {
+                runCatching { FileManagerSortField.valueOf(it.fileManagerSortBy) }
+                    .getOrDefault(FileManagerSortField.NAME)
+            }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
                 FileManagerSortField.NAME,
             )
-        }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            FileManagerSortField.NAME,
-        )
-    val sortDescending: StateFlow<Boolean> = asBundle
-        .map { it.fileManagerSortDescending }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            false,
-        )
+    val sortDescending: StateFlow<Boolean> =
+        asBundle
+            .map { it.fileManagerSortDescending }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                false,
+            )
 
-    val displayedEntries: StateFlow<List<RemoteFileEntry>> = combine(
-        cachedEntries, sortField, sortDescending,
-    ) { entries, field, descending ->
-        sortEntries(entries.orEmpty(), field, descending)
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
-        emptyList(),
-    )
+    val displayedEntries: StateFlow<List<RemoteFileEntry>> =
+        combine(
+                cachedEntries,
+                sortField,
+                sortDescending,
+            ) { entries, field, descending ->
+                sortEntries(entries.orEmpty(), field, descending)
+            }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                emptyList(),
+            )
 
     private val _directoryScrollCache =
         MutableStateFlow(emptyMap<String, FileManagerScrollPosition>())
@@ -224,15 +245,17 @@ internal class FileManagerViewModel: ViewModel() {
                     }
                     val result = runCatching { FileManagerService.stat(targetPath) }
                     withContext(Dispatchers.Main) {
-                        result.onSuccess { targetStat ->
-                            if (isDirectoryStat(targetStat)) jumpToPath(targetPath)
-                            else AppRuntime.snackbar(R.string.fm_snack_not_dir)
-                        }.onFailure { error ->
-                            AppRuntime.snackbar(
-                                R.string.fm_snack_link_read_failed,
-                                error.message ?: error.javaClass.simpleName,
-                            )
-                        }
+                        result
+                            .onSuccess { targetStat ->
+                                if (isDirectoryStat(targetStat)) jumpToPath(targetPath)
+                                else AppRuntime.snackbar(R.string.fm_snack_not_dir)
+                            }
+                            .onFailure { error ->
+                                AppRuntime.snackbar(
+                                    R.string.fm_snack_link_read_failed,
+                                    error.message ?: error.javaClass.simpleName,
+                                )
+                            }
                     }
                 }
             }
@@ -250,7 +273,8 @@ internal class FileManagerViewModel: ViewModel() {
         val result = runCatching { FileManagerService.listDirectory(path) }
         _loading.value = false
         _isRefreshing.value = false
-        result.onSuccess { entries -> _directoryCache.update { cache -> cache + (path to entries) } }
+        result
+            .onSuccess { entries -> _directoryCache.update { cache -> cache + (path to entries) } }
             .onFailure { _errorText.value = it.message ?: it.javaClass.simpleName }
     }
 
@@ -269,16 +293,18 @@ internal class FileManagerViewModel: ViewModel() {
                 FileManagerService.createDirectory(currentPath.value, name)
             }
             withContext(Dispatchers.Main) {
-                result.onSuccess {
-                    AppRuntime.snackbar(R.string.fm_snack_folder_created)
-                    invalidateCacheForCurrentDirectory()
-                    _isRefreshing.value = true
-                }.onFailure { error ->
-                    AppRuntime.snackbar(
-                        R.string.fm_snack_create_failed,
-                        error.message ?: error.javaClass.simpleName,
-                    )
-                }
+                result
+                    .onSuccess {
+                        AppRuntime.snackbar(R.string.fm_snack_folder_created)
+                        invalidateCacheForCurrentDirectory()
+                        _isRefreshing.value = true
+                    }
+                    .onFailure { error ->
+                        AppRuntime.snackbar(
+                            R.string.fm_snack_create_failed,
+                            error.message ?: error.javaClass.simpleName,
+                        )
+                    }
             }
         }
     }
@@ -286,21 +312,25 @@ internal class FileManagerViewModel: ViewModel() {
     fun uploadFile(context: Context, uri: Uri) {
         viewModelScope.launch {
             val result = runCatching {
-                context.contentResolver
-                    .takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
                 FileManagerService.uploadFile(context, uri, currentPath.value)
             }
             withContext(Dispatchers.Main) {
-                result.onSuccess {
-                    AppRuntime.snackbar(R.string.fm_snack_uploaded, currentPath.value)
-                    invalidateCacheForCurrentDirectory()
-                    _isRefreshing.value = true
-                }.onFailure { error ->
-                    AppRuntime.snackbar(
-                        R.string.fm_snack_upload_failed,
-                        error.message ?: error.javaClass.simpleName,
-                    )
-                }
+                result
+                    .onSuccess {
+                        AppRuntime.snackbar(R.string.fm_snack_uploaded, currentPath.value)
+                        invalidateCacheForCurrentDirectory()
+                        _isRefreshing.value = true
+                    }
+                    .onFailure { error ->
+                        AppRuntime.snackbar(
+                            R.string.fm_snack_upload_failed,
+                            error.message ?: error.javaClass.simpleName,
+                        )
+                    }
             }
         }
     }
@@ -313,14 +343,16 @@ internal class FileManagerViewModel: ViewModel() {
         viewModelScope.launch {
             val statResult = runCatching { FileManagerService.stat(entry.fullPath) }
             val linkTargetPath = resolveLinkTarget(entry)
-            val targetStatResult =
-                linkTargetPath?.let { runCatching { FileManagerService.stat(it) } }
+            val targetStatResult = linkTargetPath?.let {
+                runCatching { FileManagerService.stat(it) }
+            }
             val snapshotResult =
-                if (entry.isDirectory) runCatching {
-                    val session = DirectorySnapshotSession.open()
-                    activeSnapshotSession = session
-                    session.load(entry.fullPath)
-                }
+                if (entry.isDirectory)
+                    runCatching {
+                        val session = DirectorySnapshotSession.open()
+                        activeSnapshotSession = session
+                        session.load(entry.fullPath)
+                    }
                 else null
 
             withContext(Dispatchers.Main) {
@@ -334,8 +366,7 @@ internal class FileManagerViewModel: ViewModel() {
                         )
                         if (_selectedEntry.value === entry) _selectedEntry.value = null
                     }
-                targetStatResult
-                    ?.onSuccess { _selectedTargetStat.value = it }
+                targetStatResult?.onSuccess { _selectedTargetStat.value = it }
                 snapshotResult
                     ?.onSuccess { _selectedSnapshot.value = it }
                     ?.onFailure { error ->
@@ -386,15 +417,15 @@ internal class FileManagerViewModel: ViewModel() {
                     return@launch
                 }
                 val directSaved = FileManagerService.downloadDirectoryToPublicDownloads(snapshot)
-                if (directSaved)
-                    AppRuntime.snackbar(R.string.fm_snack_downloaded)
+                if (directSaved) AppRuntime.snackbar(R.string.fm_snack_downloaded)
                 else _pendingTreeDownload.value = PendingTreeDownload.Directory(snapshot)
             } else {
                 val directSaved =
                     FileManagerService.downloadFileToPublicDownloads(entry.fullPath, entry.name)
                 if (directSaved) AppRuntime.snackbar(R.string.fm_snack_downloaded)
-                else _pendingTreeDownload.value =
-                    PendingTreeDownload.File(entry.fullPath, entry.name)
+                else
+                    _pendingTreeDownload.value =
+                        PendingTreeDownload.File(entry.fullPath, entry.name)
             }
             if (_pendingTreeDownload.value != null)
                 AppRuntime.snackbar(R.string.fm_snack_cannot_save)
@@ -403,16 +434,20 @@ internal class FileManagerViewModel: ViewModel() {
 
     suspend fun startDownloadToTree(context: Context, treeUri: Uri, request: PendingTreeDownload) {
         when (request) {
-            is PendingTreeDownload.File -> FileManagerService.downloadFileToTree(
-                context = context,
-                treeUri = treeUri,
-                remotePath = request.remotePath,
-                fileName = request.fileName,
-            )
+            is PendingTreeDownload.File ->
+                FileManagerService.downloadFileToTree(
+                    context = context,
+                    treeUri = treeUri,
+                    remotePath = request.remotePath,
+                    fileName = request.fileName,
+                )
 
-            is PendingTreeDownload.Directory -> FileManagerService.downloadDirectoryToTree(
-                context = context, treeUri = treeUri, snapshot = request.snapshot,
-            )
+            is PendingTreeDownload.Directory ->
+                FileManagerService.downloadDirectoryToTree(
+                    context = context,
+                    treeUri = treeUri,
+                    snapshot = request.snapshot,
+                )
         }
     }
 
@@ -439,12 +474,10 @@ internal class FileManagerViewModel: ViewModel() {
         if (request == null) return
         viewModelScope.launch {
             val result = runCatching {
-                context.contentResolver
-                    .takePersistableUriPermission(
-                        treeUri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                    )
+                context.contentResolver.takePersistableUriPermission(
+                    treeUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
                 startDownloadToTree(context, treeUri, request)
             }
             withContext(Dispatchers.Main) {
@@ -488,12 +521,13 @@ internal fun buildPathStack(path: String): List<String> {
 internal fun normalizePath(path: String): String {
     val trimmed = path.trim()
     if (trimmed.isBlank()) return ROOT_REMOTE_PATH
-    return "/" + trimmed
-        .trim('/')
-        .split('/')
-        .filter { it.isNotBlank() }
-        .joinToString("/")
-        .ifBlank { ROOT_REMOTE_PATH.removePrefix("/") }
+    return "/" +
+        trimmed
+            .trim('/')
+            .split('/')
+            .filter { it.isNotBlank() }
+            .joinToString("/")
+            .ifBlank { ROOT_REMOTE_PATH.removePrefix("/") }
 }
 
 internal fun sortEntries(
@@ -501,19 +535,25 @@ internal fun sortEntries(
     field: FileManagerSortField,
     descending: Boolean,
 ): List<RemoteFileEntry> {
-    val comparator: Comparator<RemoteFileEntry> = when (field) {
-        FileManagerSortField.NAME -> compareBy { it.name.lowercase() }
-        FileManagerSortField.SIZE -> compareBy<RemoteFileEntry> {
-            it.sizeBytes ?: -1L
-        }.thenBy { it.name.lowercase() }
+    val comparator: Comparator<RemoteFileEntry> =
+        when (field) {
+            FileManagerSortField.NAME -> compareBy { it.name.lowercase() }
+            FileManagerSortField.SIZE ->
+                compareBy<RemoteFileEntry> {
+                        it.sizeBytes ?: -1L
+                    }
+                    .thenBy { it.name.lowercase() }
 
-        FileManagerSortField.TIME -> compareBy<RemoteFileEntry> { it.modifiedAt }.thenBy { it.name.lowercase() }
-        FileManagerSortField.EXTENSION -> compareBy<RemoteFileEntry>(::extensionSortBucket)
-            .thenBy(::extensionSortKey).thenBy { it.name.lowercase() }
-    }
+            FileManagerSortField.TIME ->
+                compareBy<RemoteFileEntry> { it.modifiedAt }.thenBy { it.name.lowercase() }
+            FileManagerSortField.EXTENSION ->
+                compareBy<RemoteFileEntry>(::extensionSortBucket)
+                    .thenBy(::extensionSortKey)
+                    .thenBy { it.name.lowercase() }
+        }
     return entries.sortedWith(
         compareByDescending<RemoteFileEntry> { it.isDirectory }
-            .then(if (descending) comparator.reversed() else comparator),
+            .then(if (descending) comparator.reversed() else comparator)
     )
 }
 
@@ -524,15 +564,11 @@ internal fun resolveLinkTarget(entry: RemoteFileEntry): String? {
 }
 
 internal fun isDirectoryStat(stat: RemoteFileStat): Boolean =
-    stat.permissions
-        ?.startsWith("d") == true ||
-            stat.typeLabel
-                ?.contains("directory", ignoreCase = true) == true
+    stat.permissions?.startsWith("d") == true ||
+        stat.typeLabel?.contains("directory", ignoreCase = true) == true
 
 private fun extensionSortBucket(entry: RemoteFileEntry) =
     if (entry.isDirectory || extensionSortKey(entry).isEmpty()) 0 else 1
 
 private fun extensionSortKey(entry: RemoteFileEntry) =
-    if (entry.isDirectory) ""
-    else entry.name.substringAfterLast('.', "").lowercase()
-
+    if (entry.isDirectory) "" else entry.name.substringAfterLast('.', "").lowercase()

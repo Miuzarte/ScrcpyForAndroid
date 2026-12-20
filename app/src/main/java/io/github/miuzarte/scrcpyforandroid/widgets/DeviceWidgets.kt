@@ -43,8 +43,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.miuzarte.scrcpyforandroid.NativeCoreFacade
-import io.github.miuzarte.scrcpyforandroid.VideoSurfaceRole
 import io.github.miuzarte.scrcpyforandroid.R
+import io.github.miuzarte.scrcpyforandroid.VideoSurfaceRole
 import io.github.miuzarte.scrcpyforandroid.constants.ScrcpyPresets
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.models.ConnectionTarget
@@ -60,34 +60,33 @@ import io.github.miuzarte.scrcpyforandroid.storage.ScrcpyOptions
 import io.github.miuzarte.scrcpyforandroid.storage.Settings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.scrcpyOptions
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.ui.confirm
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
+import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import top.yukonga.miuix.kmp.basic.*
+import top.yukonga.miuix.kmp.glass.*
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.symbol.AddCircle
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.preference.*
-import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.theme.MiuixTheme.isDynamicColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
-import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.glass.*
-import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import top.yukonga.miuix.kmp.icon.symbol.FullScreen
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.MoreConnections
 import top.yukonga.miuix.kmp.icon.symbol.NoNetwork1
 import top.yukonga.miuix.kmp.icon.symbol.Scan
 import top.yukonga.miuix.kmp.icon.symbol.Wlan
+import top.yukonga.miuix.kmp.preference.*
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme.isDynamicColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 @Composable
 internal fun StatusCard(
@@ -104,91 +103,107 @@ internal fun StatusCard(
     val themeBaseIndex = appSettingsBundle.themeBaseIndex
 
     // 根据应用主题设置决定是否使用深色模式
-    val isDarkTheme = when (themeBaseIndex) {
-        0 -> isSystemInDarkTheme() // 跟随系统
-        1 -> false // 浅色
-        2 -> true // 深色
-        else -> isSystemInDarkTheme()
-    }
-
-    val spec = when {
-        streaming && sessionInfo != null -> {
-            val streamCardColor = when {
-                isDynamicColor -> colorScheme.secondaryContainer
-                isDarkTheme -> Color(0xFF1A3825)
-                else -> Color(0xFFDFFAE4)
-            }
-            val streamTextColor = when {
-                isDynamicColor -> colorScheme.onSecondaryContainer
-                isDarkTheme -> Color.White
-                else -> Color(0xFF111111)
-            }
-            val streamIconColor = if (isDynamicColor) {
-                colorScheme.primary.copy(alpha = 0.8f)
-            } else {
-                Color(0xFF36D167)
-            }
-            StatusCardSpec(
-                big = StatusBigCardSpec(
-                    title = stringResource(R.string.device_status_mirroring),
-                    subtitle = sessionInfo.deviceName,
-                    containerColor = streamCardColor,
-                    titleColor = streamTextColor,
-                    subtitleColor = streamTextColor,
-                    icon = MiuixIcons.Symbol.MoreConnections.toImageVector(),
-                    iconTint = streamIconColor,
-                ),
-                firstSmall = StatusSmallCardSpec(
-                    stringResource(R.string.device_status_resolution),
-                    "${sessionInfo.width}×${sessionInfo.height}",
-                ),
-                secondSmall = StatusSmallCardSpec(
-                    stringResource(R.string.device_status_codec),
-                    sessionInfo.codec?.displayName ?: "null",
-                ),
-            )
+    val isDarkTheme =
+        when (themeBaseIndex) {
+            0 -> isSystemInDarkTheme() // 跟随系统
+            1 -> false // 浅色
+            2 -> true // 深色
+            else -> isSystemInDarkTheme()
         }
 
-        adbConnected -> StatusCardSpec(
-            big = StatusBigCardSpec(
-                title = stringResource(R.string.device_status_adb_connected),
-                subtitle = connectedDeviceLabel,
-                containerColor = colorScheme.primaryContainer,
-                titleColor = colorScheme.onPrimaryContainer,
-                subtitleColor = colorScheme.onPrimaryContainer,
-                icon = MiuixIcons.Symbol.Wlan.toImageVector(),
-                iconTint = colorScheme.primary.copy(alpha = 0.6f),
-            ),
-            firstSmall = StatusSmallCardSpec(
-                stringResource(R.string.device_status_current),
-                connectedDeviceLabel,
-            ),
-            secondSmall = StatusSmallCardSpec(
-                stringResource(R.string.label_status),
-                stringResource(R.string.device_status_idle),
-            ),
-        )
+    val spec =
+        when {
+            streaming && sessionInfo != null -> {
+                val streamCardColor =
+                    when {
+                        isDynamicColor -> colorScheme.secondaryContainer
+                        isDarkTheme -> Color(0xFF1A3825)
+                        else -> Color(0xFFDFFAE4)
+                    }
+                val streamTextColor =
+                    when {
+                        isDynamicColor -> colorScheme.onSecondaryContainer
+                        isDarkTheme -> Color.White
+                        else -> Color(0xFF111111)
+                    }
+                val streamIconColor =
+                    if (isDynamicColor) {
+                        colorScheme.primary.copy(alpha = 0.8f)
+                    } else {
+                        Color(0xFF36D167)
+                    }
+                StatusCardSpec(
+                    big =
+                        StatusBigCardSpec(
+                            title = stringResource(R.string.device_status_mirroring),
+                            subtitle = sessionInfo.deviceName,
+                            containerColor = streamCardColor,
+                            titleColor = streamTextColor,
+                            subtitleColor = streamTextColor,
+                            icon = MiuixIcons.Symbol.MoreConnections.toImageVector(),
+                            iconTint = streamIconColor,
+                        ),
+                    firstSmall =
+                        StatusSmallCardSpec(
+                            stringResource(R.string.device_status_resolution),
+                            "${sessionInfo.width}×${sessionInfo.height}",
+                        ),
+                    secondSmall =
+                        StatusSmallCardSpec(
+                            stringResource(R.string.device_status_codec),
+                            sessionInfo.codec?.displayName ?: "null",
+                        ),
+                )
+            }
 
-        else -> StatusCardSpec(
-            big = StatusBigCardSpec(
-                title = stringResource(R.string.device_status_adb_disconnected),
-                subtitle = "",
-                containerColor = colorScheme.secondaryContainer,
-                titleColor = colorScheme.onSecondaryContainer,
-                subtitleColor = colorScheme.onSecondaryContainer,
-                icon = MiuixIcons.Symbol.NoNetwork1.toImageVector(),
-                iconTint = colorScheme.onSecondaryContainer.copy(alpha = 0.6f),
-            ),
-            firstSmall = StatusSmallCardSpec(
-                stringResource(R.string.device_status_current),
-                "N/A",
-            ),
-            secondSmall = StatusSmallCardSpec(
-                stringResource(R.string.label_status),
-                "N/A",
-            ),
-        )
-    }
+            adbConnected ->
+                StatusCardSpec(
+                    big =
+                        StatusBigCardSpec(
+                            title = stringResource(R.string.device_status_adb_connected),
+                            subtitle = connectedDeviceLabel,
+                            containerColor = colorScheme.primaryContainer,
+                            titleColor = colorScheme.onPrimaryContainer,
+                            subtitleColor = colorScheme.onPrimaryContainer,
+                            icon = MiuixIcons.Symbol.Wlan.toImageVector(),
+                            iconTint = colorScheme.primary.copy(alpha = 0.6f),
+                        ),
+                    firstSmall =
+                        StatusSmallCardSpec(
+                            stringResource(R.string.device_status_current),
+                            connectedDeviceLabel,
+                        ),
+                    secondSmall =
+                        StatusSmallCardSpec(
+                            stringResource(R.string.label_status),
+                            stringResource(R.string.device_status_idle),
+                        ),
+                )
+
+            else ->
+                StatusCardSpec(
+                    big =
+                        StatusBigCardSpec(
+                            title = stringResource(R.string.device_status_adb_disconnected),
+                            subtitle = "",
+                            containerColor = colorScheme.secondaryContainer,
+                            titleColor = colorScheme.onSecondaryContainer,
+                            subtitleColor = colorScheme.onSecondaryContainer,
+                            icon = MiuixIcons.Symbol.NoNetwork1.toImageVector(),
+                            iconTint = colorScheme.onSecondaryContainer.copy(alpha = 0.6f),
+                        ),
+                    firstSmall =
+                        StatusSmallCardSpec(
+                            stringResource(R.string.device_status_current),
+                            "N/A",
+                        ),
+                    secondSmall =
+                        StatusSmallCardSpec(
+                            stringResource(R.string.label_status),
+                            "N/A",
+                        ),
+                )
+        }
 
     StatusCardLayout(spec = spec, busyLabel = busyLabel)
 }
@@ -238,15 +253,17 @@ internal fun PreviewCard(
     previewHeightDp: Int,
     onOpenFullscreen: () -> Unit,
     directControlEnabled: Boolean = false,
-    onInjectTouch: (suspend (
-        action: Int,
-        pointerId: Long,
-        x: Int,
-        y: Int,
-        pressure: Float,
-        actionButton: Int,
-        buttons: Int,
-    ) -> Unit)? = null,
+    onInjectTouch:
+        (suspend (
+            action: Int,
+            pointerId: Long,
+            x: Int,
+            y: Int,
+            pressure: Float,
+            actionButton: Int,
+            buttons: Int,
+        ) -> Unit)? =
+        null,
     onBackOrScreenOn: (suspend (action: Int) -> Unit)? = null,
     imeRequestToken: Int = 0,
     onImeCommitText: (suspend (String) -> Unit)? = null,
@@ -266,10 +283,11 @@ internal fun PreviewCard(
     val activePointerDevicePositions = remember { linkedMapOf<Int, Pair<Int, Int>>() }
     val pointerLabels = remember { linkedMapOf<Int, Int>() }
     var nextPointerLabel by rememberSaveable { mutableIntStateOf(1) }
-    val alpha by animateFloatAsState(
-        if (previewControlsVisible) 1f else 0f,
-        label = "preview-controls",
-    )
+    val alpha by
+        animateFloatAsState(
+            if (previewControlsVisible) 1f else 0f,
+            label = "preview-controls",
+        )
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
 
     LaunchedEffect(autoBringIntoView) {
@@ -278,33 +296,33 @@ internal fun PreviewCard(
         onAutoBringIntoViewConsumed()
     }
 
-    val touchEventHandler = remember(
-        directControlEnabled,
-        sessionInfo,
-        touchAreaSize,
-        onInjectTouch,
-        onBackOrScreenOn,
-    ) {
-        if (!directControlEnabled || sessionInfo == null || onInjectTouch == null)
-            null
-        else TouchEventHandler(
-            coroutineScope = coroutineScope,
-            session = sessionInfo,
-            touchAreaSize = touchAreaSize,
-            activePointerIds = activePointerIds,
-            activePointerPositions = activePointerPositions,
-            activePointerDevicePositions = activePointerDevicePositions,
-            pointerLabels = pointerLabels,
-            nextPointerLabel = nextPointerLabel,
-            mouseHoverEnabled = sessionInfo.mouseHover,
-            onInjectTouch = onInjectTouch,
-            onBackOrScreenOn = onBackOrScreenOn ?: {},
-            onActiveTouchCountChanged = {},
-            onActiveTouchDebugChanged = {},
-            onNextPointerLabelChanged = { nextPointerLabel = it },
-        )
-
-    }
+    val touchEventHandler =
+        remember(
+            directControlEnabled,
+            sessionInfo,
+            touchAreaSize,
+            onInjectTouch,
+            onBackOrScreenOn,
+        ) {
+            if (!directControlEnabled || sessionInfo == null || onInjectTouch == null) null
+            else
+                TouchEventHandler(
+                    coroutineScope = coroutineScope,
+                    session = sessionInfo,
+                    touchAreaSize = touchAreaSize,
+                    activePointerIds = activePointerIds,
+                    activePointerPositions = activePointerPositions,
+                    activePointerDevicePositions = activePointerDevicePositions,
+                    pointerLabels = pointerLabels,
+                    nextPointerLabel = nextPointerLabel,
+                    mouseHoverEnabled = sessionInfo.mouseHover,
+                    onInjectTouch = onInjectTouch,
+                    onBackOrScreenOn = onBackOrScreenOn ?: {},
+                    onActiveTouchCountChanged = {},
+                    onActiveTouchDebugChanged = {},
+                    onNextPointerLabelChanged = { nextPointerLabel = it },
+                )
+        }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -312,60 +330,47 @@ internal fun PreviewCard(
         }
     }
 
-    Card(
-        modifier = Modifier
-            .bringIntoViewRequester(bringIntoViewRequester)
-            .then(modifier),
-    ) {
+    Card(modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester).then(modifier)) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(previewHeightDp.coerceAtLeast(120).dp)
-                .then(
-                    if (directControlEnabled && touchEventHandler != null) {
-                        Modifier.pointerInteropFilter { event ->
-                            when (event.actionMasked) {
-                                MotionEvent.ACTION_DOWN -> onTouchActiveChanged(true)
-                                MotionEvent.ACTION_UP,
-                                MotionEvent.ACTION_CANCEL,
-                                    -> onTouchActiveChanged(false)
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(previewHeightDp.coerceAtLeast(120).dp)
+                    .then(
+                        if (directControlEnabled && touchEventHandler != null) {
+                            Modifier.pointerInteropFilter { event ->
+                                when (event.actionMasked) {
+                                    MotionEvent.ACTION_DOWN -> onTouchActiveChanged(true)
+                                    MotionEvent.ACTION_UP,
+                                    MotionEvent.ACTION_CANCEL -> onTouchActiveChanged(false)
+                                }
+                                touchEventHandler.handleMotionEvent(event)
                             }
-                            touchEventHandler.handleMotionEvent(event)
+                        } else {
+                            Modifier.pointerInput(sessionInfo) {
+                                detectTapGestures(
+                                    onTap = {
+                                        previewControlsVisible = !previewControlsVisible
+                                    }
+                                )
+                            }
                         }
-                    } else {
-                        Modifier.pointerInput(sessionInfo) {
-                            detectTapGestures(
-                                onTap = {
-                                    previewControlsVisible = !previewControlsVisible
-                                },
-                            )
-                        }
-                    },
-                )
-                .onSizeChanged { touchAreaSize = it },
+                    )
+                    .onSizeChanged { touchAreaSize = it }
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val sessionAspect =
-                    if (sessionInfo == null || sessionInfo.height == 0)
-                        16f / 9f
+                    if (sessionInfo == null || sessionInfo.height == 0) 16f / 9f
                     else sessionInfo.width.toFloat() / sessionInfo.height.toFloat()
 
                 val containerAspect = maxWidth.value / maxHeight.value
-                val fittedModifier = if (sessionAspect > containerAspect) {
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(sessionAspect)
-                } else {
-                    Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(sessionAspect)
-                }
+                val fittedModifier =
+                    if (sessionAspect > containerAspect) {
+                        Modifier.fillMaxWidth().aspectRatio(sessionAspect)
+                    } else {
+                        Modifier.fillMaxHeight().aspectRatio(sessionAspect)
+                    }
 
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .then(fittedModifier),
-                ) {
+                Box(modifier = Modifier.align(Alignment.Center).then(fittedModifier)) {
                     ScrcpyVideoSurface(
                         modifier = Modifier.fillMaxSize(),
                         session = sessionInfo,
@@ -380,9 +385,8 @@ internal fun PreviewCard(
 
             if (sessionInfo != null) {
                 Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(UiSpacing.ContentVertical),
+                    modifier =
+                        Modifier.align(Alignment.BottomEnd).padding(UiSpacing.ContentVertical)
                 ) {
                     Button(
                         onClick = {
@@ -417,12 +421,13 @@ internal fun VirtualButtonCard(
     passwordChildren: List<DropdownItem>? = null,
     popupBottomPadding: Dp = 0.dp,
 ) {
-    val bar = remember(outsideActions, moreActions) {
-        VirtualButtonBar(
-            outside = outsideActions,
-            more = moreActions,
-        )
-    }
+    val bar =
+        remember(outsideActions, moreActions) {
+            VirtualButtonBar(
+                outside = outsideActions,
+                more = moreActions,
+            )
+        }
 
     Card(modifier = modifier) {
         bar.Preview(
@@ -431,9 +436,7 @@ internal fun VirtualButtonCard(
             onAction = { if (!busy) onAction(it) },
             passwordChildren = passwordChildren,
             popupBottomPadding = popupBottomPadding,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(UiSpacing.ContentVertical),
+            modifier = Modifier.fillMaxWidth().padding(UiSpacing.ContentVertical),
         )
     }
 }
@@ -472,16 +475,14 @@ internal fun ConfigPanel(
     var soBundle by rememberSaveable(activeProfileId, activeBundle) { mutableStateOf(activeBundle) }
     val soBundleLatest by rememberUpdatedState(soBundle)
     LaunchedEffect(activeProfileId, activeBundle) {
-        if (soBundle != activeBundle)
-            soBundle = activeBundle
+        if (soBundle != activeBundle) soBundle = activeBundle
     }
     LaunchedEffect(soBundle) {
         delay(Settings.BUNDLE_SAVE_DELAY)
         if (soBundle != activeBundleLatest) {
             if (activeProfileIdLatest == ScrcpyOptions.GLOBAL_PROFILE_ID)
                 scrcpyOptions.saveBundle(soBundle)
-            else
-                Storage.scrcpyProfiles.updateBundle(activeProfileIdLatest, soBundle)
+            else Storage.scrcpyProfiles.updateBundle(activeProfileIdLatest, soBundle)
         }
     }
     DisposableEffect(Unit) {
@@ -489,29 +490,27 @@ internal fun ConfigPanel(
             taskScope.launch {
                 if (activeProfileIdLatest == ScrcpyOptions.GLOBAL_PROFILE_ID)
                     scrcpyOptions.saveBundle(soBundleLatest)
-                else
-                    Storage.scrcpyProfiles.updateBundle(activeProfileIdLatest, soBundleLatest)
+                else Storage.scrcpyProfiles.updateBundle(activeProfileIdLatest, soBundleLatest)
             }
         }
     }
 
-    val audioBitRateVisibility = rememberSaveable(soBundle) {
-        soBundle.audio && (soBundle.audioCodec == "opus" || soBundle.audioCodec == "aac")
-    }
+    val audioBitRateVisibility =
+        rememberSaveable(soBundle) {
+            soBundle.audio && (soBundle.audioCodec == "opus" || soBundle.audioCodec == "aac")
+        }
 
     val audioCodecItems = rememberSaveable { Codec.AUDIO.map { it.displayName } }
-    val audioCodecIndex = rememberSaveable(soBundle) {
-        Codec.AUDIO
-            .indexOfFirst { it.string == soBundle.audioCodec }
-            .coerceAtLeast(0)
-    }
+    val audioCodecIndex =
+        rememberSaveable(soBundle) {
+            Codec.AUDIO.indexOfFirst { it.string == soBundle.audioCodec }.coerceAtLeast(0)
+        }
 
     val videoCodecItems = rememberSaveable { Codec.VIDEO.map { it.displayName } }
-    val videoCodecIndex = rememberSaveable(soBundle) {
-        Codec.VIDEO
-            .indexOfFirst { it.string == soBundle.videoCodec }
-            .coerceAtLeast(0)
-    }
+    val videoCodecIndex =
+        rememberSaveable(soBundle) {
+            Codec.VIDEO.indexOfFirst { it.string == soBundle.videoCodec }.coerceAtLeast(0)
+        }
 
     Card {
         if (!hideSimpleConfigItems) {
@@ -520,24 +519,20 @@ internal fun ConfigPanel(
                 summary = stringResource(R.string.device_config_audio_forwarding_desc),
                 checked = soBundle.audio,
                 onCheckedChange = {
-                    soBundle = soBundle.copy(
-                        audio = it,
-                    )
+                    soBundle = soBundle.copy(audio = it)
                 },
-                enabled = !sessionStarted
-                        && audioForwardingSupported,
+                enabled = !sessionStarted && audioForwardingSupported,
             )
 
-            GlassDropdownPreference(backdrop = LocalPageBackdrop.current,
+            GlassDropdownPreference(
+                backdrop = LocalPageBackdrop.current,
                 title = stringResource(R.string.device_config_audio_codec),
                 summary = "--audio-codec",
                 items = audioCodecItems,
                 selectedIndex = audioCodecIndex,
                 onSelectedIndexChange = {
                     val codec = Codec.AUDIO[it]
-                    soBundle = soBundle.copy(
-                        audioCodec = codec.string,
-                    )
+                    soBundle = soBundle.copy(audioCodec = codec.string)
                     if (codec == Codec.FLAC)
                         AppRuntime.snackbar(R.string.device_config_audio_codec_note)
                 },
@@ -547,15 +542,14 @@ internal fun ConfigPanel(
                 GlassArrowSlider(
                     title = stringResource(R.string.device_config_audio_bitrate),
                     summary = "--audio-bit-rate",
-                    value = ScrcpyPresets.AudioBitRate
-                        .indexOfOrNearest(soBundle.audioBitRate / 1000)
-                        .toFloat(),
+                    value =
+                        ScrcpyPresets.AudioBitRate.indexOfOrNearest(soBundle.audioBitRate / 1000)
+                            .toFloat(),
                     onValueChange = { value ->
-                        val idx = value.roundToInt()
-                            .coerceIn(0, ScrcpyPresets.AudioBitRate.lastIndex)
-                        soBundle = soBundle.copy(
-                            audioBitRate = ScrcpyPresets.AudioBitRate[idx] * 1000,
-                        )
+                        val idx =
+                            value.roundToInt().coerceIn(0, ScrcpyPresets.AudioBitRate.lastIndex)
+                        soBundle =
+                            soBundle.copy(audioBitRate = ScrcpyPresets.AudioBitRate[idx] * 1000)
                     },
                     valueRange = 0f..ScrcpyPresets.AudioBitRate.lastIndex.toFloat(),
                     steps = (ScrcpyPresets.AudioBitRate.size - 2).coerceAtLeast(0),
@@ -576,16 +570,15 @@ internal fun ConfigPanel(
                 )
             }
 
-            GlassDropdownPreference(backdrop = LocalPageBackdrop.current,
+            GlassDropdownPreference(
+                backdrop = LocalPageBackdrop.current,
                 title = stringResource(R.string.device_config_video_codec),
                 summary = "--video-codec",
                 items = videoCodecItems,
                 selectedIndex = videoCodecIndex,
                 onSelectedIndexChange = {
                     val codec = Codec.VIDEO[it]
-                    soBundle = soBundle.copy(
-                        videoCodec = codec.string,
-                    )
+                    soBundle = soBundle.copy(videoCodec = codec.string)
                     if (codec == Codec.AV1)
                         AppRuntime.snackbar(R.string.device_config_video_codec_note)
                 },
@@ -596,9 +589,8 @@ internal fun ConfigPanel(
                 summary = "--video-bit-rate",
                 value = soBundle.videoBitRate / 1_000_000f,
                 onValueChange = { mbps ->
-                    soBundle = soBundle.copy(
-                        videoBitRate = (mbps * 10).roundToInt() * (1_000_000 / 10),
-                    )
+                    soBundle =
+                        soBundle.copy(videoBitRate = (mbps * 10).roundToInt() * (1_000_000 / 10))
                 },
                 valueRange = 0f..40f,
                 steps = 400 - 0 - 1,
@@ -626,9 +618,8 @@ internal fun ConfigPanel(
                 onInputConfirm = { raw ->
                     raw.toFloatOrNull()?.let { parsed ->
                         if (parsed >= 0f) {
-                            soBundle = soBundle.copy(
-                                videoBitRate = (parsed * 1_000_000f).roundToInt(),
-                            )
+                            soBundle =
+                                soBundle.copy(videoBitRate = (parsed * 1_000_000f).roundToInt())
                         }
                     }
                 },
@@ -637,10 +628,11 @@ internal fun ConfigPanel(
         }
 
         ArrowPreference(
-            title = stringResource(
-                if (!hideSimpleConfigItems) R.string.device_config_more_params
-                else R.string.device_config_all_params,
-            ),
+            title =
+                stringResource(
+                    if (!hideSimpleConfigItems) R.string.device_config_more_params
+                    else R.string.device_config_all_params
+                ),
             summary = stringResource(R.string.device_config_all_scrcpy_params),
             endActions = {
                 Text(
@@ -688,65 +680,68 @@ internal fun ConfigPanel(
         )
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(all = UiSpacing.ContentVertical),
+            modifier = Modifier.fillMaxWidth().padding(all = UiSpacing.ContentVertical),
             horizontalArrangement = Arrangement.spacedBy(UiSpacing.Medium),
         ) {
             val sideButtonWeight = 1f / 4f
-            val mainButtonWeight = 1f -
+            val mainButtonWeight =
+                1f -
                     if (isQuickConnected || showFullscreenAction)
-                        sideButtonWeight * listOf(isQuickConnected, showFullscreenAction)
-                            .count { it }
+                        sideButtonWeight *
+                            listOf(isQuickConnected, showFullscreenAction).count { it }
                     else 0f
 
             @Composable
             fun DisconnectButton() {
-                if (isQuickConnected && onDisconnect != null) TextButton(
-                    text = stringResource(R.string.button_disconnect),
-                    onClick = {
-                        haptic.contextClick()
-                        onDisconnect?.invoke()
-                    },
-                    modifier = Modifier.weight(sideButtonWeight),
-                    enabled = !busy,
-                )
+                if (isQuickConnected && onDisconnect != null)
+                    TextButton(
+                        text = stringResource(R.string.button_disconnect),
+                        onClick = {
+                            haptic.contextClick()
+                            onDisconnect?.invoke()
+                        },
+                        modifier = Modifier.weight(sideButtonWeight),
+                        enabled = !busy,
+                    )
             }
 
             @Composable
             fun MainButton() {
-                if (!sessionStarted) TextButton(
-                    text = stringResource(R.string.button_start),
-                    onClick = {
-                        haptic.contextClick()
-                        onStart()
-                    },
-                    modifier = Modifier.weight(mainButtonWeight),
-                    enabled = !busy,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-                if (sessionStarted) TextButton(
-                    text = stringResource(R.string.button_stop),
-                    onClick = {
-                        haptic.contextClick()
-                        onStop()
-                    },
-                    modifier = Modifier.weight(mainButtonWeight),
-                    enabled = !busy,
-                )
+                if (!sessionStarted)
+                    TextButton(
+                        text = stringResource(R.string.button_start),
+                        onClick = {
+                            haptic.contextClick()
+                            onStart()
+                        },
+                        modifier = Modifier.weight(mainButtonWeight),
+                        enabled = !busy,
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                    )
+                if (sessionStarted)
+                    TextButton(
+                        text = stringResource(R.string.button_stop),
+                        onClick = {
+                            haptic.contextClick()
+                            onStop()
+                        },
+                        modifier = Modifier.weight(mainButtonWeight),
+                        enabled = !busy,
+                    )
             }
 
             @Composable
             fun FullscreenButton() {
-                if (showFullscreenAction) TextButton(
-                    text = stringResource(R.string.button_fullscreen),
-                    onClick = {
-                        haptic.contextClick()
-                        onOpenFullscreen()
-                    },
-                    modifier = Modifier.weight(sideButtonWeight),
-                    enabled = !busy,
-                )
+                if (showFullscreenAction)
+                    TextButton(
+                        text = stringResource(R.string.button_fullscreen),
+                        onClick = {
+                            haptic.contextClick()
+                            onOpenFullscreen()
+                        },
+                        modifier = Modifier.weight(sideButtonWeight),
+                        enabled = !busy,
+                    )
             }
 
             if (reverseSideActions) {
@@ -766,14 +761,14 @@ internal fun ConfigPanel(
  * PairingDialog
  *
  * Purpose:
- * - A small helper dialog UI that optionally performs an asynchronous discovery
- *   step (`onDiscoverTarget`) to pre-fill host/port fields.
+ * - A small helper dialog UI that optionally performs an asynchronous discovery step
+ *   (`onDiscoverTarget`) to pre-fill host/port fields.
  *
  * Behavior:
- * - Discovery runs on [Dispatchers.IO] to avoid blocking the UI and updates
- *   local `host`/`port` state on success.
- * - Input validation is simple (non-empty checks) and the final `onConfirm` callback
- *   receives trimmed values.
+ * - Discovery runs on [Dispatchers.IO] to avoid blocking the UI and updates local `host`/`port`
+ *   state on success.
+ * - Input validation is simple (non-empty checks) and the final `onConfirm` callback receives
+ *   trimmed values.
  */
 @Composable
 private fun PairingDialog(
@@ -806,7 +801,9 @@ private fun PairingDialog(
     }
 
     LaunchedEffect(showDialog, autoDiscoverOnDialogOpen, onDiscoverTarget, enabled) {
-        if (showDialog && autoDiscoverOnDialogOpen && onDiscoverTarget != null && !discoveringPort) {
+        if (
+            showDialog && autoDiscoverOnDialogOpen && onDiscoverTarget != null && !discoveringPort
+        ) {
             doDiscover()
         }
     }
@@ -823,21 +820,19 @@ private fun PairingDialog(
             onDismissFinished()
         },
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical)) {
             GlassTextField(
                 value = host,
                 onValueChange = { host = it },
                 label = stringResource(R.string.label_ip_address),
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next,
-                ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Next) },
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next,
+                    ),
+                keyboardActions =
+                    KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
                 modifier = Modifier.fillMaxWidth(),
             )
             GlassTextField(
@@ -845,13 +840,13 @@ private fun PairingDialog(
                 onValueChange = { port = it.filter(Char::isDigit) },
                 label = stringResource(R.string.label_port),
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next,
-                ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Next) },
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next,
+                    ),
+                keyboardActions =
+                    KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
                 modifier = Modifier.fillMaxWidth(),
             )
             GlassTextField(
@@ -859,22 +854,19 @@ private fun PairingDialog(
                 onValueChange = { code = it },
                 label = stringResource(R.string.label_wlan_pairing_code),
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { focusManager.clearFocus() },
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done,
+                    ),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
 
         Spacer(Modifier.height(UiSpacing.ContentVertical * 2))
 
-        Column(
-            verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical)) {
             GlassDialogButton(
                 onClick = {
                     haptic.contextClick()
@@ -885,10 +877,11 @@ private fun PairingDialog(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = stringResource(
-                        if (!discoveringPort) R.string.button_auto_discover
-                        else R.string.button_discovering,
-                    ),
+                    text =
+                        stringResource(
+                            if (!discoveringPort) R.string.button_auto_discover
+                            else R.string.button_discovering
+                        ),
                     style = textStyles.button,
                 )
             }
@@ -914,7 +907,8 @@ private fun PairingDialog(
                         onConfirm(host.trim(), port.trim(), code.trim())
                         onDismissRequest()
                     },
-                    enabled = enabled &&
+                    enabled =
+                        enabled &&
                             host.trim().isNotBlank() &&
                             port.trim().isNotBlank() &&
                             code.trim().isNotBlank(),
@@ -936,20 +930,19 @@ private fun PairingDialog(
  *
  * Purpose:
  * - Hosts a `SurfaceView` and bridges its `Surface` to `nativeCore` for video rendering.
- * - Ensures only a single `Surface` instance is registered at any time under the
- *   stable `surfaceTag` ("video-main"). This reduces surface recreation bugs seen
- *   when preview/fullscreen used separate tags.
+ * - Ensures only a single `Surface` instance is registered at any time under the stable
+ *   `surfaceTag` ("video-main"). This reduces surface recreation bugs seen when preview/fullscreen
+ *   used separate tags.
  *
  * Concurrency / lifecycle:
  * - `currentSurface` is only mutated on the UI thread via SurfaceHolder callbacks.
- * - Registration to `nativeCore` is triggered from a [LaunchedEffect] when both
- *   `session` and `currentSurface` are available. Unregistration happens in
- *   `surfaceDestroyed` and `DisposableEffect.onDispose` to guarantee
- *   cleanup even if the composable leaves composition.
+ * - Registration to `nativeCore` is triggered from a [LaunchedEffect] when both `session` and
+ *   `currentSurface` are available. Unregistration happens in `surfaceDestroyed` and
+ *   `DisposableEffect.onDispose` to guarantee cleanup even if the composable leaves composition.
  *
  * Reliability notes:
- * - Always release old surfaces before assigning new ones to avoid native renderer
- *   referencing stale surfaces.
+ * - Always release old surfaces before assigning new ones to avoid native renderer referencing
+ *   stale surfaces.
  */
 @Composable
 fun ScrcpyVideoSurface(
@@ -969,9 +962,10 @@ fun ScrcpyVideoSurface(
     val imeInputMutex = remember { Mutex() }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    var isLifecycleStarted by remember(lifecycleOwner) {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
-    }
+    var isLifecycleStarted by
+        remember(lifecycleOwner) {
+            mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+        }
     var currentSurface by remember { mutableStateOf<Surface?>(null) }
     var surfaceSize by remember { mutableStateOf(IntSize.Zero) }
     var currentSurfaceView by remember { mutableStateOf<ScrcpyInputSurfaceView?>(null) }
@@ -1041,50 +1035,51 @@ fun ScrcpyVideoSurface(
                 currentSurfaceView = this
                 this.onGamepadKeyEvent = onGamepadKeyEvent
                 this.onGamepadMotionEvent = onGamepadMotionEvent
-                inputCallbacks = object: ScrcpyInputSurfaceView.InputCallbacks {
-                    override fun handleKeyEvent(event: KeyEvent): Boolean {
-                        val handler = onImeKeyEvent ?: return false
-                        taskScope.launch {
-                            imeInputMutex.withLock {
-                                handler(event)
+                inputCallbacks =
+                    object : ScrcpyInputSurfaceView.InputCallbacks {
+                        override fun handleKeyEvent(event: KeyEvent): Boolean {
+                            val handler = onImeKeyEvent ?: return false
+                            taskScope.launch {
+                                imeInputMutex.withLock {
+                                    handler(event)
+                                }
                             }
+                            return true
                         }
-                        return true
-                    }
 
-                    override fun handleCommitText(text: CharSequence): Boolean {
-                        val handler = onImeCommitText ?: return false
-                        taskScope.launch {
-                            imeInputMutex.withLock {
-                                handler(text.toString())
+                        override fun handleCommitText(text: CharSequence): Boolean {
+                            val handler = onImeCommitText ?: return false
+                            taskScope.launch {
+                                imeInputMutex.withLock {
+                                    handler(text.toString())
+                                }
                             }
+                            return true
                         }
-                        return true
-                    }
 
-                    override fun handleDeleteSurroundingText(
-                        beforeLength: Int,
-                        afterLength: Int,
-                    ): Boolean {
-                        val handler = onImeDeleteSurroundingText ?: return false
-                        taskScope.launch {
-                            imeInputMutex.withLock {
-                                handler(beforeLength, afterLength)
+                        override fun handleDeleteSurroundingText(
+                            beforeLength: Int,
+                            afterLength: Int,
+                        ): Boolean {
+                            val handler = onImeDeleteSurroundingText ?: return false
+                            taskScope.launch {
+                                imeInputMutex.withLock {
+                                    handler(beforeLength, afterLength)
+                                }
                             }
+                            return true
                         }
-                        return true
                     }
-                }
                 holder.addCallback(
-                    object: SurfaceHolder.Callback {
+                    object : SurfaceHolder.Callback {
                         override fun surfaceCreated(holder: SurfaceHolder) {
                             val newSurface = holder.surface
                             if (!newSurface.isValid) return
                             val activeSession = latestSession
                             if (
                                 activeSession != null &&
-                                activeSession.width > 0 &&
-                                activeSession.height > 0
+                                    activeSession.width > 0 &&
+                                    activeSession.height > 0
                             ) {
                                 holder.setFixedSize(activeSession.width, activeSession.height)
                             }
@@ -1106,7 +1101,7 @@ fun ScrcpyVideoSurface(
                             currentSurface = null
                             surfaceSize = IntSize.Zero
                         }
-                    },
+                    }
                 )
             }
         },
@@ -1133,24 +1128,25 @@ internal fun DeviceTile(
     val haptic = LocalHapticFeedback.current
     val scrcpyProfilesState by Storage.scrcpyProfiles.state.collectAsState()
 
-    val draftState = remember(editing, device.id) {
-        mutableStateOf(if (editing) device else null)
-    }
-    var draft by draftState
-    var originalDraft by remember(editing, device.id) {
-        mutableStateOf(if (editing) device else null)
-    }
-    val draftAddresses = remember(editing, device.id) {
-        mutableStateListOf<String>().also {
-            if (editing) it.addAll(device.addresses)
+    val draftState =
+        remember(editing, device.id) {
+            mutableStateOf(if (editing) device else null)
         }
-    }
+    var draft by draftState
+    var originalDraft by
+        remember(editing, device.id) {
+            mutableStateOf(if (editing) device else null)
+        }
+    val draftAddresses =
+        remember(editing, device.id) {
+            mutableStateListOf<String>().also {
+                if (editing) it.addAll(device.addresses)
+            }
+        }
 
     fun buildDraftFromAddresses(base: DeviceShortcut? = draftState.value): DeviceShortcut? {
         val c = base ?: return null
-        val cleaned = draftAddresses
-            .map { it.trim().replace('：', ':') }
-            .filter { it.isNotBlank() }
+        val cleaned = draftAddresses.map { it.trim().replace('：', ':') }.filter { it.isNotBlank() }
         return c.copy(addresses = cleaned.ifEmpty { listOf("") })
     }
 
@@ -1176,56 +1172,57 @@ internal fun DeviceTile(
 
     val currentDraft = draft ?: device
     val currentOriginalDraft = originalDraft ?: device
-    val profileNames = remember(scrcpyProfilesState.profiles) {
-        scrcpyProfilesState.profiles.map { it.name }
-    }
-    val profileIds = remember(scrcpyProfilesState.profiles) {
-        scrcpyProfilesState.profiles.map { it.id }
-    }
-    val profileDropdownIndex = remember(currentDraft.scrcpyProfileId, profileIds) {
-        profileIds.indexOf(currentDraft.scrcpyProfileId).coerceAtLeast(0)
-    }
+    val profileNames =
+        remember(scrcpyProfilesState.profiles) {
+            scrcpyProfilesState.profiles.map { it.name }
+        }
+    val profileIds =
+        remember(scrcpyProfilesState.profiles) {
+            scrcpyProfilesState.profiles.map { it.id }
+        }
+    val profileDropdownIndex =
+        remember(currentDraft.scrcpyProfileId, profileIds) {
+            profileIds.indexOf(currentDraft.scrcpyProfileId).coerceAtLeast(0)
+        }
 
     Card(
-        colors = CardDefaults.defaultColors(
-            color =
-                if (isConnected) colorScheme.surfaceContainer
-                else colorScheme.surfaceContainer.copy(alpha = 0.6f),
-        ),
+        colors =
+            CardDefaults.defaultColors(
+                color =
+                    if (isConnected) colorScheme.surfaceContainer
+                    else colorScheme.surfaceContainer.copy(alpha = 0.6f)
+            ),
         pressFeedbackType = if (!editing) PressFeedbackType.Sink else PressFeedbackType.None,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (!isConnected)
-                        Modifier.combinedClickable(
-                            onClick = {
-                                haptic.contextClick()
-                                onClick()
-                            },
-                            onLongClick = onLongClick,
-                        )
-                    else Modifier,
-                )
-                .padding(UiSpacing.PageItem),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .then(
+                        if (!isConnected)
+                            Modifier.combinedClickable(
+                                onClick = {
+                                    haptic.contextClick()
+                                    onClick()
+                                },
+                                onLongClick = onLongClick,
+                            )
+                        else Modifier
+                    )
+                    .padding(UiSpacing.PageItem),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier
-                    .weight(1f),
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // status dot
                 Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .background(
-                            color =
-                                if (isConnected) Color(0xFF44C74F)
-                                else colorScheme.outline,
-                            shape = CircleShape,
-                        ),
+                    modifier =
+                        Modifier.size(8.dp)
+                            .background(
+                                color = if (isConnected) Color(0xFF44C74F) else colorScheme.outline,
+                                shape = CircleShape,
+                            )
                 )
                 Spacer(modifier = Modifier.width(UiSpacing.PageItem))
                 // device name/address
@@ -1258,17 +1255,17 @@ internal fun DeviceTile(
                     )
                 } else {
                     TextButton(
-                        text = stringResource(
-                            if (!isConnected) R.string.button_connect
-                            else R.string.button_disconnect,
-                        ),
+                        text =
+                            stringResource(
+                                if (!isConnected) R.string.button_connect
+                                else R.string.button_disconnect
+                            ),
                         onClick = onAction,
                         enabled = actionEnabled,
                         colors =
                             if (!isConnected && device.startScrcpyOnConnect)
                                 ButtonDefaults.textButtonColorsPrimary()
-                            else
-                                ButtonDefaults.textButtonColors(),
+                            else ButtonDefaults.textButtonColors(),
                     )
                 }
             }
@@ -1304,19 +1301,22 @@ internal fun DeviceTile(
                                 draftAddresses[index] = draftAddresses[index].replace('：', ':')
                             },
                             trailingIcon = {
-                                Row(
-                                    modifier = Modifier.padding(end = UiSpacing.Medium),
-                                ) {
+                                Row(modifier = Modifier.padding(end = UiSpacing.Medium)) {
                                     IconButton(
                                         onClick = {
                                             haptic.contextClick()
                                             draftAddresses.add(index + 1, "")
-                                            draft = (draft ?: device).copy(addresses = draftAddresses.toList())
-                                        },
+                                            draft =
+                                                (draft ?: device).copy(
+                                                    addresses = draftAddresses.toList()
+                                                )
+                                        }
                                     ) {
                                         Icon(
-                                            imageVector = MiuixIcons.Symbol.AddCircle.toImageVector(),
-                                            contentDescription = stringResource(R.string.cd_add_address),
+                                            imageVector =
+                                                MiuixIcons.Symbol.AddCircle.toImageVector(),
+                                            contentDescription =
+                                                stringResource(R.string.cd_add_address),
                                         )
                                     }
                                     if (draftAddresses.size > 1) {
@@ -1324,12 +1324,17 @@ internal fun DeviceTile(
                                             onClick = {
                                                 haptic.contextClick()
                                                 draftAddresses.removeAt(index)
-                                                draft = (draft ?: device).copy(addresses = draftAddresses.toList())
-                                            },
+                                                draft =
+                                                    (draft ?: device).copy(
+                                                        addresses = draftAddresses.toList()
+                                                    )
+                                            }
                                         ) {
                                             Icon(
-                                                imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                                                contentDescription = stringResource(R.string.cd_delete_address),
+                                                imageVector =
+                                                    MiuixIcons.Symbol.Delete.toImageVector(),
+                                                contentDescription =
+                                                    stringResource(R.string.cd_delete_address),
                                             )
                                         }
                                     }
@@ -1349,8 +1354,9 @@ internal fun DeviceTile(
                         CheckboxPreference(
                             title = stringResource(R.string.device_config_direct_fullscreen),
                             checkboxLocation = CheckboxLocation.End,
-                            checked = currentDraft.startScrcpyOnConnect
-                                    && currentDraft.openFullscreenOnStart,
+                            checked =
+                                currentDraft.startScrcpyOnConnect &&
+                                    currentDraft.openFullscreenOnStart,
                             enabled = currentDraft.startScrcpyOnConnect,
                             onCheckedChange = {
                                 draft = currentDraft.copy(openFullscreenOnStart = it)
@@ -1358,14 +1364,16 @@ internal fun DeviceTile(
                         )
                     }
                     val textGlobal = stringResource(R.string.text_global)
-                    GlassDropdownPreference(backdrop = LocalPageBackdrop.current,
+                    GlassDropdownPreference(
+                        backdrop = LocalPageBackdrop.current,
                         title = stringResource(R.string.device_config_scrcpy_config),
                         items = profileNames,
                         selectedIndex = profileDropdownIndex,
                         onSelectedIndexChange = {
-                            val profileId = profileIds.getOrElse(it) {
-                                ScrcpyOptions.GLOBAL_PROFILE_ID
-                            }
+                            val profileId =
+                                profileIds.getOrElse(it) {
+                                    ScrcpyOptions.GLOBAL_PROFILE_ID
+                                }
                             val profileName = profileNames.getOrElse(it) { textGlobal }
                             val deviceName = currentDraft.name.ifBlank { currentDraft.host }
                             draft = currentDraft.copy(scrcpyProfileId = profileId)
@@ -1378,9 +1386,7 @@ internal fun DeviceTile(
                     )
                 }
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = UiSpacing.Large),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = UiSpacing.Large),
                     horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
                 ) {
                     TextButton(
@@ -1439,10 +1445,10 @@ internal fun DeviceTileList(
                 actionEnabled = actionEnabled,
                 actionInProgress = actionInProgress(device),
                 editing = editingDeviceId == device.id,
-                connectedAddress = currentTarget?.let {
-                    if (device.matchesAddress(it)) it.toString()
-                    else null
-                },
+                connectedAddress =
+                    currentTarget?.let {
+                        if (device.matchesAddress(it)) it.toString() else null
+                    },
                 onClick = { onClick(device) },
                 onLongClick = { onLongClick(device) },
                 onAction = { onAction(device) },
@@ -1472,9 +1478,7 @@ internal fun QuickConnectCard(
 
     Card(
         colors = CardDefaults.defaultColors(color = colorScheme.primaryContainer),
-        pressFeedbackType =
-            if (enabled) PressFeedbackType.Tilt
-            else PressFeedbackType.None,
+        pressFeedbackType = if (enabled) PressFeedbackType.Tilt else PressFeedbackType.None,
         insideMargin = PaddingValues(UiSpacing.Content),
         onClick = haptic::contextClick,
     ) {
@@ -1505,25 +1509,27 @@ internal fun QuickConnectCard(
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 onFocusLost = onFocusLost,
-                trailingIcon = onShowQrPairing?.let { onShowQr ->
-                    {
-                        Row(modifier = Modifier.padding(end = UiSpacing.Medium)) {
-                            IconButton(
-                                onClick = {
-                                    haptic.contextClick()
-                                    focusManager.clearFocus()
-                                    onShowQr()
-                                },
-                                enabled = enabled,
-                            ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Symbol.Scan.toImageVector(),
-                                    contentDescription = stringResource(R.string.cd_show_qr_pairing),
-                                )
+                trailingIcon =
+                    onShowQrPairing?.let { onShowQr ->
+                        {
+                            Row(modifier = Modifier.padding(end = UiSpacing.Medium)) {
+                                IconButton(
+                                    onClick = {
+                                        haptic.contextClick()
+                                        focusManager.clearFocus()
+                                        onShowQr()
+                                    },
+                                    enabled = enabled,
+                                ) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Symbol.Scan.toImageVector(),
+                                        contentDescription =
+                                            stringResource(R.string.cd_show_qr_pairing),
+                                    )
+                                }
                             }
                         }
-                    }
-                },
+                    },
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),

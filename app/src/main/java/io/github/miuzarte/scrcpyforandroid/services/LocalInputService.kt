@@ -21,8 +21,8 @@ object LocalInputService {
     }
 
     fun getClipboardText(context: Context): String? {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            ?: return null
+        val clipboard =
+            context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
         if (!clipboard.hasPrimaryClip()) {
             return null
         }
@@ -31,10 +31,11 @@ object LocalInputService {
             return null
         }
         val description = clipboard.primaryClipDescription
-        if (description != null &&
-            !description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) &&
-            !description.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML) &&
-            !description.hasMimeType(ClipDescription.MIMETYPE_TEXT_URILIST)
+        if (
+            description != null &&
+                !description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) &&
+                !description.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML) &&
+                !description.hasMimeType(ClipDescription.MIMETYPE_TEXT_URILIST)
         ) {
             return null
         }
@@ -42,14 +43,14 @@ object LocalInputService {
     }
 
     fun setClipboardText(context: Context, text: String) {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            ?: return
+        val clipboard =
+            context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText("scrcpy", text))
     }
 
     fun clearClipboardText(context: Context) {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            ?: return
+        val clipboard =
+            context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             clipboard.clearPrimaryClip()
         } else {

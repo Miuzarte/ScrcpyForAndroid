@@ -6,10 +6,10 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.util.Log
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * USB ADB 设备监听器
@@ -26,14 +26,13 @@ import java.util.concurrent.CopyOnWriteArrayList
  * 3. 通过 devicesFlow 获取设备列表
  * 4. 通过 eventsFlow 获取设备事件
  */
-class UsbAdbDeviceWatcher(
-    private val context: Context,
-) {
+class UsbAdbDeviceWatcher(private val context: Context) {
     companion object {
         private const val TAG = "UsbAdbDeviceWatcher"
 
         // USB 权限 Action
-        private const val ACTION_USB_PERMISSION = "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
+        private const val ACTION_USB_PERMISSION =
+            "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
     }
 
     // USB 管理器
@@ -58,8 +57,7 @@ class UsbAdbDeviceWatcher(
     }
 
     // 监听状态
-    @Volatile
-    private var watching = false
+    @Volatile private var watching = false
 
     /**
      * 开始监听 USB 设备
@@ -74,30 +72,34 @@ class UsbAdbDeviceWatcher(
         // 注册 USB 权限回调
         UsbPermissionBus.addListener(permissionCallback)
 
-        receiver = object: BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                when (intent.action) {
-                    UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
-                        val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
-                        if (device != null) {
-                            handleDeviceAttached(device)
+        receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    when (intent.action) {
+                        UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                            val device =
+                                intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+                            if (device != null) {
+                                handleDeviceAttached(device)
+                            }
                         }
-                    }
 
-                    UsbManager.ACTION_USB_DEVICE_DETACHED -> {
-                        val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
-                        if (device != null) {
-                            handleDeviceDetached(device)
+                        UsbManager.ACTION_USB_DEVICE_DETACHED -> {
+                            val device =
+                                intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+                            if (device != null) {
+                                handleDeviceDetached(device)
+                            }
                         }
                     }
                 }
             }
-        }
 
-        val filter = IntentFilter().apply {
-            addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
-            addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
-        }
+        val filter =
+            IntentFilter().apply {
+                addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
+                addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+            }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -111,9 +113,7 @@ class UsbAdbDeviceWatcher(
         scanConnectedDevices()
     }
 
-    /**
-     * 停止监听 USB 设备
-     */
+    /** 停止监听 USB 设备 */
     fun stopWatching() {
         if (!watching) return
 
@@ -151,9 +151,9 @@ class UsbAdbDeviceWatcher(
                 Log.d(
                     TAG,
                     "scanConnectedDevices(): found ADB device ${device.deviceName} " +
-                            "(VID=${String.format("0x%04X", device.vendorId)}, " +
-                            "PID=${String.format("0x%04X", device.productId)}, " +
-                            "permission=$hasPermission)",
+                        "(VID=${String.format("0x%04X", device.vendorId)}, " +
+                        "PID=${String.format("0x%04X", device.productId)}, " +
+                        "permission=$hasPermission)",
                 )
             }
         }
@@ -170,9 +170,7 @@ class UsbAdbDeviceWatcher(
      */
     private fun isAdbDevice(device: UsbDevice): Boolean = UsbAdbMatch.isAdbDevice(device)
 
-    /**
-     * 处理设备连接事件
-     */
+    /** 处理设备连接事件 */
     private fun handleDeviceAttached(device: UsbDevice) {
         Log.i(TAG, "handleDeviceAttached(): device ${device.deviceName} attached")
 
@@ -191,9 +189,7 @@ class UsbAdbDeviceWatcher(
         scanConnectedDevices()
     }
 
-    /**
-     * 处理设备断开事件
-     */
+    /** 处理设备断开事件 */
     private fun handleDeviceDetached(device: UsbDevice) {
         Log.i(TAG, "handleDeviceDetached(): device ${device.deviceName} detached")
 
@@ -204,14 +200,12 @@ class UsbAdbDeviceWatcher(
         scanConnectedDevices()
     }
 
-    /**
-     * 处理权限结果
-     */
+    /** 处理权限结果 */
     private fun handlePermissionResult(device: UsbDevice, granted: Boolean) {
         Log.i(
             TAG,
             "handlePermissionResult(): device ${device.deviceName} " +
-                    "permission ${if (granted) "granted" else "denied"}",
+                "permission ${if (granted) "granted" else "denied"}",
         )
 
         // 发送权限事件
@@ -221,9 +215,7 @@ class UsbAdbDeviceWatcher(
         scanConnectedDevices()
     }
 
-    /**
-     * 请求 USB 权限
-     */
+    /** 请求 USB 权限 */
     fun requestUsbPermission(device: UsbDevice) {
         if (usbManager.hasPermission(device)) {
             Log.d(TAG, "requestUsbPermission(): already have permission for ${device.deviceName}")
@@ -233,37 +225,38 @@ class UsbAdbDeviceWatcher(
         Log.i(TAG, "requestUsbPermission(): requesting permission for ${device.deviceName}")
 
         // 使用显式 Intent 避免 Android 14+ FLAG_MUTABLE 限制
-        val intent = Intent(ACTION_USB_PERMISSION).apply {
-            component = ComponentName(context.packageName, UsbPermissionReceiver::class.java.name)
-        }
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-        } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
-        }
-        val permissionIntent = PendingIntent.getBroadcast(
-            context, 0, intent, flags,
-        )
+        val intent =
+            Intent(ACTION_USB_PERMISSION).apply {
+                component =
+                    ComponentName(context.packageName, UsbPermissionReceiver::class.java.name)
+            }
+        val flags =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+        val permissionIntent =
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                intent,
+                flags,
+            )
         usbManager.requestPermission(device, permissionIntent)
     }
 
-    /**
-     * 获取 ADB 设备列表
-     */
+    /** 获取 ADB 设备列表 */
     fun getAdbDevices(): List<UsbDeviceInfo> {
         return _devicesFlow.value
     }
 
-    /**
-     * 获取有权限的 ADB 设备列表
-     */
+    /** 获取有权限的 ADB 设备列表 */
     fun getAuthorizedDevices(): List<UsbDeviceInfo> {
         return _devicesFlow.value.filter { it.hasPermission }
     }
 
-    /**
-     * 根据设备 ID 获取设备信息
-     */
+    /** 根据设备 ID 获取设备信息 */
     fun getDeviceById(deviceId: Int): UsbDeviceInfo? {
         return _devicesFlow.value.find { it.device.deviceId == deviceId }
     }
@@ -277,24 +270,16 @@ class UsbAdbDeviceWatcher(
         return _devicesFlow.value.find { it.getUsbAddress() == usbAddress }
     }
 
-    /**
-     * 检查是否有 ADB 设备连接
-     */
+    /** 检查是否有 ADB 设备连接 */
     fun hasAdbDevices(): Boolean = _devicesFlow.value.isNotEmpty()
 
-    /**
-     * 检查是否有已授权的 ADB 设备
-     */
+    /** 检查是否有已授权的 ADB 设备 */
     fun hasAuthorizedDevices(): Boolean = _devicesFlow.value.any { it.hasPermission }
 
-    /**
-     * 获取设备数量
-     */
+    /** 获取设备数量 */
     fun getDeviceCount(): Int = _devicesFlow.value.size
 
-    /**
-     * 获取已授权设备数量
-     */
+    /** 获取已授权设备数量 */
     fun getAuthorizedDeviceCount(): Int = _devicesFlow.value.count { it.hasPermission }
 }
 
@@ -303,7 +288,7 @@ class UsbAdbDeviceWatcher(
  *
  * 用于接收 USB 权限请求结果, 避免隐式 Intent + FLAG_MUTABLE 的 Android 14+ 限制
  */
-class UsbPermissionReceiver: BroadcastReceiver() {
+class UsbPermissionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_USB_PERMISSION) return
 
@@ -322,7 +307,8 @@ class UsbPermissionReceiver: BroadcastReceiver() {
 
     companion object {
         private const val TAG = "UsbPermissionReceiver"
-        private const val ACTION_USB_PERMISSION = "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
+        private const val ACTION_USB_PERMISSION =
+            "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
     }
 }
 
@@ -354,18 +340,12 @@ object UsbPermissionBus {
  * 用于通知 UI 层设备状态变化
  */
 sealed class UsbDeviceEvent {
-    /**
-     * 设备连接事件
-     */
-    data class Attached(val device: UsbDevice): UsbDeviceEvent()
+    /** 设备连接事件 */
+    data class Attached(val device: UsbDevice) : UsbDeviceEvent()
 
-    /**
-     * 设备断开事件
-     */
-    data class Detached(val device: UsbDevice): UsbDeviceEvent()
+    /** 设备断开事件 */
+    data class Detached(val device: UsbDevice) : UsbDeviceEvent()
 
-    /**
-     * 权限结果事件
-     */
-    data class PermissionResult(val device: UsbDevice, val granted: Boolean): UsbDeviceEvent()
+    /** 权限结果事件 */
+    data class PermissionResult(val device: UsbDevice, val granted: Boolean) : UsbDeviceEvent()
 }

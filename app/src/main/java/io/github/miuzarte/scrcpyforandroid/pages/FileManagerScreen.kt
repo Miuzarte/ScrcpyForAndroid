@@ -17,8 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -34,19 +32,18 @@ import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.Tune
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
 import top.yukonga.miuix.kmp.icon.symbol.Document
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Raw
+import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
 
 private const val INITIAL_REMOTE_PATH = "/storage/emulated/0"
 
@@ -106,76 +103,86 @@ fun FileManagerScreen(
 
     val sortMenuAnchor = rememberGlassPopupAnchor()
     val moreMenuAnchor = rememberGlassPopupAnchor()
-    val sortMenuEntries = listOf(
-        DropdownEntry(
-            items = listOf(
-                R.string.fm_sort_name,
-                R.string.fm_sort_size,
-                R.string.fm_sort_time,
-                R.string.fm_sort_extension,
-            ).mapIndexed { i, labelRes ->
-                DropdownItem(
-                    text = stringResource(labelRes),
-                    selected = i == when (sortField) {
-                        FileManagerSortField.NAME -> 0
-                        FileManagerSortField.SIZE -> 1
-                        FileManagerSortField.TIME -> 2
-                        FileManagerSortField.EXTENSION -> 3
-                    },
-                    onClick = {
-                        viewModel.updateSort(
-                            sortBy = when (i) {
-                                1 -> FileManagerSortField.SIZE
-                                2 -> FileManagerSortField.TIME
-                                3 -> FileManagerSortField.EXTENSION
-                                else -> FileManagerSortField.NAME
-                            },
+    val sortMenuEntries =
+        listOf(
+            DropdownEntry(
+                items =
+                    listOf(
+                            R.string.fm_sort_name,
+                            R.string.fm_sort_size,
+                            R.string.fm_sort_time,
+                            R.string.fm_sort_extension,
                         )
-                    },
-                )
-            },
-        ),
-        DropdownEntry(
-            items = listOf(
-                R.string.fm_sort_asc,
-                R.string.fm_sort_desc,
-            ).mapIndexed { i, labelRes ->
-                DropdownItem(
-                    text = stringResource(labelRes),
-                    selected = i == if (sortDescending) 1 else 0,
-                    onClick = {
-                        viewModel.updateSort(descending = i == 1)
-                    },
-                )
-            },
-        ),
-    )
-    val moreMenuEntries = listOf(
-        DropdownEntry(
-            items = listOf(
-                DropdownItem(
-                    text = stringResource(R.string.fm_goto_path),
-                    onClick = {
-                        pathInput = currentPath
-                        showPathDialog = true
-                    },
-                ),
-                DropdownItem(
-                    text = stringResource(R.string.fm_menu_create_folder),
-                    onClick = {
-                        newFolderName = ""
-                        showCreateFolderDialog = true
-                    },
-                ),
-                DropdownItem(
-                    text = stringResource(R.string.fm_menu_upload),
-                    onClick = {
-                        uploadLauncher.launch(arrayOf("*/*"))
-                    },
-                ),
+                        .mapIndexed { i, labelRes ->
+                            DropdownItem(
+                                text = stringResource(labelRes),
+                                selected =
+                                    i ==
+                                        when (sortField) {
+                                            FileManagerSortField.NAME -> 0
+                                            FileManagerSortField.SIZE -> 1
+                                            FileManagerSortField.TIME -> 2
+                                            FileManagerSortField.EXTENSION -> 3
+                                        },
+                                onClick = {
+                                    viewModel.updateSort(
+                                        sortBy =
+                                            when (i) {
+                                                1 -> FileManagerSortField.SIZE
+                                                2 -> FileManagerSortField.TIME
+                                                3 -> FileManagerSortField.EXTENSION
+                                                else -> FileManagerSortField.NAME
+                                            }
+                                    )
+                                },
+                            )
+                        }
             ),
-        ),
-    )
+            DropdownEntry(
+                items =
+                    listOf(
+                            R.string.fm_sort_asc,
+                            R.string.fm_sort_desc,
+                        )
+                        .mapIndexed { i, labelRes ->
+                            DropdownItem(
+                                text = stringResource(labelRes),
+                                selected = i == if (sortDescending) 1 else 0,
+                                onClick = {
+                                    viewModel.updateSort(descending = i == 1)
+                                },
+                            )
+                        }
+            ),
+        )
+    val moreMenuEntries =
+        listOf(
+            DropdownEntry(
+                items =
+                    listOf(
+                        DropdownItem(
+                            text = stringResource(R.string.fm_goto_path),
+                            onClick = {
+                                pathInput = currentPath
+                                showPathDialog = true
+                            },
+                        ),
+                        DropdownItem(
+                            text = stringResource(R.string.fm_menu_create_folder),
+                            onClick = {
+                                newFolderName = ""
+                                showCreateFolderDialog = true
+                            },
+                        ),
+                        DropdownItem(
+                            text = stringResource(R.string.fm_menu_upload),
+                            onClick = {
+                                uploadLauncher.launch(arrayOf("*/*"))
+                            },
+                        ),
+                    )
+            )
+        )
 
     LaunchedEffect(currentPath) {
         viewModel.reloadCurrentDirectory(force = false)
@@ -210,164 +217,161 @@ fun FileManagerScreen(
     }
 
     CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
-    Box(modifier = Modifier.fillMaxSize()) {
-    Scaffold(
-        topBar = {
-            BlurredBar(backdrop = blurBackdrop) {
-                AdaptiveTopAppBar(
-                    title = stringResource(R.string.main_tab_files),
-                    compact = true,
-                    scrollBehavior = scrollBehavior,
-                    color =
-                        if (blurActive) Color.Transparent
-                        else colorScheme.surface,
-                    navigationIcon = {
-                        AdaptiveBackButton(
-                            onClick = {
-                                haptic.contextClick()
-                                viewModel.navigateUp()
-                            },
-                            enabled = canNavigateUp,
-                            contentDescription = stringResource(R.string.fm_cd_parent),
-                        )
-                    },
-                    bottomContent = {
-                        val breadcrumbItems = remember(breadcrumbState.stack) {
-                            breadcrumbState.stack.map { path ->
-                                BreadcrumbItem(
-                                    path = path,
-                                    text = path.substringAfterLast('/').ifEmpty { "/" },
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                topBar = {
+                    BlurredBar(backdrop = blurBackdrop) {
+                        AdaptiveTopAppBar(
+                            title = stringResource(R.string.main_tab_files),
+                            compact = true,
+                            scrollBehavior = scrollBehavior,
+                            color = if (blurActive) Color.Transparent else colorScheme.surface,
+                            navigationIcon = {
+                                AdaptiveBackButton(
+                                    onClick = {
+                                        haptic.contextClick()
+                                        viewModel.navigateUp()
+                                    },
+                                    enabled = canNavigateUp,
+                                    contentDescription = stringResource(R.string.fm_cd_parent),
                                 )
-                            }
-                        }
-                        BreadcrumbBar(
-                            items = breadcrumbItems,
-                            onItemClick = { index ->
-                                haptic.contextClick()
-                                viewModel.jumpToPath(breadcrumbState.stack[index])
                             },
-                            highlightIndex = breadcrumbState.highlightIndex,
-                        )
-                    },
-                    actions = {
-                        AdaptiveTopAppBarMenuButton(
-                            entries = sortMenuEntries,
-                            anchor = sortMenuAnchor,
-                            onClick = { showSortMenu = true },
-                            imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
-                            contentDescription = stringResource(R.string.fm_cd_sort),
-                        )
+                            bottomContent = {
+                                val breadcrumbItems =
+                                    remember(breadcrumbState.stack) {
+                                        breadcrumbState.stack.map { path ->
+                                            BreadcrumbItem(
+                                                path = path,
+                                                text = path.substringAfterLast('/').ifEmpty { "/" },
+                                            )
+                                        }
+                                    }
+                                BreadcrumbBar(
+                                    items = breadcrumbItems,
+                                    onItemClick = { index ->
+                                        haptic.contextClick()
+                                        viewModel.jumpToPath(breadcrumbState.stack[index])
+                                    },
+                                    highlightIndex = breadcrumbState.highlightIndex,
+                                )
+                            },
+                            actions = {
+                                AdaptiveTopAppBarMenuButton(
+                                    entries = sortMenuEntries,
+                                    anchor = sortMenuAnchor,
+                                    onClick = { showSortMenu = true },
+                                    imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
+                                    contentDescription = stringResource(R.string.fm_cd_sort),
+                                )
 
-                        AdaptiveTopAppBarMenuButton(
-                            entries = moreMenuEntries,
-                            anchor = moreMenuAnchor,
-                            onClick = { showMenu = true },
-                            imageVector = MiuixIcons.Symbol.More.toImageVector(),
-                            contentDescription = stringResource(R.string.cd_more),
+                                AdaptiveTopAppBarMenuButton(
+                                    entries = moreMenuEntries,
+                                    anchor = moreMenuAnchor,
+                                    onClick = { showMenu = true },
+                                    imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                                    contentDescription = stringResource(R.string.cd_more),
+                                )
+                            },
                         )
-                    },
-                )
-            }
-        },
-    ) { pagePadding ->
-        Box(
-            modifier =
-                if (blurActive) Modifier.layerBackdrop(blurBackdrop)
-                else Modifier,
-        ) {
-            FileManagerPage(
-                contentPadding = pagePadding,
-                bottomInnerPadding = bottomInnerPadding,
-                loading = loading && cachedEntries == null,
-                isRefreshing = isRefreshing,
-                errorText = if (cachedEntries == null) errorText else null,
-                displayedEntries = displayedEntries,
-                pullToRefreshState = pullToRefreshState,
-                listState = listState,
-                scrollBehavior = scrollBehavior,
-                layoutDirection = layoutDirection,
-                onRefresh = { viewModel.setRefreshing(true) },
-                onOpenEntry = { entry ->
-                    viewModel.saveScrollPosition(
-                        currentPath,
-                        listState.firstVisibleItemIndex,
-                        listState.firstVisibleItemScrollOffset,
+                    }
+                }
+            ) { pagePadding ->
+                Box(modifier = if (blurActive) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
+                    FileManagerPage(
+                        contentPadding = pagePadding,
+                        bottomInnerPadding = bottomInnerPadding,
+                        loading = loading && cachedEntries == null,
+                        isRefreshing = isRefreshing,
+                        errorText = if (cachedEntries == null) errorText else null,
+                        displayedEntries = displayedEntries,
+                        pullToRefreshState = pullToRefreshState,
+                        listState = listState,
+                        scrollBehavior = scrollBehavior,
+                        layoutDirection = layoutDirection,
+                        onRefresh = { viewModel.setRefreshing(true) },
+                        onOpenEntry = { entry ->
+                            viewModel.saveScrollPosition(
+                                currentPath,
+                                listState.firstVisibleItemIndex,
+                                listState.firstVisibleItemScrollOffset,
+                            )
+                            viewModel.openEntry(entry)
+                        },
+                        onShowEntryDetails = viewModel::showEntryDetails,
                     )
-                    viewModel.openEntry(entry)
-                },
-                onShowEntryDetails = viewModel::showEntryDetails,
+                }
+            }
+            AdaptiveTopAppBarMenuHost(
+                show = showSortMenu,
+                onDismissRequest = { showSortMenu = false },
+                anchor = sortMenuAnchor,
+                entries = sortMenuEntries,
+                imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
+                contentDescription = stringResource(R.string.fm_cd_sort),
+                backdrop = blurBackdrop,
+            )
+            AdaptiveTopAppBarMenuHost(
+                show = showMenu,
+                onDismissRequest = { showMenu = false },
+                anchor = moreMenuAnchor,
+                entries = moreMenuEntries,
+                imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                contentDescription = stringResource(R.string.cd_more),
+                backdrop = blurBackdrop,
             )
         }
-    }
-    AdaptiveTopAppBarMenuHost(
-        show = showSortMenu,
-        onDismissRequest = { showSortMenu = false },
-        anchor = sortMenuAnchor,
-        entries = sortMenuEntries,
-        imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
-        contentDescription = stringResource(R.string.fm_cd_sort),
-        backdrop = blurBackdrop,
-    )
-    AdaptiveTopAppBarMenuHost(
-        show = showMenu,
-        onDismissRequest = { showMenu = false },
-        anchor = moreMenuAnchor,
-        entries = moreMenuEntries,
-        imageVector = MiuixIcons.Symbol.More.toImageVector(),
-        contentDescription = stringResource(R.string.cd_more),
-        backdrop = blurBackdrop,
-    )
-    }
 
-    val entry = selectedEntry
-    if (entry != null || showDetailsSheet) {
-        FileDetailsBottomSheet(
-            show = showDetailsSheet,
-            content = when {
-                detailLoading -> stringResource(R.string.fm_loading_details)
-                entry != null && selectedStat != null -> buildDetailsText(
-                    stat = selectedStat!!,
-                    targetStat = selectedTargetStat,
-                    directorySnapshot =
-                        if (entry.isDirectory) selectedSnapshot
-                        else null,
-                    showRaw = showRawDetails,
-                )
+        val entry = selectedEntry
+        if (entry != null || showDetailsSheet) {
+            FileDetailsBottomSheet(
+                show = showDetailsSheet,
+                content =
+                    when {
+                        detailLoading -> stringResource(R.string.fm_loading_details)
+                        entry != null && selectedStat != null ->
+                            buildDetailsText(
+                                stat = selectedStat!!,
+                                targetStat = selectedTargetStat,
+                                directorySnapshot =
+                                    if (entry.isDirectory) selectedSnapshot else null,
+                                showRaw = showRawDetails,
+                            )
 
-                else -> stringResource(R.string.fm_no_details)
+                        else -> stringResource(R.string.fm_no_details)
+                    },
+                onDismissRequest = viewModel::dismissDetails,
+                onDismissFinished = viewModel::clearDetails,
+                onToggleRaw = viewModel::toggleRawDetails,
+                showingRaw = showRawDetails,
+                onDownload = { entry?.let { viewModel.requestDownload(it) } },
+                downloadEnabled =
+                    entry != null &&
+                        !detailLoading &&
+                        (!entry.isDirectory || selectedSnapshot != null),
+            )
+        }
+
+        PathJumpDialog(
+            show = showPathDialog,
+            path = pathInput,
+            onPathChange = { pathInput = it },
+            onDismissRequest = { showPathDialog = false },
+            onConfirm = {
+                showPathDialog = false
+                viewModel.jumpToPath(pathInput)
             },
-            onDismissRequest = viewModel::dismissDetails,
-            onDismissFinished = viewModel::clearDetails,
-            onToggleRaw = viewModel::toggleRawDetails,
-            showingRaw = showRawDetails,
-            onDownload = { entry?.let { viewModel.requestDownload(it) } },
-            downloadEnabled = entry != null
-                    && !detailLoading
-                    && (!entry.isDirectory || selectedSnapshot != null),
         )
-    }
 
-    PathJumpDialog(
-        show = showPathDialog,
-        path = pathInput,
-        onPathChange = { pathInput = it },
-        onDismissRequest = { showPathDialog = false },
-        onConfirm = {
-            showPathDialog = false
-            viewModel.jumpToPath(pathInput)
-        },
-    )
-
-    CreateFolderDialog(
-        show = showCreateFolderDialog,
-        folderName = newFolderName,
-        onFolderNameChange = { newFolderName = it },
-        onDismissRequest = { showCreateFolderDialog = false },
-        onConfirm = {
-            showCreateFolderDialog = false
-            viewModel.createFolder(newFolderName)
-        },
-    )
+        CreateFolderDialog(
+            show = showCreateFolderDialog,
+            folderName = newFolderName,
+            onFolderNameChange = { newFolderName = it },
+            onDismissRequest = { showCreateFolderDialog = false },
+            onConfirm = {
+                showCreateFolderDialog = false
+                viewModel.createFolder(newFolderName)
+            },
+        )
     }
 }
 
@@ -390,48 +394,55 @@ private fun FileManagerPage(
     val fileCardMinWidth = 220.dp
     val listHorizontalPadding =
         contentPadding.calculateLeftPadding(layoutDirection) +
-                contentPadding.calculateRightPadding(layoutDirection) +
-                UiSpacing.PageHorizontal * 2
+            contentPadding.calculateRightPadding(layoutDirection) +
+            UiSpacing.PageHorizontal * 2
 
     PullToRefresh(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         pullToRefreshState = pullToRefreshState,
-        refreshTexts = listOf(
-            stringResource(R.string.fm_pull_refresh),
-            stringResource(R.string.fm_release_refresh),
-            stringResource(R.string.fm_refreshing),
-            stringResource(R.string.fm_refresh_done),
-        ),
+        refreshTexts =
+            listOf(
+                stringResource(R.string.fm_pull_refresh),
+                stringResource(R.string.fm_release_refresh),
+                stringResource(R.string.fm_refreshing),
+                stringResource(R.string.fm_refresh_done),
+            ),
         contentPadding = PaddingValues(top = contentPadding.calculateTopPadding() + 12.dp),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val availableListWidth = (maxWidth - listHorizontalPadding)
-                .coerceAtLeast(fileCardMinWidth)
-            val columns = ((availableListWidth.value + UiSpacing.PageItem.value) /
-                    (fileCardMinWidth.value + UiSpacing.PageItem.value)).toInt()
-                .coerceAtLeast(1)
-            val fileRows = remember(displayedEntries, columns) {
-                displayedEntries.chunked(columns)
-            }
+            val availableListWidth =
+                (maxWidth - listHorizontalPadding).coerceAtLeast(fileCardMinWidth)
+            val columns =
+                ((availableListWidth.value + UiSpacing.PageItem.value) /
+                        (fileCardMinWidth.value + UiSpacing.PageItem.value))
+                    .toInt()
+                    .coerceAtLeast(1)
+            val fileRows =
+                remember(displayedEntries, columns) {
+                    displayedEntries.chunked(columns)
+                }
 
             @Composable
             fun FileStateContent() {
                 when {
-                    loading -> FileManagerStatusCard(
-                        message = stringResource(R.string.text_loading),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    loading ->
+                        FileManagerStatusCard(
+                            message = stringResource(R.string.text_loading),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
-                    errorText != null -> FileManagerStatusCard(
-                        message = stringResource(R.string.fm_load_failed, errorText),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    errorText != null ->
+                        FileManagerStatusCard(
+                            message = stringResource(R.string.fm_load_failed, errorText),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
-                    displayedEntries.isEmpty() -> FileManagerStatusCard(
-                        message = stringResource(R.string.fm_empty_dir),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    displayedEntries.isEmpty() ->
+                        FileManagerStatusCard(
+                            message = stringResource(R.string.fm_empty_dir),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                 }
             }
 
@@ -456,9 +467,7 @@ private fun FileManagerPage(
                                     summary = FileManagerService.formatSummary(entry),
                                     onClick = { onOpenEntry(entry) },
                                     onLongClick = { onShowEntryDetails(entry) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(72.dp),
+                                    modifier = Modifier.weight(1f).height(72.dp),
                                 )
                             }
                             repeat(columns - rowEntries.size) { Box(Modifier.weight(1f)) }
@@ -478,9 +487,7 @@ private fun FileManagerStatusCard(
     Card(modifier = modifier) {
         Text(
             text = message,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             color = colorScheme.onSurfaceVariantSummary,
         )
     }
@@ -497,34 +504,28 @@ private fun FileManagerItemCard(
     val haptic = LocalHapticFeedback.current
 
     Card(
-        modifier = modifier
-            .combinedClickable(
+        modifier =
+            modifier.combinedClickable(
                 onClick = {
                     haptic.contextClick()
                     onClick()
                 },
                 onLongClick = onLongClick,
-            ),
+            )
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .fillMaxHeight()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = iconForEntry(entry),
                 contentDescription = entry.name,
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = UiSpacing.Medium),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+            Box(modifier = Modifier.fillMaxWidth().padding(start = UiSpacing.Medium)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = entry.name,
                         maxLines = 2,
@@ -569,16 +570,16 @@ private fun FileDetailsBottomSheet(
                 onClick = {
                     haptic.contextClick()
                     onToggleRaw()
-                },
+                }
             ) {
                 Icon(
                     imageVector =
                         if (!showingRaw) MiuixIcons.Symbol.Document.toImageVector()
                         else MiuixIcons.Symbol.Raw.toImageVector(),
-                    contentDescription = stringResource(
-                        if (!showingRaw) R.string.fm_show_raw
-                        else R.string.fm_show_parsed,
-                    ),
+                    contentDescription =
+                        stringResource(
+                            if (!showingRaw) R.string.fm_show_raw else R.string.fm_show_parsed
+                        ),
                 )
             }
         },
@@ -600,11 +601,7 @@ private fun FileDetailsBottomSheet(
             }
         },
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(2f / 3f),
-        ) {
+        LazyColumn(modifier = Modifier.fillMaxWidth().fillMaxHeight(2f / 3f)) {
             item {
                 GlassTextField(
                     value = content,
@@ -749,12 +746,13 @@ private fun CreateFolderDialog(
     }
 }
 
-private fun iconForEntry(entry: RemoteFileEntry): ImageVector = when (entry.kind) {
-    RemoteFileKind.Directory -> MiuixIcons.Symbol.Folder.toImageVector()
-    RemoteFileKind.Image -> MiuixIcons.Symbol.Image.toImageVector()
-    RemoteFileKind.Link -> MiuixIcons.Symbol.Link.toImageVector()
-    else -> MiuixIcons.Symbol.File.toImageVector()
-}
+private fun iconForEntry(entry: RemoteFileEntry): ImageVector =
+    when (entry.kind) {
+        RemoteFileKind.Directory -> MiuixIcons.Symbol.Folder.toImageVector()
+        RemoteFileKind.Image -> MiuixIcons.Symbol.Image.toImageVector()
+        RemoteFileKind.Link -> MiuixIcons.Symbol.Link.toImageVector()
+        else -> MiuixIcons.Symbol.File.toImageVector()
+    }
 
 private fun buildDetailsText(
     stat: RemoteFileStat,
@@ -762,15 +760,15 @@ private fun buildDetailsText(
     directorySnapshot: DirectoryDownloadSnapshot?,
     showRaw: Boolean,
 ): String {
-    val details = StringBuilder(
-        if (showRaw) stat.rawOutput
-        else FileManagerService.formatStatDetails(stat, directorySnapshot),
-    )
+    val details =
+        StringBuilder(
+            if (showRaw) stat.rawOutput
+            else FileManagerService.formatStatDetails(stat, directorySnapshot)
+        )
     if (targetStat != null) {
         details.append("\n\n${AppRuntime.stringResource(R.string.fm_stat_target_info)}\n")
         details.append(
-            if (showRaw) targetStat.rawOutput
-            else FileManagerService.formatStatDetails(targetStat),
+            if (showRaw) targetStat.rawOutput else FileManagerService.formatStatDetails(targetStat)
         )
     }
     return details.toString()

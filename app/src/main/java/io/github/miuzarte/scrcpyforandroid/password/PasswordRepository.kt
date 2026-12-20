@@ -6,12 +6,12 @@ import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import io.github.miuzarte.scrcpyforandroid.services.AppRuntime
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.security.GeneralSecurityException
 import java.security.KeyStoreException
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 @Suppress("DEPRECATION")
 object PasswordRepository {
@@ -22,16 +22,15 @@ object PasswordRepository {
     private const val PASSWORD_SUFFIX = ".password"
     private const val CREATED_WITH_AUTH_SUFFIX = ".created_with_auth"
 
-    class PasswordStorageCorruptedException(cause: Throwable): Exception(cause)
+    class PasswordStorageCorruptedException(cause: Throwable) : Exception(cause)
 
     private val _entriesState = MutableStateFlow<List<PasswordEntry>>(emptyList())
     val entriesState: StateFlow<List<PasswordEntry>> = _entriesState.asStateFlow()
 
     private val prefs: SharedPreferences by lazy {
         val context = AppRuntime.context
-        val masterKey = MasterKey.Builder(context)
-            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-            .build()
+        val masterKey =
+            MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
         EncryptedSharedPreferences.create(
             context,
             PREFS_NAME,
@@ -48,15 +47,17 @@ object PasswordRepository {
     fun getAll(): List<PasswordEntry> {
         return runCatching {
             val all = prefs.all
-            val nameIds = all.keys
-                .filter { it.startsWith(ENTRY_PREFIX) && it.endsWith(NAME_SUFFIX) }
-                .map { it.removePrefix(ENTRY_PREFIX).removeSuffix(NAME_SUFFIX) }
-                .distinct()
-            val storedOrder = (all[KEY_ORDER] as? String)
-                .orEmpty()
-                .split(',')
-                .map(String::trim)
-                .filter(String::isNotBlank)
+            val nameIds =
+                all.keys
+                    .filter { it.startsWith(ENTRY_PREFIX) && it.endsWith(NAME_SUFFIX) }
+                    .map { it.removePrefix(ENTRY_PREFIX).removeSuffix(NAME_SUFFIX) }
+                    .distinct()
+            val storedOrder =
+                (all[KEY_ORDER] as? String)
+                    .orEmpty()
+                    .split(',')
+                    .map(String::trim)
+                    .filter(String::isNotBlank)
             val orderedIds = (storedOrder + nameIds).distinct()
             orderedIds.mapNotNull { id ->
                 val name = all[nameKey(id)] as? String ?: return@mapNotNull null
@@ -68,9 +69,10 @@ object PasswordRepository {
                     createdWithAuth = parseCreatedState(all[createdWithAuthKey(id)]),
                 )
             }
-        }.getOrElse { throwable ->
-            throw storageExceptionOf(throwable)
         }
+            .getOrElse { throwable ->
+                throw storageExceptionOf(throwable)
+            }
     }
 
     fun create(
@@ -78,12 +80,13 @@ object PasswordRepository {
         cipherText: CharArray,
         createdWithAuth: PasswordCreatedState,
     ): PasswordEntry {
-        val entry = PasswordEntry(
-            id = UUID.randomUUID().toString(),
-            name = name,
-            cipherText = cipherText.copyOf(),
-            createdWithAuth = createdWithAuth,
-        )
+        val entry =
+            PasswordEntry(
+                id = UUID.randomUUID().toString(),
+                name = name,
+                cipherText = cipherText.copyOf(),
+                createdWithAuth = createdWithAuth,
+            )
         add(entry)
         return entry
     }
@@ -156,46 +159,52 @@ object PasswordRepository {
     }
 
     private fun getOrderedIds(): List<String> {
-        return (prefs.getString(KEY_ORDER, "").orEmpty()
-            .split(',')
-            .map(String::trim)
-            .filter(String::isNotBlank) + getAll().map { it.id }).distinct()
+        return (prefs
+                .getString(KEY_ORDER, "")
+                .orEmpty()
+                .split(',')
+                .map(String::trim)
+                .filter(String::isNotBlank) + getAll().map { it.id })
+            .distinct()
     }
 
     private fun nameKey(id: String) = "$ENTRY_PREFIX$id$NAME_SUFFIX"
+
     private fun passwordKey(id: String) = "$ENTRY_PREFIX$id$PASSWORD_SUFFIX"
+
     private fun createdWithAuthKey(id: String) = "$ENTRY_PREFIX$id$CREATED_WITH_AUTH_SUFFIX"
 
     private fun parseCreatedState(raw: Any?): PasswordCreatedState {
         return when (raw) {
-            is String -> PasswordCreatedState.entries
-                .firstOrNull { it.name == raw }
-                ?: when (raw.lowercase()) {
-                    "true" -> PasswordCreatedState.AuthenticatedCreated
-                    "false" -> PasswordCreatedState.UnauthenticatedCreated
-                    else -> PasswordCreatedState.UnauthenticatedCreated
-                }
+            is String ->
+                PasswordCreatedState.entries.firstOrNull { it.name == raw }
+                    ?: when (raw.lowercase()) {
+                        "true" -> PasswordCreatedState.AuthenticatedCreated
+                        "false" -> PasswordCreatedState.UnauthenticatedCreated
+                        else -> PasswordCreatedState.UnauthenticatedCreated
+                    }
 
-            is Boolean -> if (raw) {
-                PasswordCreatedState.AuthenticatedCreated
-            } else {
-                PasswordCreatedState.UnauthenticatedCreated
-            }
+            is Boolean ->
+                if (raw) {
+                    PasswordCreatedState.AuthenticatedCreated
+                } else {
+                    PasswordCreatedState.UnauthenticatedCreated
+                }
 
             else -> PasswordCreatedState.UnauthenticatedCreated
         }
     }
 
     private fun storageExceptionOf(throwable: Throwable): PasswordStorageCorruptedException {
-        val cause = when (throwable) {
-            is PasswordStorageCorruptedException -> throwable.cause ?: throwable
-            is KeyStoreException,
-            is GeneralSecurityException,
-            is KeyPermanentlyInvalidatedException,
-                -> throwable
+        val cause =
+            when (throwable) {
+                is PasswordStorageCorruptedException -> throwable.cause ?: throwable
+                is KeyStoreException,
+                is GeneralSecurityException,
+                is KeyPermanentlyInvalidatedException -> throwable
 
-            else -> throwable
-        }
+                else -> throwable
+            }
         return PasswordStorageCorruptedException(cause)
     }
 }

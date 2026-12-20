@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+staged_kotlin="$(git diff --cached --name-only --diff-filter=ACMR -- '*.kt' '*.gradle.kts')"
+if [ -z "$staged_kotlin" ]; then
+    exit 0
+fi
+
+cd "$(git rev-parse --show-toplevel)"
+echo "Checking Kotlin formatting with Spotless..."
+exec sh ./gradlew spotlessCheck --console=plain

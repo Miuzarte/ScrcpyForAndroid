@@ -8,10 +8,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * 记录落到宿主上的动作, 用来验证 [VirtualButtonActions.perform] 的分发
- */
-private class RecordingHost: VirtualButtonHost {
+/** 记录落到宿主上的动作, 用来验证 [VirtualButtonActions.perform] 的分发 */
+private class RecordingHost : VirtualButtonHost {
     val calls = mutableListOf<String>()
 
     override fun handleExitFullscreen() {
@@ -38,9 +36,8 @@ private class RecordingHost: VirtualButtonHost {
 /**
  * 虚拟按钮动作的布局契约测试
  *
- * 覆盖新增动作 (如退出全屏) 的存储兼容与按界面过滤, 这两处一旦回归会直接表现为
- * 按钮消失或出现在不该出现的界面上; 另外覆盖 [VirtualButtonActions.perform] 的分发,
- * 它是唯一的动作出口, 漏接一个宿主动作会让该按钮点下去毫无反应
+ * 覆盖新增动作 (如退出全屏) 的存储兼容与按界面过滤, 这两处一旦回归会直接表现为 按钮消失或出现在不该出现的界面上; 另外覆盖 [VirtualButtonActions.perform]
+ * 的分发, 它是唯一的动作出口, 漏接一个宿主动作会让该按钮点下去毫无反应
  */
 class VirtualButtonActionsTest {
     private val exitFullscreen = VirtualButtonAction.EXIT_FULLSCREEN
@@ -50,21 +47,25 @@ class VirtualButtonActionsTest {
         action: VirtualButtonAction,
         host: VirtualButtonHost,
         onInjectKeycode: suspend (Int) -> Unit = {},
-    ) = VirtualButtonActions.perform(
-        scope = CoroutineScope(Dispatchers.Unconfined),
-        action = action,
-        onInjectKeycode = onInjectKeycode,
-        host = host,
-    )
+    ) =
+        VirtualButtonActions.perform(
+            scope = CoroutineScope(Dispatchers.Unconfined),
+            action = action,
+            onInjectKeycode = onInjectKeycode,
+            host = host,
+        )
 
     // 旧版本存下的布局, 其中没有退出全屏这一项
-    private val legacyStoredLayout = "more:1,app_switch:1,home:0,back:1,password_input:0," +
-        "all_apps:0,recent_tasks:0,toggle_ime:0,paste_local_clipboard:0," +
-        "menu:0,notification:0,volume_up:0,volume_down:0,volume_mute:0,power:0,screenshot:0"
+    private val legacyStoredLayout =
+        "more:1,app_switch:1,home:0,back:1,password_input:0," +
+            "all_apps:0,recent_tasks:0,toggle_ime:0,paste_local_clipboard:0," +
+            "menu:0,notification:0,volume_up:0,volume_down:0,volume_mute:0,power:0,screenshot:0"
 
     @Test
     fun fullscreenOnlyActionOnlyVisibleOnFullscreenSurface() {
-        assertTrue(exitFullscreen in VirtualButtonActions.visibleOn(VirtualButtonSurface.FULLSCREEN))
+        assertTrue(
+            exitFullscreen in VirtualButtonActions.visibleOn(VirtualButtonSurface.FULLSCREEN)
+        )
         assertFalse(exitFullscreen in VirtualButtonActions.visibleOn(VirtualButtonSurface.PREVIEW))
     }
 
@@ -96,12 +97,13 @@ class VirtualButtonActionsTest {
 
     @Test
     fun storedLayoutRoundTripKeepsPlacement() {
-        val items = VirtualButtonActions.parseStoredLayout("")
-            .map { if (it.action == exitFullscreen) it.copy(showOutside = true) else it }
+        val items =
+            VirtualButtonActions.parseStoredLayout("").map {
+                if (it.action == exitFullscreen) it.copy(showOutside = true) else it
+            }
 
-        val decoded = VirtualButtonActions.parseStoredLayout(
-            VirtualButtonActions.encodeStoredLayout(items),
-        )
+        val decoded =
+            VirtualButtonActions.parseStoredLayout(VirtualButtonActions.encodeStoredLayout(items))
         val restored = decoded.firstOrNull { it.action == exitFullscreen }
         assertEquals(true, restored?.showOutside)
     }
@@ -111,10 +113,11 @@ class VirtualButtonActionsTest {
         // 存储顺序与枚举顺序刻意不同: 悬浮球这类"一个菜单装下全部动作"的入口必须跟着用户排序
         val stored = "power:0,home:0,back:0"
 
-        val merged = VirtualButtonActions.mergedOrder(
-            VirtualButtonActions.parseStoredLayout(stored),
-            excluded = setOf(VirtualButtonAction.MORE),
-        )
+        val merged =
+            VirtualButtonActions.mergedOrder(
+                VirtualButtonActions.parseStoredLayout(stored),
+                excluded = setOf(VirtualButtonAction.MORE),
+            )
 
         assertEquals(
             listOf(VirtualButtonAction.POWER, VirtualButtonAction.HOME, VirtualButtonAction.BACK),
@@ -126,10 +129,11 @@ class VirtualButtonActionsTest {
     fun mergedOrderExcludesRequestedActionsAndKeepsEveryOtherOne() {
         val items = VirtualButtonActions.parseStoredLayout("")
 
-        val merged = VirtualButtonActions.mergedOrder(
-            items,
-            excluded = setOf(VirtualButtonAction.MORE),
-        )
+        val merged =
+            VirtualButtonActions.mergedOrder(
+                items,
+                excluded = setOf(VirtualButtonAction.MORE),
+            )
 
         assertFalse(VirtualButtonAction.MORE in merged)
         // 除被剔除的以外, 菜单式入口不该漏掉任何动作
@@ -143,15 +147,17 @@ class VirtualButtonActionsTest {
     fun behaviorMatchesKeycodePresence() {
         VirtualButtonAction.entries.forEach { action ->
             when (action.behavior) {
-                VirtualButtonBehavior.INJECT_KEYCODE -> assertTrue(
-                    "${action.id} 标了注入按键却没有 keycode",
-                    action.keycode != null,
-                )
+                VirtualButtonBehavior.INJECT_KEYCODE ->
+                    assertTrue(
+                        "${action.id} 标了注入按键却没有 keycode",
+                        action.keycode != null,
+                    )
 
-                VirtualButtonBehavior.HOST_ACTION -> assertNull(
-                    "${action.id} 是宿主动作, 不该带 keycode",
-                    action.keycode,
-                )
+                VirtualButtonBehavior.HOST_ACTION ->
+                    assertNull(
+                        "${action.id} 是宿主动作, 不该带 keycode",
+                        action.keycode,
+                    )
             }
         }
     }
@@ -168,8 +174,10 @@ class VirtualButtonActionsTest {
 
     @Test
     fun performInjectsKeycodeForKeycodeActions() {
-        val injecting = VirtualButtonAction.entries
-            .filter { it.behavior == VirtualButtonBehavior.INJECT_KEYCODE }
+        val injecting =
+            VirtualButtonAction.entries.filter {
+                it.behavior == VirtualButtonBehavior.INJECT_KEYCODE
+            }
         val injected = mutableListOf<Int>()
         val host = RecordingHost()
 
@@ -183,13 +191,14 @@ class VirtualButtonActionsTest {
 
     @Test
     fun performRoutesHostActionsToTheirCallback() {
-        val expected = mapOf(
-            VirtualButtonAction.EXIT_FULLSCREEN to "exitFullscreen",
-            VirtualButtonAction.RECENT_TASKS to "recentTasks",
-            VirtualButtonAction.ALL_APPS to "allApps",
-            VirtualButtonAction.TOGGLE_IME to "toggleIme",
-            VirtualButtonAction.PASTE_LOCAL_CLIPBOARD to "pasteClipboard",
-        )
+        val expected =
+            mapOf(
+                VirtualButtonAction.EXIT_FULLSCREEN to "exitFullscreen",
+                VirtualButtonAction.RECENT_TASKS to "recentTasks",
+                VirtualButtonAction.ALL_APPS to "allApps",
+                VirtualButtonAction.TOGGLE_IME to "toggleIme",
+                VirtualButtonAction.PASTE_LOCAL_CLIPBOARD to "pasteClipboard",
+            )
 
         expected.forEach { (action, callback) ->
             val host = RecordingHost()

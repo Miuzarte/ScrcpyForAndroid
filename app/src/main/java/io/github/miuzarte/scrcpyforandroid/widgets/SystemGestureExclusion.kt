@@ -21,16 +21,13 @@ internal data class GestureExclusionBounds(
 
 internal fun parseGestureExclusionWidthDp(input: String): Int? {
     if (input.isEmpty() || !input.all(Char::isDigit)) return null
-    return input.toBigIntegerOrNull()
-        ?.min(BigInteger.valueOf(Int.MAX_VALUE.toLong()))
-        ?.toInt()
+    return input.toBigIntegerOrNull()?.min(BigInteger.valueOf(Int.MAX_VALUE.toLong()))?.toInt()
 }
 
 /**
  * 将设置换算为窗口坐标中的左右手势排除矩形
  *
- * 百分比从窗口底部向上计算
- * 宽度按 dp 换算并与窗口半宽取较小值, 防止两侧区域交叠
+ * 百分比从窗口底部向上计算 宽度按 dp 换算并与窗口半宽取较小值, 防止两侧区域交叠
  */
 internal fun calculateGestureExclusionBounds(
     width: Int,
@@ -43,9 +40,7 @@ internal fun calculateGestureExclusionBounds(
     rightEndPercent: Int,
 ): List<GestureExclusionBounds> {
     if (width <= 0 || height <= 0 || density <= 0f || widthDp <= 0) return emptyList()
-    val exclusionWidth = ceil(widthDp.toDouble() * density)
-        .toInt()
-        .coerceAtMost(width / 2)
+    val exclusionWidth = ceil(widthDp.toDouble() * density).toInt().coerceAtMost(width / 2)
     if (exclusionWidth <= 0) return emptyList()
 
     val bounds = ArrayList<GestureExclusionBounds>(2)
@@ -57,11 +52,12 @@ internal fun calculateGestureExclusionBounds(
         val top = (height * (100 - end) / 100.0).roundToInt().coerceIn(0, height)
         val bottom = (height * (100 - start) / 100.0).roundToInt().coerceIn(0, height)
         if (bottom <= top) return
-        bounds += if (left) {
-            GestureExclusionBounds(0, top, exclusionWidth, bottom)
-        } else {
-            GestureExclusionBounds(width - exclusionWidth, top, width, bottom)
-        }
+        bounds +=
+            if (left) {
+                GestureExclusionBounds(0, top, exclusionWidth, bottom)
+            } else {
+                GestureExclusionBounds(width - exclusionWidth, top, width, bottom)
+            }
     }
 
     addEdge(leftStartPercent, leftEndPercent, left = true)
@@ -69,9 +65,7 @@ internal fun calculateGestureExclusionBounds(
     return bounds
 }
 
-/**
- * 全屏控制页显示期间, 把两侧配置区域从系统返回手势中排除
- */
+/** 全屏控制页显示期间, 把两侧配置区域从系统返回手势中排除 */
 @Composable
 internal fun SystemGestureExclusionEffect(
     enabled: Boolean,
@@ -120,28 +114,40 @@ private fun SystemGestureExclusionEffectApi29(
             onDispose {}
         } else {
             fun updateExclusionRects() {
-                val rects = if (view.width > 0 && view.height > 0) {
-                    calculateGestureExclusionBounds(
-                        width = view.width,
-                        height = view.height,
-                        density = density,
-                        widthDp = widthDp,
-                        leftStartPercent = leftStartPercent,
-                        leftEndPercent = leftEndPercent,
-                        rightStartPercent = rightStartPercent,
-                        rightEndPercent = rightEndPercent,
-                    ).map { Rect(it.left, it.top, it.right, it.bottom) }
-                } else {
-                    emptyList()
-                }
+                val rects =
+                    if (view.width > 0 && view.height > 0) {
+                        calculateGestureExclusionBounds(
+                                width = view.width,
+                                height = view.height,
+                                density = density,
+                                widthDp = widthDp,
+                                leftStartPercent = leftStartPercent,
+                                leftEndPercent = leftEndPercent,
+                                rightStartPercent = rightStartPercent,
+                                rightEndPercent = rightEndPercent,
+                            )
+                            .map { Rect(it.left, it.top, it.right, it.bottom) }
+                    } else {
+                        emptyList()
+                    }
                 view.setSystemGestureExclusionRects(rects)
             }
 
-            val layoutListener = View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
-                if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
-                    updateExclusionRects()
+            val layoutListener =
+                View.OnLayoutChangeListener {
+                    _,
+                    left,
+                    top,
+                    right,
+                    bottom,
+                    oldLeft,
+                    oldTop,
+                    oldRight,
+                    oldBottom ->
+                    if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                        updateExclusionRects()
+                    }
                 }
-            }
             view.addOnLayoutChangeListener(layoutListener)
             updateExclusionRects()
 

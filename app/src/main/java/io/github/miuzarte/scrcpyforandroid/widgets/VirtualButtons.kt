@@ -26,23 +26,20 @@ import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.storage.AppSettings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.appSettings
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
+import kotlin.ranges.coerceAtLeast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.overlay.OverlayCascadingListPopup
-import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import kotlin.ranges.coerceAtLeast
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
 import top.yukonga.miuix.kmp.icon.symbol.Key
 import top.yukonga.miuix.kmp.icon.symbol.Keyboard
 import top.yukonga.miuix.kmp.icon.symbol.Menu
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Notifications
 import top.yukonga.miuix.kmp.icon.symbol.Paste
 import top.yukonga.miuix.kmp.icon.symbol.Power
@@ -51,6 +48,9 @@ import top.yukonga.miuix.kmp.icon.symbol.ScreenCapture
 import top.yukonga.miuix.kmp.icon.symbol.VolumeOff
 import top.yukonga.miuix.kmp.icon.symbol.VolumeUp
 import top.yukonga.miuix.kmp.icon.symbol.ZoomOut
+import top.yukonga.miuix.kmp.overlay.OverlayCascadingListPopup
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 // 动作语义: 决定动作由谁执行, 分发方只需按行为分支, 不必再按具体动作穷举
 enum class VirtualButtonBehavior {
@@ -200,7 +200,7 @@ enum class VirtualButtonAction(
         keycode = null,
         behavior = VirtualButtonBehavior.HOST_ACTION,
         fullscreenOnly = true,
-    );
+    ),
 }
 
 data class VirtualButtonItem(
@@ -238,9 +238,11 @@ object VirtualButtonActions {
 
     private val byId = all.associateBy { it.id }
 
-    private val byKeycode = all.mapNotNull { action ->
-        action.keycode?.let { keycode -> keycode to action }
-    }.toMap()
+    private val byKeycode =
+        all.mapNotNull { action ->
+                action.keycode?.let { keycode -> keycode to action }
+            }
+            .toMap()
 
     fun byKeycode(keycode: Int): VirtualButtonAction? = byKeycode[keycode]
 
@@ -253,30 +255,31 @@ object VirtualButtonActions {
     }
 
     fun parseStoredLayout(raw: String): List<VirtualButtonItem> {
-        val parsed = raw.takeIf { it.isNotBlank() }
-            ?.split(',')
-            ?.mapNotNull { item ->
-                val parts = item.trim().split(':')
-                if (parts.size != 2) return@mapNotNull null
-                val id = parts[0]
-                val showOutside = parts[1] == "1"
-                val action = byId[id] ?: return@mapNotNull null
-                VirtualButtonItem(action, showOutside)
-            }
-            .orEmpty()
-            .distinctBy { it.action.id }
+        val parsed =
+            raw.takeIf { it.isNotBlank() }
+                ?.split(',')
+                ?.mapNotNull { item ->
+                    val parts = item.trim().split(':')
+                    if (parts.size != 2) return@mapNotNull null
+                    val id = parts[0]
+                    val showOutside = parts[1] == "1"
+                    val action = byId[id] ?: return@mapNotNull null
+                    VirtualButtonItem(action, showOutside)
+                }
+                .orEmpty()
+                .distinctBy { it.action.id }
         val base = parsed.ifEmpty {
             parseStoredLayout(AppSettings.VIRTUAL_BUTTONS_LAYOUT.defaultValue)
         }
         // 新增动作无需迁移存储: 未出现在已存布局里的动作统一追加到更多菜单
-        val missing = all
-            .filterNot { action -> base.any { it.action == action } }
-            .map { action ->
-                VirtualButtonItem(
-                    action = action,
-                    showOutside = action == VirtualButtonAction.MORE,
-                )
-            }
+        val missing =
+            all.filterNot { action -> base.any { it.action == action } }
+                .map { action ->
+                    VirtualButtonItem(
+                        action = action,
+                        showOutside = action == VirtualButtonAction.MORE,
+                    )
+                }
         return base + missing
     }
 
@@ -300,27 +303,23 @@ object VirtualButtonActions {
     /**
      * 不分「栏上 / 更多」的动作顺序, 用于把动作收进单个入口的形态 (悬浮球)
      *
-     * 与 [splitLayout] 同一份用户排序, 因此悬浮球的菜单顺序与停靠栏一致;
-     * 不需要的项 (例如"更多"这个开关本身) 由调用方剔除
+     * 与 [splitLayout] 同一份用户排序, 因此悬浮球的菜单顺序与停靠栏一致; 不需要的项 (例如"更多"这个开关本身) 由调用方剔除
      */
     fun mergedOrder(
         items: List<VirtualButtonItem>,
         excluded: Set<VirtualButtonAction> = emptySet(),
     ): List<VirtualButtonAction> {
         val visible = visibleOn(VirtualButtonSurface.FULLSCREEN).toSet()
-        return items.map { it.action }
-            .filter { it in visible && it !in excluded }
-            .distinct()
+        return items.map { it.action }.filter { it in visible && it !in excluded }.distinct()
     }
 
     /**
      * 虚拟按钮动作的唯一分发点
      *
-     * 按 [VirtualButtonBehavior] 分类处理: 注入按键的动作直接下发设备, 客户端本地动作交给
-     * [host]; 因此新增动作不会再掉进某个界面的 else 兜底分支里被静默忽略
+     * 按 [VirtualButtonBehavior] 分类处理: 注入按键的动作直接下发设备, 客户端本地动作交给 [host]; 因此新增动作不会再掉进某个界面的 else
+     * 兜底分支里被静默忽略
      *
-     * [scope] 用一个主线程作用域即可: 界面回调本就在主线程, 设备侧的下发由各回调内部
-     * 自行切到 IO, 与重构前逐动作手写时的线程语义保持一致
+     * [scope] 用一个主线程作用域即可: 界面回调本就在主线程, 设备侧的下发由各回调内部 自行切到 IO, 与重构前逐动作手写时的线程语义保持一致
      */
     fun perform(
         scope: CoroutineScope,
@@ -335,18 +334,19 @@ object VirtualButtonActions {
             }
 
             // 宿主动作同步执行, 不额外启动协程, 保证在调用线程 (主线程) 上落地
-            VirtualButtonBehavior.HOST_ACTION -> when (action) {
-                VirtualButtonAction.MORE -> Unit
-                // 密码列表由菜单自己做二级展开, 选中密码才是填充动作
-                VirtualButtonAction.PASSWORD_INPUT -> Unit
-                VirtualButtonAction.EXIT_FULLSCREEN -> host.handleExitFullscreen()
-                VirtualButtonAction.RECENT_TASKS -> host.handleShowRecentTasks()
-                VirtualButtonAction.ALL_APPS -> host.handleShowAllApps()
-                VirtualButtonAction.TOGGLE_IME -> host.handleToggleIme()
-                VirtualButtonAction.PASTE_LOCAL_CLIPBOARD -> host.handlePasteLocalClipboard()
-                // 该动作标了 HOST_ACTION 却没有分发目标: 属于接错线, 直接暴露而不是静默吞掉
-                else -> error("unhandled host action: ${action.id}")
-            }
+            VirtualButtonBehavior.HOST_ACTION ->
+                when (action) {
+                    VirtualButtonAction.MORE -> Unit
+                    // 密码列表由菜单自己做二级展开, 选中密码才是填充动作
+                    VirtualButtonAction.PASSWORD_INPUT -> Unit
+                    VirtualButtonAction.EXIT_FULLSCREEN -> host.handleExitFullscreen()
+                    VirtualButtonAction.RECENT_TASKS -> host.handleShowRecentTasks()
+                    VirtualButtonAction.ALL_APPS -> host.handleShowAllApps()
+                    VirtualButtonAction.TOGGLE_IME -> host.handleToggleIme()
+                    VirtualButtonAction.PASTE_LOCAL_CLIPBOARD -> host.handlePasteLocalClipboard()
+                    // 该动作标了 HOST_ACTION 却没有分发目标: 属于接错线, 直接暴露而不是静默吞掉
+                    else -> error("unhandled host action: ${action.id}")
+                }
         }
     }
 }
@@ -354,8 +354,7 @@ object VirtualButtonActions {
 /**
  * 动作列表转成级联菜单的一级条目: [PasswordMenuAction] 展开后就是二级的密码列表
  *
- * [passwordChildren] 为 null 表示宿主没有提供密码列表, 此时该动作仍然展示, 但禁用且不展开,
- * 避免用户点了没有任何反馈
+ * [passwordChildren] 为 null 表示宿主没有提供密码列表, 此时该动作仍然展示, 但禁用且不展开, 避免用户点了没有任何反馈
  */
 @Composable
 private fun rememberMenuEntries(
@@ -429,8 +428,7 @@ private class PopupSlots<S> {
 /**
  * 虚拟按钮弹层的当次组合视图
  *
- * 只有槽位状态留在 [PopupSlots] 里跨组合保留; 条目、密码列表与分发回调都取当次组合的值,
- * 否则弹层会一直展示首次组合时的快照 (密码列表变了或者宿主状态变了都读不到)
+ * 只有槽位状态留在 [PopupSlots] 里跨组合保留; 条目、密码列表与分发回调都取当次组合的值, 否则弹层会一直展示首次组合时的快照 (密码列表变了或者宿主状态变了都读不到)
  *
  * 槽位由调用方传进来, 因为预览卡与停靠栏可以同时存在, 两侧的菜单是互不影响的两份状态
  */
@@ -524,13 +522,16 @@ class VirtualButtonBar(
         passwordChildren: List<DropdownItem>? = null,
         popupBottomPadding: Dp = 0.dp,
     ) {
-        val popups = rememberActionPopups(
-            passwordChildren = passwordChildren,
-            onAction = onAction,
-            menuSlot = PopupSlot.PreviewMore,
-            passwordSlot = PopupSlot.PreviewPassword,
-        )
-        val previewVisible = remember { VirtualButtonActions.visibleOn(VirtualButtonSurface.PREVIEW).toSet() }
+        val popups =
+            rememberActionPopups(
+                passwordChildren = passwordChildren,
+                onAction = onAction,
+                menuSlot = PopupSlot.PreviewMore,
+                passwordSlot = PopupSlot.PreviewPassword,
+            )
+        val previewVisible = remember {
+            VirtualButtonActions.visibleOn(VirtualButtonSurface.PREVIEW).toSet()
+        }
         val visibleActions = outside.filter { it in previewVisible }
 
         Row(
@@ -570,15 +571,15 @@ class VirtualButtonBar(
             },
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(
-                color = colorScheme.primary,
-                disabledColor = colorScheme.primary.copy(alpha = 0.35f),
-            ),
+            colors =
+                ButtonDefaults.buttonColors(
+                    color = colorScheme.primary,
+                    disabledColor = colorScheme.primary.copy(alpha = 0.35f),
+                ),
             insideMargin = PaddingValues(0.dp),
         ) {
             val contentColor =
-                if (enabled) colorScheme.onPrimary
-                else colorScheme.onPrimary.copy(alpha = 0.45f)
+                if (enabled) colorScheme.onPrimary else colorScheme.onPrimary.copy(alpha = 0.45f)
             Icon(
                 imageVector = action.icon,
                 contentDescription = stringResource(action.titleResId),
@@ -610,7 +611,11 @@ class VirtualButtonBar(
         }
         val passwordSlot = state.passwordSlot
         val passwordChildren = state.passwordChildren
-        if (visibleAction == PasswordMenuAction && passwordSlot != null && !passwordChildren.isNullOrEmpty()) {
+        if (
+            visibleAction == PasswordMenuAction &&
+                passwordSlot != null &&
+                !passwordChildren.isNullOrEmpty()
+        ) {
             ActionCascadingPopup(
                 show = state.isOpen(passwordSlot),
                 entries = passwordEntry(passwordChildren),
@@ -634,42 +639,35 @@ class VirtualButtonBar(
         val popups = rememberActionPopups(passwordChildren, onAction)
 
         val isVertical = dock == FullscreenDock.LEFT || dock == FullscreenDock.RIGHT
-        val visibleActions =
-            if (reverseOrder) outside.asReversed()
-            else outside
+        val visibleActions = if (reverseOrder) outside.asReversed() else outside
         val containerModifier =
-            if (isVertical) modifier
-                .width(thickness)
-                .fillMaxHeight()
-            else modifier
-                .fillMaxWidth()
-                .height(thickness)
+            if (isVertical) modifier.width(thickness).fillMaxHeight()
+            else modifier.fillMaxWidth().height(thickness)
         // 按钮要占满自己那一份槽位: 纵向停靠时如果还用横向的"高度 = 停靠栏厚度",
         // 按钮会全部挤在槽位起点那一侧, 看起来整排按钮偏向一端
         val buttonModifier =
-            if (isVertical) Modifier.fillMaxSize()
-            else Modifier
-                .fillMaxWidth()
-                .height(thickness)
+            if (isVertical) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(thickness)
 
-        if (isVertical) Column(
-            modifier = containerModifier,
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            val itemModifier = Modifier.weight(1f)
-            visibleActions.forEach {
-                FullscreenAction(it, thickness, itemModifier, buttonModifier, popups)
+        if (isVertical)
+            Column(
+                modifier = containerModifier,
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                val itemModifier = Modifier.weight(1f)
+                visibleActions.forEach {
+                    FullscreenAction(it, thickness, itemModifier, buttonModifier, popups)
+                }
             }
-        }
-        else Row(
-            modifier = containerModifier,
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            val itemModifier = Modifier.weight(1f)
-            visibleActions.forEach {
-                FullscreenAction(it, thickness, itemModifier, buttonModifier, popups)
+        else
+            Row(
+                modifier = containerModifier,
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                val itemModifier = Modifier.weight(1f)
+                visibleActions.forEach {
+                    FullscreenAction(it, thickness, itemModifier, buttonModifier, popups)
+                }
             }
-        }
     }
 
     // 纵向与横向只有容器与按钮尺寸不同, 按钮本体与弹层共用同一套渲染
@@ -693,9 +691,7 @@ class VirtualButtonBar(
                 cornerRadius = 0.dp,
                 minHeight = thickness,
                 insideMargin = PaddingValues(0.dp),
-                colors = ButtonDefaults.buttonColors(
-                    color = Color.Black.copy(alpha = 0.1f),
-                ),
+                colors = ButtonDefaults.buttonColors(color = Color.Black.copy(alpha = 0.1f)),
             ) {
                 Icon(
                     imageVector = action.icon,
@@ -713,7 +709,11 @@ class VirtualButtonBar(
             }
             val passwordSlot = popups.passwordSlot
             val passwordChildren = popups.passwordChildren
-            if (action == PasswordMenuAction && passwordSlot != null && !passwordChildren.isNullOrEmpty()) {
+            if (
+                action == PasswordMenuAction &&
+                    passwordSlot != null &&
+                    !passwordChildren.isNullOrEmpty()
+            ) {
                 ActionCascadingPopup(
                     show = popups.isOpen(passwordSlot),
                     entries = passwordEntry(passwordChildren),
@@ -726,11 +726,10 @@ class VirtualButtonBar(
     /**
      * 悬浮球: 与停靠栏共用同一套弹层与分发, 只是把可点的东西收成一个球
      *
-     * 调用方构造时把 more 传成完整动作列表 (走 [VirtualButtonActions.mergedOrder]), outside 传空;
-     * 两边读的是同一份用户排序, 因此球的菜单顺序与停靠栏一致
+     * 调用方构造时把 more 传成完整动作列表 (走 [VirtualButtonActions.mergedOrder]), outside 传空; 两边读的是同一份用户排序,
+     * 因此球的菜单顺序与停靠栏一致
      *
-     * more 由 [VirtualButtonActions.parseStoredLayout] 补全过, 除「更多」以外不会漏动作,
-     * 所以这里不需要再兜一个"空菜单"的分支
+     * more 由 [VirtualButtonActions.parseStoredLayout] 补全过, 除「更多」以外不会漏动作, 所以这里不需要再兜一个"空菜单"的分支
      */
     @Composable
     fun FloatingBall(
@@ -738,22 +737,25 @@ class VirtualButtonBar(
         modifier: Modifier = Modifier,
         passwordChildren: List<DropdownItem>? = null,
     ) {
-        val popups = rememberActionPopups(
-            passwordChildren = passwordChildren,
-            onAction = onAction,
-            menuSlot = PopupSlot.Ball,
-            passwordSlot = null,
-        )
+        val popups =
+            rememberActionPopups(
+                passwordChildren = passwordChildren,
+                onAction = onAction,
+                menuSlot = PopupSlot.Ball,
+                passwordSlot = null,
+            )
 
         val taskScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
         // 悬浮球的位置与外观设置
         val asBundleShared by appSettings.bundleState.collectAsState()
-        var offsetXFraction by rememberSaveable(asBundleShared.fullscreenFloatingButtonXFraction) {
-            mutableFloatStateOf(asBundleShared.fullscreenFloatingButtonXFraction)
-        }
-        var offsetYFraction by rememberSaveable(asBundleShared.fullscreenFloatingButtonYFraction) {
-            mutableFloatStateOf(asBundleShared.fullscreenFloatingButtonYFraction)
-        }
+        var offsetXFraction by
+            rememberSaveable(asBundleShared.fullscreenFloatingButtonXFraction) {
+                mutableFloatStateOf(asBundleShared.fullscreenFloatingButtonXFraction)
+            }
+        var offsetYFraction by
+            rememberSaveable(asBundleShared.fullscreenFloatingButtonYFraction) {
+                mutableFloatStateOf(asBundleShared.fullscreenFloatingButtonYFraction)
+            }
         val asBundleSharedLatest by rememberUpdatedState(asBundleShared)
         DisposableEffect(Unit) {
             onDispose {
@@ -761,13 +763,13 @@ class VirtualButtonBar(
                     val latest = asBundleSharedLatest
                     if (
                         offsetXFraction != latest.fullscreenFloatingButtonXFraction ||
-                        offsetYFraction != latest.fullscreenFloatingButtonYFraction
+                            offsetYFraction != latest.fullscreenFloatingButtonYFraction
                     ) {
                         appSettings.saveBundle(
                             latest.copy(
                                 fullscreenFloatingButtonXFraction = offsetXFraction,
                                 fullscreenFloatingButtonYFraction = offsetYFraction,
-                            ),
+                            )
                         )
                     }
                 }
@@ -785,35 +787,37 @@ class VirtualButtonBar(
                 else PopupPositionProvider.Align.TopStart
 
             Box(
-                modifier = Modifier
-                    .offset { IntOffset(currentX.roundToPx(), currentY.roundToPx()) }
-                    .size(ballSize)
-                    .pointerInput(maxX, maxY) {
-                        var dragStartXFraction = offsetXFraction
-                        var dragStartYFraction = offsetYFraction
-                        detectDragGestures(
-                            onDragStart = {
-                                dragStartXFraction = offsetXFraction
-                                dragStartYFraction = offsetYFraction
-                            },
-                        ) { change, dragAmount ->
-                            change.consume()
-                            val nextX = (maxX.toPx() * dragStartXFraction + dragAmount.x)
-                                .coerceIn(0f, maxX.toPx())
-                            val nextY = (maxY.toPx() * dragStartYFraction + dragAmount.y)
-                                .coerceIn(0f, maxY.toPx())
-                            val nextXFraction =
-                                if (maxX > 0.dp) nextX / maxX.toPx()
-                                else 0f
-                            val nextYFraction =
-                                if (maxY > 0.dp) nextY / maxY.toPx()
-                                else 0f
-                            dragStartXFraction = nextXFraction
-                            dragStartYFraction = nextYFraction
-                            offsetXFraction = nextXFraction
-                            offsetYFraction = nextYFraction
+                modifier =
+                    Modifier.offset { IntOffset(currentX.roundToPx(), currentY.roundToPx()) }
+                        .size(ballSize)
+                        .pointerInput(maxX, maxY) {
+                            var dragStartXFraction = offsetXFraction
+                            var dragStartYFraction = offsetYFraction
+                            detectDragGestures(
+                                onDragStart = {
+                                    dragStartXFraction = offsetXFraction
+                                    dragStartYFraction = offsetYFraction
+                                }
+                            ) { change, dragAmount ->
+                                change.consume()
+                                val nextX =
+                                    (maxX.toPx() * dragStartXFraction + dragAmount.x).coerceIn(
+                                        0f,
+                                        maxX.toPx(),
+                                    )
+                                val nextY =
+                                    (maxY.toPx() * dragStartYFraction + dragAmount.y).coerceIn(
+                                        0f,
+                                        maxY.toPx(),
+                                    )
+                                val nextXFraction = if (maxX > 0.dp) nextX / maxX.toPx() else 0f
+                                val nextYFraction = if (maxY > 0.dp) nextY / maxY.toPx() else 0f
+                                dragStartXFraction = nextXFraction
+                                dragStartYFraction = nextYFraction
+                                offsetXFraction = nextXFraction
+                                offsetYFraction = nextYFraction
+                            }
                         }
-                    },
             ) {
                 FloatingBallButton(
                     ballSize = ballSize,
@@ -821,8 +825,10 @@ class VirtualButtonBar(
                         (asBundleShared.fullscreenFloatingButtonBackgroundAlphaPercent / 100f)
                             .coerceIn(0.1f, 1f),
                     ringAlpha =
-                        (asBundleShared.fullscreenFloatingButtonRingAlphaPercent / 100f)
-                            .coerceIn(0f, 1f),
+                        (asBundleShared.fullscreenFloatingButtonRingAlphaPercent / 100f).coerceIn(
+                            0f,
+                            1f,
+                        ),
                     // 「更多」不在球的条目里, 用它当"打开菜单"的触发动作
                     onClick = { popups.trigger(VirtualButtonAction.MORE) },
                 )
@@ -856,32 +862,28 @@ class VirtualButtonBar(
             cornerRadius = ballSize / 2,
             minHeight = ballSize,
             insideMargin = PaddingValues(0.dp),
-            colors = ButtonDefaults.buttonColors(
-                color = Color.Black.copy(alpha = backgroundAlpha),
-            ),
+            colors = ButtonDefaults.buttonColors(color = Color.Black.copy(alpha = backgroundAlpha)),
         ) {
             Box(
-                modifier = Modifier
-                    .size(ringSize)
-                    .clip(CircleShape)
-                    .then(
-                        if (ringAlpha > 0f) {
-                            Modifier.border(
-                                ringWidth,
-                                Color.White.copy(alpha = ringAlpha),
-                                CircleShape,
-                            )
-                        } else {
-                            Modifier
-                        },
-                    ),
+                modifier =
+                    Modifier.size(ringSize)
+                        .clip(CircleShape)
+                        .then(
+                            if (ringAlpha > 0f) {
+                                Modifier.border(
+                                    ringWidth,
+                                    Color.White.copy(alpha = ringAlpha),
+                                    CircleShape,
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
             )
         }
     }
 
-    /**
-     * 级联菜单弹层: 一级是动作列表, 「填充锁屏密码」展开后是二级的密码列表
-     */
+    /** 级联菜单弹层: 一级是动作列表, 「填充锁屏密码」展开后是二级的密码列表 */
     @Composable
     private fun ActionCascadingPopup(
         show: Boolean,
@@ -909,18 +911,18 @@ class VirtualButtonBar(
 
     @Composable
     private fun rememberBottomSafeContextMenuPositionProvider(
-        bottomPadding: Dp,
-    ): PopupPositionProvider = remember(bottomPadding) {
-        if (bottomPadding <= 0.dp) {
-            ListPopupDefaults.ContextMenuPositionProvider
-        } else {
-            BottomSafeContextMenuPositionProvider(bottomPadding)
+        bottomPadding: Dp
+    ): PopupPositionProvider =
+        remember(bottomPadding) {
+            if (bottomPadding <= 0.dp) {
+                ListPopupDefaults.ContextMenuPositionProvider
+            } else {
+                BottomSafeContextMenuPositionProvider(bottomPadding)
+            }
         }
-    }
 
-    private class BottomSafeContextMenuPositionProvider(
-        private val bottomPadding: Dp,
-    ): PopupPositionProvider {
+    private class BottomSafeContextMenuPositionProvider(private val bottomPadding: Dp) :
+        PopupPositionProvider {
         private val delegate = ListPopupDefaults.ContextMenuPositionProvider
 
         override fun calculatePosition(
@@ -930,14 +932,15 @@ class VirtualButtonBar(
             popupContentSize: IntSize,
             popupMargin: IntRect,
             alignment: PopupPositionProvider.Align,
-        ): IntOffset = delegate.calculatePosition(
-            anchorBounds = anchorBounds,
-            windowBounds = windowBounds,
-            layoutDirection = layoutDirection,
-            popupContentSize = popupContentSize,
-            popupMargin = popupMargin,
-            alignment = alignment,
-        )
+        ): IntOffset =
+            delegate.calculatePosition(
+                anchorBounds = anchorBounds,
+                windowBounds = windowBounds,
+                layoutDirection = layoutDirection,
+                popupContentSize = popupContentSize,
+                popupMargin = popupMargin,
+                alignment = alignment,
+            )
 
         override fun getMargins(): PaddingValues = PaddingValues(bottom = bottomPadding)
     }

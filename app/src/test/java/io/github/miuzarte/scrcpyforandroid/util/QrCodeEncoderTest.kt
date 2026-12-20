@@ -10,8 +10,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Decodes the modules produced by [QrCodeEncoder] with an independent QR decoder
- * (ZXing, test scope only) to verify the vendored generator is wired up correctly.
+ * Decodes the modules produced by [QrCodeEncoder] with an independent QR decoder (ZXing, test scope
+ * only) to verify the vendored generator is wired up correctly.
  */
 class QrCodeEncoderTest {
 
@@ -24,7 +24,10 @@ class QrCodeEncoderTest {
     @Test
     fun renderedQuietZoneDecodes() {
         val payload = QrPairingCredentials.generate().payload
-        assertEquals(payload, decode(QrCodeEncoder.encode(payload), QrCodeEncoder.RENDER_QUIET_ZONE))
+        assertEquals(
+            payload,
+            decode(QrCodeEncoder.encode(payload), QrCodeEncoder.RENDER_QUIET_ZONE),
+        )
     }
 
     /** The decoding round-trips above are blind to the payload format, so pin it down. */
@@ -77,7 +80,8 @@ class QrCodeEncoderTest {
             for (x in 0 until width) {
                 val moduleX = x / scale - quiet
                 val moduleY = y / scale - quiet
-                val dark = moduleX in 0 until matrix.size &&
+                val dark =
+                    moduleX in 0 until matrix.size &&
                         moduleY in 0 until matrix.size &&
                         matrix[moduleX, moduleY]
                 pixels[y * width + x] = if (dark) DARK else LIGHT

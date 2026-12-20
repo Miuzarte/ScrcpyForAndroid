@@ -23,9 +23,10 @@ fun StreamScreen(activity: StreamActivity) {
     val scrcpy = remember { AppRuntime.scrcpy!! }
     val asBundle by Storage.appSettings.bundleState.collectAsState()
 
-    var isInPip by remember(activity) {
-        mutableStateOf(activity.isInPictureInPictureMode || activity.pipModeState.value)
-    }
+    var isInPip by
+        remember(activity) {
+            mutableStateOf(activity.isInPictureInPictureMode || activity.pipModeState.value)
+        }
     LaunchedEffect(activity) {
         activity.pipModeState.collect { pipMode ->
             isInPip = pipMode || activity.isInPictureInPictureMode
@@ -48,8 +49,10 @@ fun StreamScreen(activity: StreamActivity) {
     val currentSession by scrcpy.currentSessionState.collectAsState()
 
     LaunchedEffect(
-        activity, isInPip,
-        currentSession?.width, currentSession?.height,
+        activity,
+        isInPip,
+        currentSession?.width,
+        currentSession?.height,
     ) {
         val session = currentSession ?: return@LaunchedEffect
 
@@ -62,12 +65,14 @@ fun StreamScreen(activity: StreamActivity) {
         }
         lastPipOrientationLandscape = isLandscape
 
-        val pipAspectRatio = Rational(
-            session.width.coerceAtLeast(1),
-            session.height.coerceAtLeast(1),
-        ).also { ratio ->
-            lastPipAspectRatio = ratio
-        }
+        val pipAspectRatio =
+            Rational(
+                    session.width.coerceAtLeast(1),
+                    session.height.coerceAtLeast(1),
+                )
+                .also { ratio ->
+                    lastPipAspectRatio = ratio
+                }
 
         activity.configurePip {
             setEnabled(true)
@@ -78,32 +83,30 @@ fun StreamScreen(activity: StreamActivity) {
         }
     }
 
-    val themeController = remember(
-        asBundle.themeBaseIndex,
-        asBundle.monet,
-        asBundle.monetSeedIndex,
-        asBundle.monetPaletteStyle,
-        asBundle.monetColorSpec,
-    ) {
-        asBundle.createThemeController()
-    }
+    val themeController =
+        remember(
+            asBundle.themeBaseIndex,
+            asBundle.monet,
+            asBundle.monetSeedIndex,
+            asBundle.monetPaletteStyle,
+            asBundle.monetColorSpec,
+        ) {
+            asBundle.createThemeController()
+        }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
-    val snackbarController = remember(snackbarScope, snackbarHostState) {
-        SnackbarController(scope = snackbarScope, hostState = snackbarHostState)
-    }
+    val snackbarController =
+        remember(snackbarScope, snackbarHostState) {
+            SnackbarController(scope = snackbarScope, hostState = snackbarHostState)
+        }
     DisposableEffect(snackbarHostState) {
         val unregister = AppRuntime.registerSnackbarHostState(snackbarHostState)
         onDispose(unregister)
     }
 
-    MiuixTheme(
-        controller = themeController,
-    ) {
-        CompositionLocalProvider(
-            LocalSnackbarController provides snackbarController,
-        ) {
+    MiuixTheme(controller = themeController) {
+        CompositionLocalProvider(LocalSnackbarController provides snackbarController) {
             FullscreenControlRoute(
                 scrcpy = scrcpy,
                 onBack = activity::finish,
@@ -168,7 +171,8 @@ fun FullscreenControlRoute(
                     fullscreenRequestedOrientation(
                         width = width,
                         height = height,
-                        ignoreSystemRotationLock = asBundle.fullscreenControlIgnoreSystemRotationLock,
+                        ignoreSystemRotationLock =
+                            asBundle.fullscreenControlIgnoreSystemRotationLock,
                     )
             }
         },
@@ -180,14 +184,11 @@ private fun fullscreenRequestedOrientation(
     width: Int,
     height: Int,
     ignoreSystemRotationLock: Boolean,
-) = if (width >= height) {
-    if (ignoreSystemRotationLock)
-        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-    else
-        ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
-} else {
-    if (ignoreSystemRotationLock)
-        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-    else
-        ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
-}
+) =
+    if (width >= height) {
+        if (ignoreSystemRotationLock) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        else ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+    } else {
+        if (ignoreSystemRotationLock) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        else ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+    }

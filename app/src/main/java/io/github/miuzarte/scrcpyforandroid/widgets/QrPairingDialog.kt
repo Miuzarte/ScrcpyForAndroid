@@ -23,18 +23,18 @@ import io.github.miuzarte.scrcpyforandroid.pages.QrPairingUiState
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.util.QrCodeEncoder
 import io.github.miuzarte.scrcpyforandroid.util.QrMatrix
+import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlin.math.roundToInt
 
 /**
  * Shows the pairing QR code for the ADB "pair with QR code" flow.
  *
- * There are no buttons on purpose: the dialog closes on success, and on failure it stays
- * open with the reason in the summary so the user knows what to fix. Reopening it always
- * generates fresh credentials.
+ * There are no buttons on purpose: the dialog closes on success, and on failure it stays open with
+ * the reason in the summary so the user knows what to fix. Reopening it always generates fresh
+ * credentials.
  */
 @Composable
 internal fun QrPairingDialog(
@@ -42,13 +42,15 @@ internal fun QrPairingDialog(
     onDismiss: () -> Unit,
 ) {
     val view = LocalView.current
-    val matrix = remember(state.payload) {
-        state.payload.takeIf { it.isNotBlank() }
-            ?.let { payload -> runCatching { QrCodeEncoder.encode(payload) }.getOrNull() }
-    }
-    val statusText = state.statusArg
-        ?.let { stringResource(state.statusRes, it) }
-        ?: stringResource(state.statusRes)
+    val matrix =
+        remember(state.payload) {
+            state.payload
+                .takeIf { it.isNotBlank() }
+                ?.let { payload -> runCatching { QrCodeEncoder.encode(payload) }.getOrNull() }
+        }
+    val statusText =
+        state.statusArg?.let { stringResource(state.statusRes, it) }
+            ?: stringResource(state.statusRes)
 
     // 扫码期间保持屏幕常亮, 否则平板息屏后二维码不可见
     DisposableEffect(state.visible) {
@@ -66,9 +68,7 @@ internal fun QrPairingDialog(
         onDismissRequest = onDismiss,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
         ) {
@@ -99,9 +99,9 @@ internal fun QrPairingDialog(
 }
 
 /**
- * Draws [matrix] with the mandatory quiet zone. Colors are hardcoded black on white
- * (never theme colors): scanners expect dark modules on a light background and are not
- * reliable on inverted symbols, so dark mode keeps the same rendering.
+ * Draws [matrix] with the mandatory quiet zone. Colors are hardcoded black on white (never theme
+ * colors): scanners expect dark modules on a light background and are not reliable on inverted
+ * symbols, so dark mode keeps the same rendering.
  */
 @Composable
 private fun QrCodeCanvas(

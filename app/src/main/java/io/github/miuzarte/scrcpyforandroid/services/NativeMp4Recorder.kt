@@ -22,7 +22,10 @@ class NativeMp4Recorder(
     videoBitRate: Int,
     audioBitRate: Int,
 ) {
-    private enum class TrackType { AUDIO, VIDEO }
+    private enum class TrackType {
+        AUDIO,
+        VIDEO,
+    }
 
     private data class PendingSample(
         val trackType: TrackType,
@@ -32,13 +35,15 @@ class NativeMp4Recorder(
     )
 
     private val lock = Any()
-    private val muxer = MediaMuxer(
-        output.fileDescriptor,
-        MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
-    )
+    private val muxer =
+        MediaMuxer(
+            output.fileDescriptor,
+            MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
+        )
     private val audioBitRate = audioBitRate.takeIf { it > 0 } ?: DEFAULT_AAC_BIT_RATE
-    private val resolvedVideoBitRate = videoBitRate.takeIf { it > 0 }
-        ?: (width * height * DEFAULT_VIDEO_BITS_PER_PIXEL).coerceAtLeast(MIN_VIDEO_BIT_RATE)
+    private val resolvedVideoBitRate =
+        videoBitRate.takeIf { it > 0 }
+            ?: (width * height * DEFAULT_VIDEO_BITS_PER_PIXEL).coerceAtLeast(MIN_VIDEO_BIT_RATE)
 
     private val audioDecoderBufferInfo = MediaCodec.BufferInfo()
     private val audioEncoderBufferInfo = MediaCodec.BufferInfo()
@@ -124,11 +129,12 @@ class NativeMp4Recorder(
     }
 
     suspend fun release() {
-        val surface = synchronized(lock) {
-            if (released) return
-            released = true
-            videoInputSurface
-        }
+        val surface =
+            synchronized(lock) {
+                if (released) return
+                released = true
+                videoInputSurface
+            }
 
         if (includeVideo && surface != null) {
             NativeCoreFacade.detachRecordingSurface(surface, releaseSurface = false)
@@ -141,9 +147,10 @@ class NativeMp4Recorder(
                 drainAudioDecoderLocked()
                 drainAudioEncoderLocked()
                 drainVideoEncoderLocked()
-            }.onFailure {
-                Log.w(TAG, "release(): final drain failed", it)
             }
+                .onFailure {
+                    Log.w(TAG, "release(): final drain failed", it)
+                }
 
             runCatching { audioDecoder?.stop() }
             runCatching { audioDecoder?.release() }
@@ -182,15 +189,16 @@ class NativeMp4Recorder(
     private fun setupVideoEncoder() {
         synchronized(lock) {
             if (!includeVideo || videoEncoder != null || released) return
-            val format = MediaFormat.createVideoFormat(VIDEO_MIME, width, height).apply {
-                setInteger(
-                    MediaFormat.KEY_COLOR_FORMAT,
-                    MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface,
-                )
-                setInteger(MediaFormat.KEY_BIT_RATE, resolvedVideoBitRate)
-                setInteger(MediaFormat.KEY_FRAME_RATE, DEFAULT_FRAME_RATE)
-                setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, DEFAULT_I_FRAME_INTERVAL)
-            }
+            val format =
+                MediaFormat.createVideoFormat(VIDEO_MIME, width, height).apply {
+                    setInteger(
+                        MediaFormat.KEY_COLOR_FORMAT,
+                        MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface,
+                    )
+                    setInteger(MediaFormat.KEY_BIT_RATE, resolvedVideoBitRate)
+                    setInteger(MediaFormat.KEY_FRAME_RATE, DEFAULT_FRAME_RATE)
+                    setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, DEFAULT_I_FRAME_INTERVAL)
+                }
             val codec = MediaCodec.createEncoderByType(VIDEO_MIME)
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             val surface = codec.createInputSurface()
@@ -203,35 +211,42 @@ class NativeMp4Recorder(
     private fun prepareAudioDecoder(config: ByteArray) {
         if (audioDecoderPrepared || released) return
         runCatching {
-            val format = when (inputAudioCodec) {
-                Codec.OPUS -> createOpusFormat(config)
-                Codec.AAC -> createAacFormat(config)
-                Codec.FLAC -> createFlacFormat(config)
-                else -> null
-            } ?: return
+            val format =
+                when (inputAudioCodec) {
+                    Codec.OPUS -> createOpusFormat(config)
+                    Codec.AAC -> createAacFormat(config)
+                    Codec.FLAC -> createFlacFormat(config)
+                    else -> null
+                } ?: return
             val mime = format.getString(MediaFormat.KEY_MIME) ?: return
             val codec = MediaCodec.createDecoderByType(mime)
             codec.configure(format, null, null, 0)
             codec.start()
             audioDecoder = codec
             audioDecoderPrepared = true
-        }.onFailure {
-            Log.w(TAG, "prepareAudioDecoder(): codec=$inputAudioCodec failed", it)
         }
+            .onFailure {
+                Log.w(TAG, "prepareAudioDecoder(): codec=$inputAudioCodec failed", it)
+            }
     }
 
     private fun ensureAudioEncoder() {
         if (!includeAudio || audioEncoderPrepared || released) return
-        val format = MediaFormat.createAudioFormat(
-            MediaFormat.MIMETYPE_AUDIO_AAC,
-            SAMPLE_RATE,
-            CHANNEL_COUNT,
-        ).apply {
-            setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
-            setInteger(MediaFormat.KEY_BIT_RATE, audioBitRate)
-            setInteger(MediaFormat.KEY_PCM_ENCODING, PCM_ENCODING)
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MAX_AUDIO_ENCODER_INPUT_SIZE)
-        }
+        val format =
+            MediaFormat.createAudioFormat(
+                    MediaFormat.MIMETYPE_AUDIO_AAC,
+                    SAMPLE_RATE,
+                    CHANNEL_COUNT,
+                )
+                .apply {
+                    setInteger(
+                        MediaFormat.KEY_AAC_PROFILE,
+                        MediaCodecInfo.CodecProfileLevel.AACObjectLC,
+                    )
+                    setInteger(MediaFormat.KEY_BIT_RATE, audioBitRate)
+                    setInteger(MediaFormat.KEY_PCM_ENCODING, PCM_ENCODING)
+                    setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MAX_AUDIO_ENCODER_INPUT_SIZE)
+                }
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
         codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         codec.start()
@@ -251,7 +266,9 @@ class NativeMp4Recorder(
                     if (outputBuffer != null && audioDecoderBufferInfo.size > 0) {
                         ensurePcmBufferCapacity(audioDecoderBufferInfo.size)
                         outputBuffer.position(audioDecoderBufferInfo.offset)
-                        outputBuffer.limit(audioDecoderBufferInfo.offset + audioDecoderBufferInfo.size)
+                        outputBuffer.limit(
+                            audioDecoderBufferInfo.offset + audioDecoderBufferInfo.size
+                        )
                         outputBuffer.get(reusablePcmBuffer, 0, audioDecoderBufferInfo.size)
                         queuePcmToAudioEncoder(
                             reusablePcmBuffer,
@@ -310,10 +327,7 @@ class NativeMp4Recorder(
                     val outputBuffer = currentEncoder.getOutputBuffer(index)
                     val codecConfig =
                         audioEncoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
-                    if (outputBuffer != null &&
-                        audioEncoderBufferInfo.size > 0 &&
-                        !codecConfig
-                    ) {
+                    if (outputBuffer != null && audioEncoderBufferInfo.size > 0 && !codecConfig) {
                         writeSampleLocked(
                             TrackType.AUDIO,
                             outputBuffer,
@@ -346,20 +360,19 @@ class NativeMp4Recorder(
                     val outputBuffer = currentEncoder.getOutputBuffer(index)
                     val codecConfig =
                         videoEncoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
-                    if (outputBuffer != null &&
-                        videoEncoderBufferInfo.size > 0 &&
-                        !codecConfig
-                    ) {
-                        val framePtsUs = videoFramePtsUs.pollFirst()
-                            ?: (lastVideoFramePtsUs + DEFAULT_FRAME_DURATION_US)
-                        val writeInfo = MediaCodec.BufferInfo().apply {
-                            set(
-                                videoEncoderBufferInfo.offset,
-                                videoEncoderBufferInfo.size,
-                                framePtsUs,
-                                videoEncoderBufferInfo.flags,
-                            )
-                        }
+                    if (outputBuffer != null && videoEncoderBufferInfo.size > 0 && !codecConfig) {
+                        val framePtsUs =
+                            videoFramePtsUs.pollFirst()
+                                ?: (lastVideoFramePtsUs + DEFAULT_FRAME_DURATION_US)
+                        val writeInfo =
+                            MediaCodec.BufferInfo().apply {
+                                set(
+                                    videoEncoderBufferInfo.offset,
+                                    videoEncoderBufferInfo.size,
+                                    framePtsUs,
+                                    videoEncoderBufferInfo.flags,
+                                )
+                            }
                         writeSampleLocked(
                             TrackType.VIDEO,
                             outputBuffer,
@@ -404,20 +417,23 @@ class NativeMp4Recorder(
             val snapshot = pendingSamples.sortedBy { it.presentationTimeUs }
             pendingSamples.clear()
             snapshot.forEach { sample ->
-                val trackIndex = when (sample.trackType) {
-                    TrackType.AUDIO -> audioTrackIndex
-                    TrackType.VIDEO -> videoTrackIndex
-                }
-                val normalizedPtsUs = normalizePtsLocked(
-                    trackType = sample.trackType,
-                    presentationTimeUs = sample.presentationTimeUs,
-                )
-                val bufferInfo = MediaCodec.BufferInfo().apply {
-                    offset = 0
-                    size = sample.data.size
-                    presentationTimeUs = normalizedPtsUs
-                    flags = sample.flags
-                }
+                val trackIndex =
+                    when (sample.trackType) {
+                        TrackType.AUDIO -> audioTrackIndex
+                        TrackType.VIDEO -> videoTrackIndex
+                    }
+                val normalizedPtsUs =
+                    normalizePtsLocked(
+                        trackType = sample.trackType,
+                        presentationTimeUs = sample.presentationTimeUs,
+                    )
+                val bufferInfo =
+                    MediaCodec.BufferInfo().apply {
+                        offset = 0
+                        size = sample.data.size
+                        presentationTimeUs = normalizedPtsUs
+                        flags = sample.flags
+                    }
                 muxer.writeSampleData(trackIndex, ByteBuffer.wrap(sample.data), bufferInfo)
                 samplesWritten += 1
             }
@@ -436,29 +452,33 @@ class NativeMp4Recorder(
         buffer.get(data)
 
         if (!muxerStarted) {
-            pendingSamples += PendingSample(
-                trackType = trackType,
-                data = data,
-                presentationTimeUs = bufferInfo.presentationTimeUs,
-                flags = bufferInfo.flags,
-            )
+            pendingSamples +=
+                PendingSample(
+                    trackType = trackType,
+                    data = data,
+                    presentationTimeUs = bufferInfo.presentationTimeUs,
+                    flags = bufferInfo.flags,
+                )
             return
         }
 
-        val trackIndex = when (trackType) {
-            TrackType.AUDIO -> audioTrackIndex
-            TrackType.VIDEO -> videoTrackIndex
-        }
-        val normalizedPtsUs = normalizePtsLocked(
-            trackType = trackType,
-            presentationTimeUs = bufferInfo.presentationTimeUs,
-        )
-        val writeInfo = MediaCodec.BufferInfo().apply {
-            offset = 0
-            this.size = size
-            presentationTimeUs = normalizedPtsUs
-            flags = bufferInfo.flags
-        }
+        val trackIndex =
+            when (trackType) {
+                TrackType.AUDIO -> audioTrackIndex
+                TrackType.VIDEO -> videoTrackIndex
+            }
+        val normalizedPtsUs =
+            normalizePtsLocked(
+                trackType = trackType,
+                presentationTimeUs = bufferInfo.presentationTimeUs,
+            )
+        val writeInfo =
+            MediaCodec.BufferInfo().apply {
+                offset = 0
+                this.size = size
+                presentationTimeUs = normalizedPtsUs
+                flags = bufferInfo.flags
+            }
         muxer.writeSampleData(trackIndex, ByteBuffer.wrap(data), writeInfo)
         samplesWritten += 1
     }
@@ -469,19 +489,23 @@ class NativeMp4Recorder(
     ): Long {
         return when (trackType) {
             TrackType.AUDIO -> {
-                val base = audioBasePtsUs ?: presentationTimeUs.also {
-                    audioBasePtsUs = it
-                    lastAudioPtsUs = 0L
-                }
+                val base =
+                    audioBasePtsUs
+                        ?: presentationTimeUs.also {
+                            audioBasePtsUs = it
+                            lastAudioPtsUs = 0L
+                        }
                 val normalized = (presentationTimeUs - base).coerceAtLeast(0L)
                 normalized.coerceAtLeast(lastAudioPtsUs).also { lastAudioPtsUs = it }
             }
 
             TrackType.VIDEO -> {
-                val base = videoBasePtsUs ?: presentationTimeUs.also {
-                    videoBasePtsUs = it
-                    lastVideoPtsUs = 0L
-                }
+                val base =
+                    videoBasePtsUs
+                        ?: presentationTimeUs.also {
+                            videoBasePtsUs = it
+                            lastVideoPtsUs = 0L
+                        }
                 val normalized = (presentationTimeUs - base).coerceAtLeast(0L)
                 normalized.coerceAtLeast(lastVideoPtsUs).also { lastVideoPtsUs = it }
             }
@@ -533,41 +557,44 @@ class NativeMp4Recorder(
 
     private fun createOpusFormat(opusHead: ByteArray): MediaFormat {
         return MediaFormat.createAudioFormat(
-            MediaFormat.MIMETYPE_AUDIO_OPUS,
-            SAMPLE_RATE,
-            CHANNEL_COUNT,
-        ).apply {
-            setByteBuffer("csd-0", ByteBuffer.wrap(opusHead))
-            if (opusHead.size >= 12) {
-                val preSkip =
-                    ((opusHead[11].toInt() and 0xFF) shl 8) or (opusHead[10].toInt() and 0xFF)
-                val codecDelayNs = preSkip.toLong() * 1_000_000_000L / SAMPLE_RATE
-                setByteBuffer("csd-1", longBuffer(codecDelayNs))
-                setByteBuffer("csd-2", longBuffer(OPUS_SEEK_PREROLL_NS))
+                MediaFormat.MIMETYPE_AUDIO_OPUS,
+                SAMPLE_RATE,
+                CHANNEL_COUNT,
+            )
+            .apply {
+                setByteBuffer("csd-0", ByteBuffer.wrap(opusHead))
+                if (opusHead.size >= 12) {
+                    val preSkip =
+                        ((opusHead[11].toInt() and 0xFF) shl 8) or (opusHead[10].toInt() and 0xFF)
+                    val codecDelayNs = preSkip.toLong() * 1_000_000_000L / SAMPLE_RATE
+                    setByteBuffer("csd-1", longBuffer(codecDelayNs))
+                    setByteBuffer("csd-2", longBuffer(OPUS_SEEK_PREROLL_NS))
+                }
             }
-        }
     }
 
     private fun createAacFormat(config: ByteArray): MediaFormat {
         return MediaFormat.createAudioFormat(
-            MediaFormat.MIMETYPE_AUDIO_AAC,
-            SAMPLE_RATE,
-            CHANNEL_COUNT,
-        ).apply {
-            setByteBuffer("csd-0", ByteBuffer.wrap(config))
-        }
+                MediaFormat.MIMETYPE_AUDIO_AAC,
+                SAMPLE_RATE,
+                CHANNEL_COUNT,
+            )
+            .apply {
+                setByteBuffer("csd-0", ByteBuffer.wrap(config))
+            }
     }
 
     private fun createFlacFormat(config: ByteArray): MediaFormat {
         return MediaFormat.createAudioFormat(
-            MediaFormat.MIMETYPE_AUDIO_FLAC,
-            SAMPLE_RATE,
-            CHANNEL_COUNT,
-        ).apply {
-            if (config.isNotEmpty()) {
-                setByteBuffer("csd-0", ByteBuffer.wrap(config))
+                MediaFormat.MIMETYPE_AUDIO_FLAC,
+                SAMPLE_RATE,
+                CHANNEL_COUNT,
+            )
+            .apply {
+                if (config.isNotEmpty()) {
+                    setByteBuffer("csd-0", ByteBuffer.wrap(config))
+                }
             }
-        }
     }
 
     private fun ensurePcmBufferCapacity(requiredSize: Int) {

@@ -85,36 +85,34 @@ internal fun searchAnchorModifier(
     highlighted: Boolean,
 ): Modifier {
     val primary = MiuixTheme.colorScheme.primary
-    val highlightColor by animateColorAsState(
-        targetValue = primary.copy(alpha = if (highlighted) 0.18f else 0f),
-        animationSpec = tween(durationMillis = if (highlighted) 180 else 420),
-        label = "searchAnchorHighlight",
-    )
-    return Modifier
-        .bringIntoViewRequester(requester)
-        .drawBehind {
-            if (highlightColor.alpha > 0f) {
-                drawRect(color = highlightColor)
-            }
+    val highlightColor by
+        animateColorAsState(
+            targetValue = primary.copy(alpha = if (highlighted) 0.18f else 0f),
+            animationSpec = tween(durationMillis = if (highlighted) 180 else 420),
+            label = "searchAnchorHighlight",
+        )
+    return Modifier.bringIntoViewRequester(requester).drawBehind {
+        if (highlightColor.alpha > 0f) {
+            drawRect(color = highlightColor)
         }
+    }
 }
 
-internal fun scrcpyOptionsSections(videoSource: String): List<ScrcpyOptionsSection> =
-    buildList {
-        add(ScrcpyOptionsSection.Preview)
-        add(ScrcpyOptionsSection.General)
-        add(ScrcpyOptionsSection.Codecs)
-        add(ScrcpyOptionsSection.VideoSource)
-        add(ScrcpyOptionsSection.AudioSource)
-        add(ScrcpyOptionsSection.Encoders)
-        if (videoSource == "display") {
-            add(ScrcpyOptionsSection.DisplayExtras)
-            add(ScrcpyOptionsSection.StartApp)
-            add(ScrcpyOptionsSection.NewDisplay)
-            add(ScrcpyOptionsSection.Crop)
-        }
-        add(ScrcpyOptionsSection.LogLevel)
+internal fun scrcpyOptionsSections(videoSource: String): List<ScrcpyOptionsSection> = buildList {
+    add(ScrcpyOptionsSection.Preview)
+    add(ScrcpyOptionsSection.General)
+    add(ScrcpyOptionsSection.Codecs)
+    add(ScrcpyOptionsSection.VideoSource)
+    add(ScrcpyOptionsSection.AudioSource)
+    add(ScrcpyOptionsSection.Encoders)
+    if (videoSource == "display") {
+        add(ScrcpyOptionsSection.DisplayExtras)
+        add(ScrcpyOptionsSection.StartApp)
+        add(ScrcpyOptionsSection.NewDisplay)
+        add(ScrcpyOptionsSection.Crop)
     }
+    add(ScrcpyOptionsSection.LogLevel)
+}
 
 internal fun filterScrcpyOptionSearchEntries(
     entries: List<ScrcpyOptionSearchEntry>,
@@ -124,7 +122,7 @@ internal fun filterScrcpyOptionSearchEntries(
     if (keyword.isEmpty()) return emptyList()
     return entries.filter { entry ->
         entry.title.contains(keyword, ignoreCase = true) ||
-                entry.summary.contains(keyword, ignoreCase = true)
+            entry.summary.contains(keyword, ignoreCase = true)
     }
 }
 
@@ -140,7 +138,8 @@ internal fun ScrcpyOptionSearchOverlay(
     val queryState = rememberTextFieldState()
     val listState = rememberLazyListState()
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val resultsTopPadding = topInset +
+    val resultsTopPadding =
+        topInset +
             UiSpacing.MediumLarge +
             GlassSearchOverlayDefaults.BarHeight +
             GlassSearchOverlayDefaults.VerticalPadding * 2 +
@@ -160,25 +159,27 @@ internal fun ScrcpyOptionSearchOverlay(
         closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
         queryState = queryState,
     ) { query ->
-        val results = remember(entries, query) {
-            filterScrcpyOptionSearchEntries(entries, query)
-        }
+        val results =
+            remember(entries, query) {
+                filterScrcpyOptionSearchEntries(entries, query)
+            }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = resultsTopPadding,
-                bottom = UiSpacing.PageBottom,
-            ),
+            contentPadding =
+                PaddingValues(
+                    top = resultsTopPadding,
+                    bottom = UiSpacing.PageBottom,
+                ),
         ) {
             items(results, key = { it.id }) { entry ->
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = UiSpacing.PageHorizontal,
-                            vertical = 4.dp,
-                        ),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(
+                                horizontal = UiSpacing.PageHorizontal,
+                                vertical = 4.dp,
+                            )
                 ) {
                     BasicComponent(
                         title = entry.title,

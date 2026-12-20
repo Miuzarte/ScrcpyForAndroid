@@ -12,10 +12,10 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 /**
  * [GlassSpinnerPreference] wrapper with fallback value display and loading state.
  *
- * When [dataLoaded] is false and [overrideEndActionValue] is set, the saved value is
- * appended as a synthetic item so it remains visible before the list is fetched.
- * When [dataLoading] is true, a stringResource(R.string.text_loading) entry with an
- * [InfiniteProgressIndicator] icon is appended at the end.
+ * When [dataLoaded] is false and [overrideEndActionValue] is set, the saved value is appended as a
+ * synthetic item so it remains visible before the list is fetched. When [dataLoading] is true, a
+ * stringResource(R.string.text_loading) entry with an [InfiniteProgressIndicator] icon is appended
+ * at the end.
  */
 @Composable
 fun GlassSpinnerWithFallback(
@@ -33,28 +33,29 @@ fun GlassSpinnerWithFallback(
     val fallbackActive = !dataLoaded && !overrideEndActionValue.isNullOrBlank()
     val fallbackIdx = items.size
     val textLoading = stringResource(R.string.text_loading)
-    val effectiveItems = remember(items, dataLoading, fallbackActive, overrideEndActionValue) {
-        buildList {
-            addAll(items)
-            if (fallbackActive) {
-                add(
-                    SpinnerEntry(
-                        title = overrideEndActionValue,
-                        enabled = true, // 保持启用以显示蓝色而非灰色
-                    ),
-                )
-            }
-            if (dataLoading) {
-                add(
-                    SpinnerEntry(
-                        icon = { mod -> InfiniteProgressIndicator(mod) },
-                        title = textLoading,
-                        enabled = false,
-                    ),
-                )
+    val effectiveItems =
+        remember(items, dataLoading, fallbackActive, overrideEndActionValue) {
+            buildList {
+                addAll(items)
+                if (fallbackActive) {
+                    add(
+                        SpinnerEntry(
+                            title = overrideEndActionValue,
+                            enabled = true, // 保持启用以显示蓝色而非灰色
+                        )
+                    )
+                }
+                if (dataLoading) {
+                    add(
+                        SpinnerEntry(
+                            icon = { mod -> InfiniteProgressIndicator(mod) },
+                            title = textLoading,
+                            enabled = false,
+                        )
+                    )
+                }
             }
         }
-    }
     val effectiveIndex = if (fallbackActive) fallbackIdx else selectedIndex
 
     GlassSpinnerPreference(

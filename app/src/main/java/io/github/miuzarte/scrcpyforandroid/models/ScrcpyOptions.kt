@@ -5,8 +5,7 @@ class ScrcpyOptions {
         override fun toString() = buildString {
             if (width != null && width > 0 && height != null && height > 0)
                 append("${width}x${height}")
-            if (dpi != null && dpi > 0)
-                append("/$dpi")
+            if (dpi != null && dpi > 0) append("/$dpi")
         }
 
         companion object {
@@ -47,11 +46,17 @@ class ScrcpyOptions {
         val y: Int? = null,
     ) {
         override fun toString() =
-            if (width != null && width > 0
-                && height != null && height > 0
-                && x != null && x >= 0
-                && y != null && y >= 0
-            ) "$width:$height:$x:$y"
+            if (
+                width != null &&
+                    width > 0 &&
+                    height != null &&
+                    height > 0 &&
+                    x != null &&
+                    x >= 0 &&
+                    y != null &&
+                    y >= 0
+            )
+                "$width:$height:$x:$y"
             else ""
 
         companion object {
@@ -66,8 +71,7 @@ class ScrcpyOptions {
             fun parseFrom(input: String): Crop {
                 // width:height:x:y
                 val parts = input.split(':', limit = 4)
-                return if (parts.size >= 4)
-                    parseFrom(parts[0], parts[1], parts[2], parts[3])
+                return if (parts.size >= 4) parseFrom(parts[0], parts[1], parts[2], parts[3])
                 else Crop()
             }
         }

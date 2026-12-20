@@ -25,18 +25,18 @@ enum class VideoSurfaceRole(val priority: Int) {
 /**
  * Facade that centralizes video rendering and decoder management.
  *
- * Acts as a thin front-end over [VideoDecoderController] (decoder lifecycle, bootstrap
- * cache, error detection) and [PersistentVideoRenderer] (EGL / surface management).
+ * Acts as a thin front-end over [VideoDecoderController] (decoder lifecycle, bootstrap cache, error
+ * detection) and [PersistentVideoRenderer] (EGL / surface management).
  *
- * The facade owns the session lifecycle mutex and coordinates surface attach/detach
- * with decoder creation. It also publishes video size / FPS to listeners.
+ * The facade owns the session lifecycle mutex and coordinates surface attach/detach with decoder
+ * creation. It also publishes video size / FPS to listeners.
  *
  * Error recovery:
- * - When the local decoder cannot handle the video resolution (e.g. MTK AVC caps at
- *   2048 but scrcpy sends 2400), the facade can automatically restart the session with
- *   a lower `max_size` (controlled by the "downsize on decode error" app setting).
- * - When the decoder enters an unrecoverable error state at runtime (e.g. MTK OMX
- *   buffer conflict after rotation), the facade restarts the session.
+ * - When the local decoder cannot handle the video resolution (e.g. MTK AVC caps at 2048 but scrcpy
+ *   sends 2400), the facade can automatically restart the session with a lower `max_size`
+ *   (controlled by the "downsize on decode error" app setting).
+ * - When the decoder enters an unrecoverable error state at runtime (e.g. MTK OMX buffer conflict
+ *   after rotation), the facade restarts the session.
  */
 object NativeCoreFacade {
     private val sessionLifecycleMutex = Mutex()
@@ -44,8 +44,7 @@ object NativeCoreFacade {
     private val renderer = PersistentVideoRenderer()
     private val controller = VideoDecoderController(renderer)
 
-    @Volatile
-    private var activeSurfaceId: Int? = null
+    @Volatile private var activeSurfaceId: Int? = null
 
     private var activeSurfaceWidth = 0
     private var activeSurfaceHeight = 0
@@ -62,28 +61,22 @@ object NativeCoreFacade {
     private val registeredVideoSurfaces = linkedMapOf<Int, RegisteredVideoSurface>()
     private var nextSurfaceRegistrationOrder = 0L
 
-    @Volatile
-    private var recordingSurfaceAttached = false
+    @Volatile private var recordingSurfaceAttached = false
 
     // Reference to Scrcpy for reading currentSessionState (set by onScrcpySessionStarted)
-    @Volatile
-    private var scrcpyRef: Scrcpy? = null
+    @Volatile private var scrcpyRef: Scrcpy? = null
 
-    @Volatile
-    private var packetCount: Long = 0
+    @Volatile private var packetCount: Long = 0
 
     // Cached ClientOptions for session restart (downgrade / error recovery)
-    @Volatile
-    private var cachedClientOptions: ClientOptions? = null
+    @Volatile private var cachedClientOptions: ClientOptions? = null
 
     // Guards against recursive restarts (restart triggers onScrcpySessionStopped/Started)
-    @Volatile
-    private var isRestarting = false
+    @Volatile private var isRestarting = false
 
     // How many times the current connection was downgraded to a smaller max_size.
     // Reset on a user-initiated session start; caps the downgrade loop.
-    @Volatile
-    private var downgradeAttempts = 0
+    @Volatile private var downgradeAttempts = 0
 
     suspend fun close() {
         sessionLifecycleMutex.withLock {
@@ -99,8 +92,7 @@ object NativeCoreFacade {
     /**
      * 注册可显示的 [surface], 按 [VideoSurfaceRole.priority] 选择当前输出目标
      *
-     * 高优先级 Surface 不会被后注册的低优先级 Surface 抢占
-     * 同一 Surface 以新尺寸再次注册时更新渲染 viewport 并重画
+     * 高优先级 Surface 不会被后注册的低优先级 Surface 抢占 同一 Surface 以新尺寸再次注册时更新渲染 viewport 并重画
      */
     suspend fun attachVideoSurface(
         surface: Surface,
@@ -115,7 +107,7 @@ object NativeCoreFacade {
                 Log.w(
                     TAG,
                     "attachVideoSurface(): skip invalid surfaceId=$newId " +
-                            "valid=${surface.isValid} size=${width}x$height removed=$removed",
+                        "valid=${surface.isValid} size=${width}x$height removed=$removed",
                 )
                 if (removed != null || activeSurfaceId == newId) {
                     updateActiveVideoSurface("invalid-attach")
@@ -124,19 +116,20 @@ object NativeCoreFacade {
             }
             val existing = registeredVideoSurfaces[newId]
             val order = existing?.order ?: ++nextSurfaceRegistrationOrder
-            registeredVideoSurfaces[newId] = RegisteredVideoSurface(
-                id = newId,
-                surface = surface,
-                width = width,
-                height = height,
-                role = role,
-                order = order,
-            )
+            registeredVideoSurfaces[newId] =
+                RegisteredVideoSurface(
+                    id = newId,
+                    surface = surface,
+                    width = width,
+                    height = height,
+                    role = role,
+                    order = order,
+                )
             Log.i(
                 TAG,
                 "attachVideoSurface(): request surfaceId=$newId role=$role " +
-                        "size=${width}x$height registered=${registeredVideoSurfaces.size} " +
-                        "active=$activeSurfaceId",
+                    "size=${width}x$height registered=${registeredVideoSurfaces.size} " +
+                    "active=$activeSurfaceId",
             )
             updateActiveVideoSurface("attach")
         }
@@ -155,7 +148,7 @@ object NativeCoreFacade {
             Log.i(
                 TAG,
                 "detachVideoSurface(): request surfaceId=$requestId removed=${removed?.id} " +
-                        "role=${removed?.role} active=$activeSurfaceId releaseDecoder=$releaseDecoder",
+                    "role=${removed?.role} active=$activeSurfaceId releaseDecoder=$releaseDecoder",
             )
             if (removed == null && requestId != null && requestId != activeSurfaceId) {
                 return
@@ -168,12 +161,12 @@ object NativeCoreFacade {
     }
 
     private fun updateActiveVideoSurface(reason: String) {
-        val selected = registeredVideoSurfaces.values
-            .filter { it.surface.isValid }
-            .maxWithOrNull(
-                compareBy<RegisteredVideoSurface> { it.role.priority }
-                    .thenBy { it.order },
-            )
+        val selected =
+            registeredVideoSurfaces.values
+                .filter { it.surface.isValid }
+                .maxWithOrNull(
+                    compareBy<RegisteredVideoSurface> { it.role.priority }.thenBy { it.order }
+                )
         if (selected == null) {
             val previous = activeSurfaceId
             activeSurfaceId = null
@@ -186,9 +179,10 @@ object NativeCoreFacade {
             return
         }
         val sameSurface = selected.id == activeSurfaceId
-        if (sameSurface &&
-            selected.width == activeSurfaceWidth &&
-            selected.height == activeSurfaceHeight
+        if (
+            sameSurface &&
+                selected.width == activeSurfaceWidth &&
+                selected.height == activeSurfaceHeight
         ) {
             return
         }
@@ -199,7 +193,7 @@ object NativeCoreFacade {
         Log.i(
             TAG,
             "activateVideoSurface(): reason=$reason surfaceId=${selected.id} role=${selected.role} " +
-                    "size=${selected.width}x${selected.height} previous=$previous",
+                "size=${selected.width}x${selected.height} previous=$previous",
         )
         controller.attachDisplaySurface(selected.surface, selected.width, selected.height)
         if (sameSurface) return
@@ -242,17 +236,22 @@ object NativeCoreFacade {
         }
     }
 
-    fun addVideoSizeListener(listener: (Int, Int) -> Unit) = controller.addVideoSizeListener(listener)
-    fun removeVideoSizeListener(listener: (Int, Int) -> Unit) = controller.removeVideoSizeListener(listener)
+    fun addVideoSizeListener(listener: (Int, Int) -> Unit) =
+        controller.addVideoSizeListener(listener)
+
+    fun removeVideoSizeListener(listener: (Int, Int) -> Unit) =
+        controller.removeVideoSizeListener(listener)
+
     fun addVideoFpsListener(listener: (Float) -> Unit) = controller.addVideoFpsListener(listener)
-    fun removeVideoFpsListener(listener: (Float) -> Unit) = controller.removeVideoFpsListener(listener)
+
+    fun removeVideoFpsListener(listener: (Float) -> Unit) =
+        controller.removeVideoFpsListener(listener)
 
     /**
-     * Called by Scrcpy.kt when a session starts.
-     * Sets up video decoders for registered surfaces.
+     * Called by Scrcpy.kt when a session starts. Sets up video decoders for registered surfaces.
      *
-     * [options] is cached so the facade can restart the session (with a modified max_size)
-     * when the decoder fails.
+     * [options] is cached so the facade can restart the session (with a modified max_size) when the
+     * decoder fails.
      */
     suspend fun onScrcpySessionStarted(
         session: Scrcpy.Session.SessionInfo,
@@ -271,16 +270,20 @@ object NativeCoreFacade {
         controller.resetBootstrap()
         runCatching {
             renderer.recreateDecoderSurfaceForNewSession()
-        }.onFailure { error ->
-            Log.w(TAG, "onScrcpySessionStarted(): reset decoder surface failed", error)
         }
+            .onFailure { error ->
+                Log.w(TAG, "onScrcpySessionStarted(): reset decoder surface failed", error)
+            }
         if (activeSurfaceId != null || recordingSurfaceAttached) {
             // v4.0: width/height come from first video session packet, not from initial metadata
             if (session.width > 0 && session.height > 0) {
                 Log.i(TAG, "onScrcpySessionStarted(): bind decoder to persistent surface")
                 controller.ensureDecoder(session)
             } else {
-                Log.i(TAG, "onScrcpySessionStarted(): defer decoder until first video session packet (v4.0)")
+                Log.i(
+                    TAG,
+                    "onScrcpySessionStarted(): defer decoder until first video session packet (v4.0)",
+                )
             }
         }
         packetCount = 0
@@ -290,50 +293,50 @@ object NativeCoreFacade {
     }
 
     /**
-     * Called by Scrcpy when a video session packet arrives with new dimensions.
-     * Launches a coroutine to create or rebuild the decoder under the lifecycle mutex.
+     * Called by Scrcpy when a video session packet arrives with new dimensions. Launches a
+     * coroutine to create or rebuild the decoder under the lifecycle mutex.
      *
-     * Before creating the decoder, checks whether the local hardware decoder supports the
-     * target resolution. If not, triggers a downgrade restart (when enabled) or shows an
-     * error snackbar.
+     * Before creating the decoder, checks whether the local hardware decoder supports the target
+     * resolution. If not, triggers a downgrade restart (when enabled) or shows an error snackbar.
      */
     fun onVideoSizeChanged(width: Int, height: Int) {
         lifecycleScope.launch {
             // Decide under the lock, act outside it: restarting the session calls back into
             // onScrcpySessionStopped() / onScrcpySessionStarted(), which take this same
             // mutex, and it is not reentrant (a nested withLock would deadlock).
-            val unsupported = sessionLifecycleMutex.withLock {
-                if (isRestarting) return@withLock null
-                val scrcpy = scrcpyRef ?: return@withLock null
-                val info = scrcpy.currentSessionState.value ?: return@withLock null
-                if (info.width <= 0 || info.height <= 0) return@withLock null
+            val unsupported =
+                sessionLifecycleMutex.withLock {
+                    if (isRestarting) return@withLock null
+                    val scrcpy = scrcpyRef ?: return@withLock null
+                    val info = scrcpy.currentSessionState.value ?: return@withLock null
+                    if (info.width <= 0 || info.height <= 0) return@withLock null
 
-                val mime = info.codec?.mime ?: "video/avc"
-                if (!DecoderCapabilities.isSizeSupported(mime, info.width, info.height)) {
+                    val mime = info.codec?.mime ?: "video/avc"
+                    if (!DecoderCapabilities.isSizeSupported(mime, info.width, info.height)) {
+                        Log.w(
+                            TAG,
+                            "onVideoSizeChanged(): decoder does not support ${info.width}x${info.height} for $mime",
+                        )
+                        return@withLock UnsupportedVideoSize(
+                            info.width,
+                            info.height,
+                            mime,
+                            configureFailed = false,
+                        )
+                    }
+
+                    controller.rebuildDecoderForSize(info)
+                    if (controller.isDecoderUsable()) return@withLock null
+
+                    // MediaCodec.configure() threw although the capability table accepted the
+                    // size (see DecoderCapabilities): nothing will ever render, so report it
+                    // instead of leaving a silent black screen.
                     Log.w(
                         TAG,
-                        "onVideoSizeChanged(): decoder does not support ${info.width}x${info.height} for $mime",
+                        "onVideoSizeChanged(): decoder creation failed for ${info.width}x${info.height}",
                     )
-                    return@withLock UnsupportedVideoSize(
-                        info.width,
-                        info.height,
-                        mime,
-                        configureFailed = false,
-                    )
-                }
-
-                controller.rebuildDecoderForSize(info)
-                if (controller.isDecoderUsable()) return@withLock null
-
-                // MediaCodec.configure() threw although the capability table accepted the
-                // size (see DecoderCapabilities): nothing will ever render, so report it
-                // instead of leaving a silent black screen.
-                Log.w(
-                    TAG,
-                    "onVideoSizeChanged(): decoder creation failed for ${info.width}x${info.height}",
-                )
-                UnsupportedVideoSize(info.width, info.height, mime, configureFailed = true)
-            } ?: return@launch
+                    UnsupportedVideoSize(info.width, info.height, mime, configureFailed = true)
+                } ?: return@launch
 
             handleUnsupportedSize(
                 unsupported.width,
@@ -344,10 +347,7 @@ object NativeCoreFacade {
         }
     }
 
-    /**
-     * Called by Scrcpy.kt when a session stops.
-     * Cleans up decoders and resets state.
-     */
+    /** Called by Scrcpy.kt when a session stops. Cleans up decoders and resets state. */
     suspend fun onScrcpySessionStopped() = sessionLifecycleMutex.withLock {
         controller.releaseAll()
         scrcpyRef = null
@@ -372,9 +372,9 @@ object NativeCoreFacade {
     /**
      * Handle a video size the local decoder cannot take.
      *
-     * When "downsize on decode error" is enabled (default) and a strictly smaller `max_size`
-     * is known, restarts the session with it. Otherwise shows an error snackbar and leaves
-     * the decoder uncreated (black screen, no crash, no restart loop).
+     * When "downsize on decode error" is enabled (default) and a strictly smaller `max_size` is
+     * known, restarts the session with it. Otherwise shows an error snackbar and leaves the decoder
+     * uncreated (black screen, no crash, no restart loop).
      *
      * [configureFailed] tells whether [MediaCodec.configure] really threw; when the size was
      * rejected by the capability table up front, the message must not claim an initialization
@@ -392,7 +392,8 @@ object NativeCoreFacade {
 
         // Only restart when the probe proposes a strictly smaller long edge: otherwise the
         // restarted session reports back the same size and would restart forever.
-        val canDowngrade = downsizeEnabled &&
+        val canDowngrade =
+            downsizeEnabled &&
                 maxSize > 0 &&
                 maxSize < longEdge &&
                 downgradeAttempts < MAX_DOWNGRADE_ATTEMPTS
@@ -430,10 +431,10 @@ object NativeCoreFacade {
     /**
      * Restart the scrcpy session with a modified `max_size`.
      *
-     * The new value lives in memory for as long as the connection does: the restarted
-     * session hands it back through [onScrcpySessionStarted] and later restarts reuse it.
-     * It is deliberately *not* written back to [Storage.scrcpyOptions], so an automatic
-     * downgrade cannot silently overwrite the resolution the user configured.
+     * The new value lives in memory for as long as the connection does: the restarted session hands
+     * it back through [onScrcpySessionStarted] and later restarts reuse it. It is deliberately
+     * *not* written back to [Storage.scrcpyOptions], so an automatic downgrade cannot silently
+     * overwrite the resolution the user configured.
      */
     private suspend fun downgradeAndRestart(maxSize: Int) {
         val options = cachedClientOptions ?: return
@@ -448,9 +449,9 @@ object NativeCoreFacade {
      * Stop the current session and start a new one with [options].
      *
      * Must NOT be called while holding [sessionLifecycleMutex]: Scrcpy calls back into
-     * [onScrcpySessionStopped] / [onScrcpySessionStarted] while stopping and starting, and
-     * those acquire the mutex. [isRestarting] serializes restarts instead — it is set by the
-     * caller and cleared in [onScrcpySessionStarted] when the new session comes up.
+     * [onScrcpySessionStopped] / [onScrcpySessionStarted] while stopping and starting, and those
+     * acquire the mutex. [isRestarting] serializes restarts instead — it is set by the caller and
+     * cleared in [onScrcpySessionStarted] when the new session comes up.
      */
     private suspend fun restartSessionWith(options: ClientOptions?) {
         val scrcpy = scrcpyRef ?: return

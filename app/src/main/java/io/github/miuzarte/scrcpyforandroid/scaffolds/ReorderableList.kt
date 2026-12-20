@@ -21,15 +21,15 @@ import io.github.miuzarte.scrcpyforandroid.ui.longPress
 import io.github.miuzarte.scrcpyforandroid.ui.segmentTick
 import sh.calvin.reorderable.ReorderableColumn
 import sh.calvin.reorderable.ReorderableRow
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.DrawerListHandle
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 class ReorderableList(
     private val itemsProvider: () -> List<Item>,
@@ -37,20 +37,23 @@ class ReorderableList(
     private val onSettle: (fromIndex: Int, toIndex: Int) -> Unit = { _, _ -> },
     private val modifier: Modifier = Modifier,
 ) {
-    enum class Orientation { Column, Row; }
+    enum class Orientation {
+        Column,
+        Row,
+    }
 
     sealed interface EndAction {
         data class Icon(
             val icon: ImageVector,
             val contentDescription: String,
             val onClick: () -> Unit,
-        ): EndAction
+        ) : EndAction
 
         data class Checkbox(
             val checked: Boolean,
             val enabled: Boolean = true,
             val onClick: () -> Unit,
-        ): EndAction
+        ) : EndAction
     }
 
     data class Item(
@@ -78,54 +81,56 @@ class ReorderableList(
                 ) { _, item, _ ->
                     key(item.id) {
                         ReorderableItem {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
+                            Card(modifier = Modifier.fillMaxWidth()) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(IntrinsicSize.Min)
-                                        .padding(
-                                            horizontal = UiSpacing.CardTitle,
-                                            vertical = UiSpacing.MediumLarge,
-                                        ),
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .height(IntrinsicSize.Min)
+                                            .padding(
+                                                horizontal = UiSpacing.CardTitle,
+                                                vertical = UiSpacing.MediumLarge,
+                                            ),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight()
-                                            .then(
-                                                if (item.onClick != null) {
-                                                    Modifier.clickable(onClick = item.onClick)
-                                                } else {
-                                                    Modifier
-                                                },
-                                            ),
+                                        modifier =
+                                            Modifier.weight(1f)
+                                                .fillMaxHeight()
+                                                .then(
+                                                    if (item.onClick != null) {
+                                                        Modifier.clickable(onClick = item.onClick)
+                                                    } else {
+                                                        Modifier
+                                                    }
+                                                ),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(UiSpacing.MediumLarge),
+                                        horizontalArrangement =
+                                            Arrangement.spacedBy(UiSpacing.MediumLarge),
                                     ) {
-                                        if (item.icon != null) Icon(
-                                            item.icon,
-                                            contentDescription = item.title,
-                                        )
+                                        if (item.icon != null)
+                                            Icon(
+                                                item.icon,
+                                                contentDescription = item.title,
+                                            )
                                         Column {
                                             Text(
                                                 text = item.title,
                                                 color = colorScheme.onSurface,
                                                 fontWeight = FontWeight.SemiBold,
                                             )
-                                            if (item.subtitle.isNotBlank()) Text(
-                                                text = item.subtitle,
-                                                color = colorScheme.onSurfaceVariantSummary,
-                                                fontSize = 13.sp,
-                                            )
+                                            if (item.subtitle.isNotBlank())
+                                                Text(
+                                                    text = item.subtitle,
+                                                    color = colorScheme.onSurfaceVariantSummary,
+                                                    fontSize = 13.sp,
+                                                )
                                         }
                                     }
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(UiSpacing.Small),
+                                        horizontalArrangement =
+                                            Arrangement.spacedBy(UiSpacing.Small),
                                     ) {
                                         item.endActions.forEach { action ->
                                             EndActionView(
@@ -136,15 +141,18 @@ class ReorderableList(
                                         if (item.dragEnabled) {
                                             IconButton(
                                                 onClick = haptic::contextClick,
-                                                modifier = Modifier
-                                                    .draggableHandle(
+                                                modifier =
+                                                    Modifier.draggableHandle(
                                                         onDragStarted = { haptic.longPress() },
                                                         onDragStopped = { haptic.confirm() },
                                                     ),
                                             ) {
                                                 Icon(
-                                                    imageVector = MiuixIcons.Symbol.DrawerListHandle.toImageVector(),
-                                                    contentDescription = stringResource(R.string.cd_drag_sort),
+                                                    imageVector =
+                                                        MiuixIcons.Symbol.DrawerListHandle
+                                                            .toImageVector(),
+                                                    contentDescription =
+                                                        stringResource(R.string.cd_drag_sort),
                                                     tint = colorScheme.onSurfaceVariantSummary,
                                                 )
                                             }
@@ -167,25 +175,24 @@ class ReorderableList(
                 ) { _, item, _ ->
                     key(item.id) {
                         ReorderableItem {
-                            Card(
-                                modifier = Modifier.fillMaxHeight(),
-                            ) {
+                            Card(modifier = Modifier.fillMaxHeight()) {
                                 Column(
-                                    modifier = Modifier
-                                        .padding(
+                                    modifier =
+                                        Modifier.padding(
                                             horizontal = UiSpacing.CardTitle,
                                             vertical = UiSpacing.MediumLarge,
                                         ),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Row(
-                                        modifier = Modifier.then(
-                                            if (item.onClick != null) {
-                                                Modifier.clickable(onClick = item.onClick)
-                                            } else {
-                                                Modifier
-                                            },
-                                        ),
+                                        modifier =
+                                            Modifier.then(
+                                                if (item.onClick != null) {
+                                                    Modifier.clickable(onClick = item.onClick)
+                                                } else {
+                                                    Modifier
+                                                }
+                                            ),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         item.endActions.forEach { action ->
@@ -198,15 +205,18 @@ class ReorderableList(
                                         if (item.dragEnabled) {
                                             IconButton(
                                                 onClick = {},
-                                                modifier = Modifier
-                                                    .draggableHandle(
+                                                modifier =
+                                                    Modifier.draggableHandle(
                                                         onDragStarted = { haptic.longPress() },
                                                         onDragStopped = { haptic.confirm() },
                                                     ),
                                             ) {
                                                 Icon(
-                                                    imageVector = MiuixIcons.Symbol.DrawerListHandle.toImageVector(),
-                                                    contentDescription = stringResource(R.string.cd_drag_sort),
+                                                    imageVector =
+                                                        MiuixIcons.Symbol.DrawerListHandle
+                                                            .toImageVector(),
+                                                    contentDescription =
+                                                        stringResource(R.string.cd_drag_sort),
                                                     tint = colorScheme.onSurfaceVariantSummary,
                                                 )
                                             }
@@ -241,22 +251,23 @@ private fun EndActionView(
     fallbackContentDescription: String,
 ) {
     when (action) {
-        is ReorderableList.EndAction.Checkbox -> Checkbox(
-            state = if (action.checked) ToggleableState.On else ToggleableState.Off,
-            onClick = action.onClick,
-            enabled = action.enabled,
-        )
-
-        is ReorderableList.EndAction.Icon -> IconButton(
-            onClick = action.onClick,
-        ) {
-            Icon(
-                action.icon,
-                contentDescription = action.contentDescription.ifBlank {
-                    fallbackContentDescription
-                },
-                tint = colorScheme.onSurfaceVariantSummary,
+        is ReorderableList.EndAction.Checkbox ->
+            Checkbox(
+                state = if (action.checked) ToggleableState.On else ToggleableState.Off,
+                onClick = action.onClick,
+                enabled = action.enabled,
             )
-        }
+
+        is ReorderableList.EndAction.Icon ->
+            IconButton(onClick = action.onClick) {
+                Icon(
+                    action.icon,
+                    contentDescription =
+                        action.contentDescription.ifBlank {
+                            fallbackContentDescription
+                        },
+                    tint = colorScheme.onSurfaceVariantSummary,
+                )
+            }
     }
 }

@@ -15,14 +15,14 @@ import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.ui.AppGlassIconButton
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.icon.symbol.Store
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Security1
+import top.yukonga.miuix.kmp.icon.symbol.Store
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
-import top.yukonga.miuix.kmp.icon.symbol.Security1
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
 
 data class AppListEntry(
     val key: String,
@@ -67,9 +67,7 @@ fun AppListBottomSheet(
             entries.isEmpty() && refreshBusy -> {
                 Text(
                     text = loadingText,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(UiSpacing.Large),
+                    modifier = Modifier.fillMaxWidth().padding(UiSpacing.Large),
                     textAlign = TextAlign.Center,
                 )
             }
@@ -77,19 +75,13 @@ fun AppListBottomSheet(
             entries.isEmpty() -> {
                 Text(
                     text = emptyText,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(UiSpacing.Large),
+                    modifier = Modifier.fillMaxWidth().padding(UiSpacing.Large),
                     textAlign = TextAlign.Center,
                 )
             }
 
             else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(2f / 3f),
-                ) {
+                LazyColumn(modifier = Modifier.fillMaxWidth().fillMaxHeight(2f / 3f)) {
                     items(items = entries, key = { it.key }) { entry ->
                         AppListBottomSheetItem(
                             entry = entry,
@@ -110,10 +102,10 @@ private fun AppListBottomSheetItem(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = entry.onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(onClick = entry.onClick)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         Row(
             modifier = Modifier.weight(1f),
@@ -124,9 +116,8 @@ private fun AppListBottomSheetItem(
                     if (entry.system == true) MiuixIcons.Symbol.Security1.toImageVector()
                     else MiuixIcons.Symbol.Store.toImageVector(),
                 contentDescription = entry.title.ifBlank { entry.summary ?: "" },
-                modifier = Modifier
-                    .sizeIn(minWidth = 26.dp, minHeight = 26.dp)
-                    .padding(end = 12.dp),
+                modifier =
+                    Modifier.sizeIn(minWidth = 26.dp, minHeight = 26.dp).padding(end = 12.dp),
             )
             Column {
                 Text(

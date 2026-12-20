@@ -9,7 +9,7 @@ import io.github.miuzarte.scrcpyforandroid.BuildConfig
 import kotlinx.coroutines.runBlocking
 
 // not working in MIUI
-class PictureInPictureActionReceiver: BroadcastReceiver() {
+class PictureInPictureActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != ACTION_STOP_SCRCPY) return
         val pendingResult = goAsync()
@@ -23,12 +23,12 @@ class PictureInPictureActionReceiver: BroadcastReceiver() {
             } finally {
                 pendingResult.finish()
             }
-        }.start()
+        }
+            .start()
     }
 
     companion object {
-        const val ACTION_STOP_SCRCPY =
-            "${BuildConfig.APPLICATION_ID}.action.STOP_SCRCPY_FROM_PIP"
+        const val ACTION_STOP_SCRCPY = "${BuildConfig.APPLICATION_ID}.action.STOP_SCRCPY_FROM_PIP"
         private const val REQUEST_CODE_STOP_SCRCPY = 1
 
         fun createIntentFilter(): IntentFilter = IntentFilter(ACTION_STOP_SCRCPY)

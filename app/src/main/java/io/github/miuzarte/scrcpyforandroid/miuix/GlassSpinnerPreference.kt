@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -88,11 +87,12 @@ fun GlassSpinnerPreference(
         }
     }
 
-    val actionColor = if (actualEnabled) {
-        MiuixTheme.colorScheme.onSurfaceVariantActions
-    } else {
-        MiuixTheme.colorScheme.disabledOnSecondaryVariant
-    }
+    val actionColor =
+        if (actualEnabled) {
+            MiuixTheme.colorScheme.onSurfaceVariantActions
+        } else {
+            MiuixTheme.colorScheme.disabledOnSecondaryVariant
+        }
 
     BasicComponent(
         modifier = modifier.onGloballyPositioned { rowBounds = it.boundsInWindow() },
@@ -105,10 +105,10 @@ fun GlassSpinnerPreference(
             if (showValue && items.isNotEmpty()) {
                 Text(
                     text = items.getOrNull(selectedIndex)?.title ?: "",
-                    modifier = Modifier
-                        .padding(end = 8.dp)
-                        .align(Alignment.CenterVertically)
-                        .weight(1f, fill = false),
+                    modifier =
+                        Modifier.padding(end = 8.dp)
+                            .align(Alignment.CenterVertically)
+                            .weight(1f, fill = false),
                     fontSize = MiuixTheme.textStyles.body2.fontSize,
                     color = actionColor,
                     textAlign = TextAlign.End,
@@ -183,18 +183,19 @@ private fun SpinnerEntryItem(
 ) {
     val contentColor = MiuixTheme.colorScheme.onSurfaceContainer
     val summaryColor = MiuixTheme.colorScheme.onSurfaceContainerVariant
-    val titleColor = when {
-        !entry.enabled -> contentColor.copy(alpha = 0.4f)
-        selected -> MiuixTheme.colorScheme.primary
-        else -> contentColor
-    }
+    val titleColor =
+        when {
+            !entry.enabled -> contentColor.copy(alpha = 0.4f)
+            selected -> MiuixTheme.colorScheme.primary
+            else -> contentColor
+        }
     val disabled = !entry.enabled
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(enabled = !disabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(enabled = !disabled, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

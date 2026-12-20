@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class UsbAdbTunnel(
     private val context: Context,
     private val usbDevice: UsbDevice,
-): AutoCloseable {
+) : AutoCloseable {
 
     companion object {
         private const val TAG = "UsbAdbTunnel"
@@ -43,7 +43,8 @@ class UsbAdbTunnel(
         private const val MAX_USB_PACKET_SIZE = 16384
 
         // USB 权限 Action
-        private const val ACTION_USB_PERMISSION = "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
+        private const val ACTION_USB_PERMISSION =
+            "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
 
         /** bulkTransfer 连续返回 0 的重试上限 */
         private const val MAX_ZERO_TRANSFER_RETRIES = 32
@@ -70,8 +71,7 @@ class UsbAdbTunnel(
     private val isConnected = AtomicBoolean(false)
 
     // 关闭标志
-    @Volatile
-    private var closed = false
+    @Volatile private var closed = false
 
     // USB 权限接收器
     private var permissionReceiver: BroadcastReceiver? = null
@@ -99,12 +99,14 @@ class UsbAdbTunnel(
             checkUsbPermission()
 
             // 2. 打开 USB 设备连接
-            usbConnection = usbManager.openDevice(usbDevice)
-                ?: throw IOException("Failed to open USB device: ${usbDevice.deviceName}")
+            usbConnection =
+                usbManager.openDevice(usbDevice)
+                    ?: throw IOException("Failed to open USB device: ${usbDevice.deviceName}")
 
             // 3. 查找 ADB 接口
-            adbInterface = findAdbInterface()
-                ?: throw IOException("No ADB interface found on device ${usbDevice.deviceName}")
+            adbInterface =
+                findAdbInterface()
+                    ?: throw IOException("No ADB interface found on device ${usbDevice.deviceName}")
 
             // 4. 声明接口
             if (!usbConnection!!.claimInterface(adbInterface, true)) {
@@ -134,9 +136,7 @@ class UsbAdbTunnel(
         }
     }
 
-    /**
-     * 检查 USB 权限
-     */
+    /** 检查 USB 权限 */
     private fun checkUsbPermission() {
         if (usbManager.hasPermission(usbDevice)) {
             Log.d(TAG, "checkUsbPermission(): already have permission")
@@ -149,19 +149,25 @@ class UsbAdbTunnel(
         registerPermissionReceiver()
 
         // 请求权限
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-        } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
-        }
-        val permissionIntent = PendingIntent.getBroadcast(
-            context, 0, Intent(ACTION_USB_PERMISSION), flags,
-        )
+        val flags =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+        val permissionIntent =
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent(ACTION_USB_PERMISSION),
+                flags,
+            )
         usbManager.requestPermission(usbDevice, permissionIntent)
 
         // 等待权限结果
-        val granted = permissionQueue.poll(10, TimeUnit.SECONDS)
-            ?: throw IOException("USB permission request timed out")
+        val granted =
+            permissionQueue.poll(10, TimeUnit.SECONDS)
+                ?: throw IOException("USB permission request timed out")
 
         if (!granted) {
             throw IOException("USB permission denied")
@@ -170,27 +176,31 @@ class UsbAdbTunnel(
         Log.d(TAG, "checkUsbPermission(): permission granted")
     }
 
-    /**
-     * 注册权限接收器
-     */
+    /** 注册权限接收器 */
     private fun registerPermissionReceiver() {
         if (permissionReceiver != null) return
 
-        permissionReceiver = object: BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                if (ACTION_USB_PERMISSION == intent.action) {
-                    synchronized(this@UsbAdbTunnel) {
-                        val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
-                        val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+        permissionReceiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    if (ACTION_USB_PERMISSION == intent.action) {
+                        synchronized(this@UsbAdbTunnel) {
+                            val device =
+                                intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+                            val granted =
+                                intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
 
-                        if (device?.deviceId == usbDevice.deviceId) {
-                            Log.d(TAG, "onReceive(): permission ${if (granted) "granted" else "denied"}")
-                            permissionQueue.offer(granted)
+                            if (device?.deviceId == usbDevice.deviceId) {
+                                Log.d(
+                                    TAG,
+                                    "onReceive(): permission ${if (granted) "granted" else "denied"}",
+                                )
+                                permissionQueue.offer(granted)
+                            }
                         }
                     }
                 }
             }
-        }
 
         val filter = IntentFilter(ACTION_USB_PERMISSION)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -203,25 +213,28 @@ class UsbAdbTunnel(
     /**
      * 注册 USB 物理拔出接收器
      *
-     * 当用户拔下 OTG 线时, 系统发送 ACTION_USB_DEVICE_DETACHED 广播
-     * 此接收器检测到后立即设置 closed = true, 使 read 循环抛出异常,
+     * 当用户拔下 OTG 线时, 系统发送 ACTION_USB_DEVICE_DETACHED 广播 此接收器检测到后立即设置 closed = true, 使 read 循环抛出异常,
      * 从而触发完整的 ADB 断连流程
      */
     private fun registerDetachedReceiver() {
         if (detachedReceiver != null) return
 
-        detachedReceiver = object: BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                if (UsbManager.ACTION_USB_DEVICE_DETACHED == intent.action) {
-                    val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
-                    if (device?.deviceName == usbDevice.deviceName) {
-                        Log.i(TAG, "USB device detached: ${usbDevice.deviceName}, closing tunnel")
-                        // 走完整 close(): 释放接口, 关闭连接并注销 receiver, 避免资源泄漏
-                        close()
+        detachedReceiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    if (UsbManager.ACTION_USB_DEVICE_DETACHED == intent.action) {
+                        val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+                        if (device?.deviceName == usbDevice.deviceName) {
+                            Log.i(
+                                TAG,
+                                "USB device detached: ${usbDevice.deviceName}, closing tunnel",
+                            )
+                            // 走完整 close(): 释放接口, 关闭连接并注销 receiver, 避免资源泄漏
+                            close()
+                        }
                     }
                 }
             }
-        }
 
         val filter = IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -247,9 +260,7 @@ class UsbAdbTunnel(
         return null
     }
 
-    /**
-     * 查找 Bulk IN/OUT 端点
-     */
+    /** 查找 Bulk IN/OUT 端点 */
     private fun findBulkEndpoints() {
         val iface = adbInterface ?: throw IllegalStateException("ADB interface not found")
 
@@ -272,9 +283,7 @@ class UsbAdbTunnel(
         }
     }
 
-    /**
-     * 关闭 USB 隧道
-     */
+    /** 关闭 USB 隧道 */
     override fun close() {
         // DETACHED 主线程回调与 abort/断开路径的 IO 线程可能并发进入:
         // synchronized 使 check-then-act 原子, 清理只执行一次
@@ -320,9 +329,7 @@ class UsbAdbTunnel(
         }
     }
 
-    /**
-     * 检查隧道是否已连接
-     */
+    /** 检查隧道是否已连接 */
     fun isConnected(): Boolean = isConnected.get() && !closed
 
     /**
@@ -330,7 +337,7 @@ class UsbAdbTunnel(
      *
      * 从 USB Bulk IN 端点读取数据
      */
-    private inner class UsbInputStream: InputStream() {
+    private inner class UsbInputStream : InputStream() {
         private val buffer = ByteArray(MAX_USB_PACKET_SIZE)
         private var bufferPos = 0
         private var bufferLen = 0
@@ -359,12 +366,13 @@ class UsbAdbTunnel(
                 val endpoint = bulkInEndpoint ?: throw IOException("Bulk IN endpoint not available")
                 val connection = usbConnection ?: throw IOException("USB connection not available")
 
-                val readLen = connection.bulkTransfer(
-                    endpoint,
-                    buffer,
-                    minOf(len, buffer.size),
-                    USB_TRANSFER_TIMEOUT_MS,
-                )
+                val readLen =
+                    connection.bulkTransfer(
+                        endpoint,
+                        buffer,
+                        minOf(len, buffer.size),
+                        USB_TRANSFER_TIMEOUT_MS,
+                    )
 
                 when {
                     readLen > 0 -> {
@@ -405,7 +413,7 @@ class UsbAdbTunnel(
      *
      * 向 USB Bulk OUT 端点写入数据
      */
-    private inner class UsbOutputStream: OutputStream() {
+    private inner class UsbOutputStream : OutputStream() {
         override fun write(b: Int) = write(byteArrayOf(b.toByte()))
 
         override fun write(b: ByteArray, off: Int, len: Int) {
@@ -424,13 +432,14 @@ class UsbAdbTunnel(
             while (remaining > 0) {
                 val chunkSize = minOf(remaining, MAX_USB_PACKET_SIZE)
 
-                val written = connection.bulkTransfer(
-                    endpoint,
-                    b,
-                    offset,
-                    chunkSize,
-                    USB_TRANSFER_TIMEOUT_MS,
-                )
+                val written =
+                    connection.bulkTransfer(
+                        endpoint,
+                        b,
+                        offset,
+                        chunkSize,
+                        USB_TRANSFER_TIMEOUT_MS,
+                    )
 
                 when {
                     written < 0 -> throw IOException("USB write failed")
@@ -467,34 +476,23 @@ data class UsbDeviceInfo(
     val device: UsbDevice,
     val hasPermission: Boolean,
 ) {
-    /**
-     * 获取设备显示名称
-     */
+    /** 获取设备显示名称 */
     fun getDisplayName(): String {
         val manufacturer = device.manufacturerName ?: "Unknown"
         val product = device.productName ?: "Device"
         return "$manufacturer $product"
     }
 
-    /**
-     * 获取设备 VID
-     */
+    /** 获取设备 VID */
     fun getVendorId(): Int = device.vendorId
 
-    /**
-     * 获取设备 PID
-     */
+    /** 获取设备 PID */
     fun getProductId(): Int = device.productId
 
-    /**
-     * 获取设备 ID
-     */
+    /** 获取设备 ID */
     fun getDeviceId(): Int = device.deviceId
 
-    /**
-     * 获取 USB 地址字符串
-     * 格式: usb:0x{VID}/0x{PID}#{deviceId}
-     */
+    /** 获取 USB 地址字符串 格式: usb:0x{VID}/0x{PID}#{deviceId} */
     fun getUsbAddress(): String {
         val vid = String.format("0x%04X", device.vendorId)
         val pid = String.format("0x%04X", device.productId)

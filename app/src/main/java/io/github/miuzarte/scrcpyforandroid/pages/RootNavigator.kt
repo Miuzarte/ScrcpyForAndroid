@@ -7,6 +7,7 @@ class RootNavigator(
     val pop: () -> Unit,
 )
 
-val LocalRootNavigator = staticCompositionLocalOf<RootNavigator> {
-    error("No RootNavigator provided")
-}
+val LocalRootNavigator =
+    staticCompositionLocalOf<RootNavigator> {
+        error("No RootNavigator provided")
+    }

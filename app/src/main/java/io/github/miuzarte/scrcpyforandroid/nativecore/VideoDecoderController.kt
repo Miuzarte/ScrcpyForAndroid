@@ -5,42 +5,37 @@ import android.os.Looper
 import android.util.Log
 import android.view.Surface
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
+import java.util.ArrayDeque
+import java.util.concurrent.CopyOnWriteArraySet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.util.ArrayDeque
-import java.util.concurrent.CopyOnWriteArraySet
 
 /**
  * Owns the video [MediaCodecVideoDecoder] lifecycle and all state surrounding it:
  *
  * - Creating / rebuilding / releasing the decoder bound to the persistent renderer surface.
- * - Caching and replaying bootstrap packets (config + keyframe + following frames) so a
- *   freshly created decoder can resume playback quickly.
- * - Detecting decoder errors (both construction-time [DecoderException] and runtime
- *   codec errors) and exposing them via [isDecoderUsable] / the return value of [feed]
- *   for the facade to react.
+ * - Caching and replaying bootstrap packets (config + keyframe + following frames) so a freshly
+ *   created decoder can resume playback quickly.
+ * - Detecting decoder errors (both construction-time [DecoderException] and runtime codec errors)
+ *   and exposing them via [isDecoderUsable] / the return value of [feed] for the facade to react.
  * - Publishing video size / FPS changes to registered listeners on the main thread.
  *
  * Threading:
- * - All public methods are safe to call from any thread; mutations are guarded by
- *   [controllerLock] for synchronous methods and by the facade's session mutex for
- *   suspend methods.
+ * - All public methods are safe to call from any thread; mutations are guarded by [controllerLock]
+ *   for synchronous methods and by the facade's session mutex for suspend methods.
  * - The decoder itself is single-threaded (MediaCodecVideoDecoder is @Synchronized).
  *
  * This class does **not** decide session restart policy; it reports errors and lets
  * [NativeCoreFacade] decide whether to restart the scrcpy session.
  */
-internal class VideoDecoderController(
-    private val renderer: PersistentVideoRenderer,
-) {
+internal class VideoDecoderController(private val renderer: PersistentVideoRenderer) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val controllerLock = Any()
     private var decoder: MediaCodecVideoDecoder? = null
 
-    @Volatile
-    private var currentSessionInfo: Scrcpy.Session.SessionInfo? = null
+    @Volatile private var currentSessionInfo: Scrcpy.Session.SessionInfo? = null
 
     private val videoSizeListeners = CopyOnWriteArraySet<(Int, Int) -> Unit>()
     private val videoFpsListeners = CopyOnWriteArraySet<(Float) -> Unit>()
@@ -48,31 +43,33 @@ internal class VideoDecoderController(
     private val bootstrapLock = Any()
     private val bootstrapPackets = ArrayDeque<CachedPacket>()
 
-    @Volatile
-    private var latestConfigPacket: CachedPacket? = null
+    @Volatile private var latestConfigPacket: CachedPacket? = null
 
     /**
-     * The session info currently associated with the decoder (or the most recently released
-     * one). Returns null if no session has ever been bound.
+     * The session info currently associated with the decoder (or the most recently released one).
+     * Returns null if no session has ever been bound.
      *
-     * The facade uses this instead of maintaining its own copy, so there is a single source
-     * of truth kept in sync by [ensureDecoder] / [rebuildDecoderForSize] / the
-     * `onOutputSizeChanged` callback.
+     * The facade uses this instead of maintaining its own copy, so there is a single source of
+     * truth kept in sync by [ensureDecoder] / [rebuildDecoderForSize] / the `onOutputSizeChanged`
+     * callback.
      */
     fun getCurrentSessionInfo(): Scrcpy.Session.SessionInfo? = currentSessionInfo
 
     // ---------- Listeners ----------
 
     fun addVideoSizeListener(listener: (Int, Int) -> Unit) = videoSizeListeners.add(listener)
+
     fun removeVideoSizeListener(listener: (Int, Int) -> Unit) = videoSizeListeners.remove(listener)
+
     fun addVideoFpsListener(listener: (Float) -> Unit) = videoFpsListeners.add(listener)
+
     fun removeVideoFpsListener(listener: (Float) -> Unit) = videoFpsListeners.remove(listener)
 
     // ---------- Session lifecycle ----------
 
     /**
-     * Tear down everything: release the decoder and drop bootstrap state.
-     * Called by the facade when a scrcpy session stops or when the controller is closed.
+     * Tear down everything: release the decoder and drop bootstrap state. Called by the facade when
+     * a scrcpy session stops or when the controller is closed.
      */
     fun releaseAll() {
         synchronized(controllerLock) {
@@ -100,9 +97,9 @@ internal class VideoDecoderController(
     // ---------- Surface management ----------
 
     /**
-     * Try to switch the active decoder's output surface to the renderer's current decoder
-     * surface. Returns true if the switch succeeded (or was unnecessary), false if the
-     * caller needs to recreate the decoder.
+     * Try to switch the active decoder's output surface to the renderer's current decoder surface.
+     * Returns true if the switch succeeded (or was unnecessary), false if the caller needs to
+     * recreate the decoder.
      */
     fun trySwitchDecoderSurface(): Boolean {
         synchronized(controllerLock) {
@@ -113,9 +110,7 @@ internal class VideoDecoderController(
         }
     }
 
-    /**
-     * Attach the display surface to the renderer. Does not touch the decoder directly.
-     */
+    /** Attach the display surface to the renderer. Does not touch the decoder directly. */
     fun attachDisplaySurface(surface: Surface, width: Int, height: Int) {
         renderer.attachDisplaySurface(surface, width, height)
     }
@@ -136,8 +131,8 @@ internal class VideoDecoderController(
     }
 
     /**
-     * Attach a recording surface to the renderer. If no decoder exists yet but session info
-     * is known, a new decoder is created.
+     * Attach a recording surface to the renderer. If no decoder exists yet but session info is
+     * known, a new decoder is created.
      */
     fun attachRecordSurface(
         surface: Surface,
@@ -155,8 +150,8 @@ internal class VideoDecoderController(
     // ---------- Decoder creation / rebuild ----------
 
     /**
-     * Create a decoder for [session] if none exists. Should be called when a display or
-     * recording surface is attached and the session size is known.
+     * Create a decoder for [session] if none exists. Should be called when a display or recording
+     * surface is attached and the session size is known.
      *
      * Returns true if a decoder exists after the call (either pre-existing or newly created).
      */
@@ -186,9 +181,9 @@ internal class VideoDecoderController(
     /**
      * Rebuild the decoder when the video size changes (e.g. flex-display rotation).
      *
-     * - Recreates the persistent decoder surface to avoid OMX buffer conflicts on chips
-     *   like MTK that fail when a new codec is configured against a surface with leftover
-     *   buffers from a previously released codec.
+     * - Recreates the persistent decoder surface to avoid OMX buffer conflicts on chips like MTK
+     *   that fail when a new codec is configured against a surface with leftover buffers from a
+     *   previously released codec.
      * - Caches the new session info so future size-change checks can compare.
      *
      * Returns true if the decoder was rebuilt, false if skipped (same size, no decoder, etc.).
@@ -203,7 +198,10 @@ internal class VideoDecoderController(
         synchronized(controllerLock) {
             if (decoder == null) {
                 // Initial creation (deferred until first session packet).
-                Log.i(TAG, "rebuildDecoderForSize(): create decoder ${session.width}x${session.height}")
+                Log.i(
+                    TAG,
+                    "rebuildDecoderForSize(): create decoder ${session.width}x${session.height}",
+                )
                 currentSessionInfo = session
                 createOrReplaceDecoderLocked(session, recreateSurface = false)
                 return decoder != null
@@ -240,8 +238,8 @@ internal class VideoDecoderController(
     /**
      * Core method: construct a new [MediaCodecVideoDecoder] and replay bootstrap packets into it.
      *
-     * Caller must have already released the old decoder (if any) and, when needed, recreated
-     * the persistent surface. Must be called while holding [controllerLock].
+     * Caller must have already released the old decoder (if any) and, when needed, recreated the
+     * persistent surface. Must be called while holding [controllerLock].
      */
     private fun createOrReplaceDecoderLocked(
         session: Scrcpy.Session.SessionInfo,
@@ -258,46 +256,53 @@ internal class VideoDecoderController(
         Log.i(
             TAG,
             "createOrReplaceDecoder(): codec=${session.codec?.string ?: "null"}, " +
-                    "size=${session.width}x${session.height}, " +
-                    "recreateSurface=$recreateSurface, " +
-                    "persistent=true",
+                "size=${session.width}x${session.height}, " +
+                "recreateSurface=$recreateSurface, " +
+                "persistent=true",
         )
-        val newDecoder = try {
-            MediaCodecVideoDecoder(
-                width = session.width,
-                height = session.height,
-                outputSurface = surface,
-                mimeType = mime,
-                onOutputSizeChanged = { width, height ->
-                    val current = currentSessionInfo
-                    if (current == null || (current.width == width && current.height == height)) {
-                        return@MediaCodecVideoDecoder
-                    }
-                    Log.i(
-                        TAG,
-                        "videoSizeChanged(): ${current.width}x${current.height} -> ${width}x${height}",
-                    )
-                    currentSessionInfo = current.copy(width = width, height = height)
-                    mainHandler.post {
-                        videoSizeListeners.forEach { listener ->
-                            runCatching { listener(width, height) }
+        val newDecoder =
+            try {
+                MediaCodecVideoDecoder(
+                    width = session.width,
+                    height = session.height,
+                    outputSurface = surface,
+                    mimeType = mime,
+                    onOutputSizeChanged = { width, height ->
+                        val current = currentSessionInfo
+                        if (
+                            current == null || (current.width == width && current.height == height)
+                        ) {
+                            return@MediaCodecVideoDecoder
                         }
-                    }
-                },
-                onFpsUpdated = { fps ->
-                    mainHandler.post {
-                        videoFpsListeners.forEach { listener ->
-                            runCatching { listener(fps) }
+                        Log.i(
+                            TAG,
+                            "videoSizeChanged(): ${current.width}x${current.height} -> ${width}x${height}",
+                        )
+                        currentSessionInfo = current.copy(width = width, height = height)
+                        mainHandler.post {
+                            videoSizeListeners.forEach { listener ->
+                                runCatching { listener(width, height) }
+                            }
                         }
-                    }
-                },
-            )
-        } catch (e: DecoderException) {
-            Log.e(TAG, "createOrReplaceDecoder(): decoder init failed for ${e.mime} ${e.width}x${e.height}", e)
-            // Surface already exists; leave decoder null. The facade will see isUsable()==false
-            // and can trigger downgrade/restart.
-            return
-        }
+                    },
+                    onFpsUpdated = { fps ->
+                        mainHandler.post {
+                            videoFpsListeners.forEach { listener ->
+                                runCatching { listener(fps) }
+                            }
+                        }
+                    },
+                )
+            } catch (e: DecoderException) {
+                Log.e(
+                    TAG,
+                    "createOrReplaceDecoder(): decoder init failed for ${e.mime} ${e.width}x${e.height}",
+                    e,
+                )
+                // Surface already exists; leave decoder null. The facade will see isUsable()==false
+                // and can trigger downgrade/restart.
+                return
+            }
         decoder = newDecoder
         replayBootstrapPackets(newDecoder)
     }
@@ -307,8 +312,8 @@ internal class VideoDecoderController(
     /**
      * Cache a bootstrap packet and feed it to the active decoder if one exists.
      *
-     * Returns true if the decoder is still usable after feeding, false if the decoder
-     * entered an error state (the facade should restart the session in that case).
+     * Returns true if the decoder is still usable after feeding, false if the decoder entered an
+     * error state (the facade should restart the session in that case).
      */
     fun feed(packet: Scrcpy.Session.VideoPacket): Boolean {
         cacheBootstrapPacket(packet)
@@ -324,9 +329,7 @@ internal class VideoDecoderController(
         return dec.isUsable()
     }
 
-    /**
-     * Whether the current decoder (if any) is still usable.
-     */
+    /** Whether the current decoder (if any) is still usable. */
     fun isDecoderUsable(): Boolean {
         val dec = synchronized(controllerLock) { decoder } ?: return false
         return dec.isUsable()
@@ -352,12 +355,13 @@ internal class VideoDecoderController(
     }
 
     private fun cacheBootstrapPacket(packet: Scrcpy.Session.VideoPacket) {
-        val cached = CachedPacket(
-            data = packet.data.copyOf(),
-            ptsUs = packet.ptsUs,
-            isConfig = packet.isConfig,
-            isKeyFrame = packet.isKeyFrame,
-        )
+        val cached =
+            CachedPacket(
+                data = packet.data.copyOf(),
+                ptsUs = packet.ptsUs,
+                isConfig = packet.isConfig,
+                isKeyFrame = packet.isKeyFrame,
+            )
         synchronized(bootstrapLock) {
             if (cached.isConfig) {
                 latestConfigPacket = cached

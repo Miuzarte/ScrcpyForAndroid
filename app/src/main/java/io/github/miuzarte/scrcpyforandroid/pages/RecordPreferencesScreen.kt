@@ -61,9 +61,7 @@ internal fun RecordPreferencesScreen(
             BlurredBar(backdrop = blurBackdrop) {
                 AdaptiveTopAppBar(
                     title = stringResource(R.string.record_title),
-                    color =
-                        if (blurActive) Color.Transparent
-                        else colorScheme.surface,
+                    color = if (blurActive) Color.Transparent else colorScheme.surface,
                     navigationIcon = {
                         AdaptiveBackButton(
                             onClick = {
@@ -78,18 +76,14 @@ internal fun RecordPreferencesScreen(
             }
         },
     ) { pagePadding ->
-        Box(
-            modifier =
-                if (blurActive) Modifier.layerBackdrop(blurBackdrop)
-                else Modifier,
-        ) {
+        Box(modifier = if (blurActive) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
             CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {
-            RecordPreferencesPage(
-                contentPadding = pagePadding,
-                scrollBehavior = scrollBehavior,
-                profileId = profileId,
-                scrcpy = scrcpy,
-            )
+                RecordPreferencesPage(
+                    contentPadding = pagePadding,
+                    scrollBehavior = scrollBehavior,
+                    profileId = profileId,
+                    scrcpy = scrcpy,
+                )
             }
         }
     }
@@ -111,13 +105,14 @@ private fun RecordPreferencesPage(
 
     val soBundleShared by scrcpyOptions.bundleState.collectAsState()
     val scrcpyProfilesState by scrcpyProfiles.state.collectAsState()
-    val sourceBundle = remember(profileId, soBundleShared, scrcpyProfilesState) {
-        recordBundleForProfile(
-            profileId = profileId,
-            globalBundle = soBundleShared,
-            profilesState = scrcpyProfilesState,
-        )
-    }
+    val sourceBundle =
+        remember(profileId, soBundleShared, scrcpyProfilesState) {
+            recordBundleForProfile(
+                profileId = profileId,
+                globalBundle = soBundleShared,
+                profilesState = scrcpyProfilesState,
+            )
+        }
     val sourceBundleLatest by rememberUpdatedState(sourceBundle)
     var soBundle by rememberSaveable(profileId, sourceBundle) { mutableStateOf(sourceBundle) }
     val soBundleLatest by rememberUpdatedState(soBundle)
@@ -141,24 +136,26 @@ private fun RecordPreferencesPage(
         }
     }
 
-    var draftTemplate by rememberSaveable(
-        profileId,
-        stateSaver = TextFieldValue.Saver,
-    ) {
-        mutableStateOf(
-            TextFieldValue(
-                text = soBundle.recordFilename,
-                selection = TextRange(soBundle.recordFilename.length),
-            ),
-        )
-    }
+    var draftTemplate by
+        rememberSaveable(
+            profileId,
+            stateSaver = TextFieldValue.Saver,
+        ) {
+            mutableStateOf(
+                TextFieldValue(
+                    text = soBundle.recordFilename,
+                    selection = TextRange(soBundle.recordFilename.length),
+                )
+            )
+        }
 
     LaunchedEffect(sourceBundle.recordFilename) {
         if (draftTemplate.text != sourceBundle.recordFilename) {
-            draftTemplate = TextFieldValue(
-                text = sourceBundle.recordFilename,
-                selection = TextRange(sourceBundle.recordFilename.length),
-            )
+            draftTemplate =
+                TextFieldValue(
+                    text = sourceBundle.recordFilename,
+                    selection = TextRange(sourceBundle.recordFilename.length),
+                )
         }
     }
     LaunchedEffect(draftTemplate.text, profileId) {
@@ -187,34 +184,38 @@ private fun RecordPreferencesPage(
     }
 
     val entries = remember { RecordFilenameTemplate.entries }
-    val previewSessionInfo = remember(currentSession) {
-        currentSession ?: Scrcpy.Session.SessionInfo(
-            deviceName = AppRuntime.currentConnectedDevice?.model ?: "Unknown",
-            codecId = 0,
-            codec = Shared.Codec.H264,
-            width = 1920,
-            height = 1080,
-            audioCodecId = 0,
-            audioCodec = Shared.Codec.OPUS,
-            controlEnabled = true,
-            host = AppRuntime.currentConnectionTarget?.host ?: "192.168.1.100",
-            port = AppRuntime.currentConnectionTarget?.port ?: 5555,
-        )
-    }
-    val previewFilename = remember(draftTemplate.text) {
-        RecordingFileResolver.sanitizeFileName(
-            RecordFilenameTemplate.resolve(
-                template = draftTemplate.text,
-                sessionInfo = previewSessionInfo,
-            ),
-        )
-    }
-    val listState = rememberSaveable(
-        profileId,
-        saver = LazyListState.Saver,
-    ) {
-        LazyListState()
-    }
+    val previewSessionInfo =
+        remember(currentSession) {
+            currentSession
+                ?: Scrcpy.Session.SessionInfo(
+                    deviceName = AppRuntime.currentConnectedDevice?.model ?: "Unknown",
+                    codecId = 0,
+                    codec = Shared.Codec.H264,
+                    width = 1920,
+                    height = 1080,
+                    audioCodecId = 0,
+                    audioCodec = Shared.Codec.OPUS,
+                    controlEnabled = true,
+                    host = AppRuntime.currentConnectionTarget?.host ?: "192.168.1.100",
+                    port = AppRuntime.currentConnectionTarget?.port ?: 5555,
+                )
+        }
+    val previewFilename =
+        remember(draftTemplate.text) {
+            RecordingFileResolver.sanitizeFileName(
+                RecordFilenameTemplate.resolve(
+                    template = draftTemplate.text,
+                    sessionInfo = previewSessionInfo,
+                )
+            )
+        }
+    val listState =
+        rememberSaveable(
+            profileId,
+            saver = LazyListState.Saver,
+        ) {
+            LazyListState()
+        }
 
     LazyColumn(
         contentPadding = contentPadding,
@@ -232,21 +233,20 @@ private fun RecordPreferencesPage(
             )
         }
 
-        if (draftTemplate.text.isNotEmpty()) item {
-            Text(
-                text = stringResource(R.string.record_preview) + "\n$previewFilename",
-                color = colorScheme.onSurfaceVariantSummary,
-                fontSize = textStyles.body2.fontSize,
-                modifier = Modifier.padding(horizontal = UiSpacing.Large),
-            )
-        }
+        if (draftTemplate.text.isNotEmpty())
+            item {
+                Text(
+                    text = stringResource(R.string.record_preview) + "\n$previewFilename",
+                    color = colorScheme.onSurfaceVariantSummary,
+                    fontSize = textStyles.body2.fontSize,
+                    modifier = Modifier.padding(horizontal = UiSpacing.Large),
+                )
+            }
 
         item {
             Card {
                 FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(UiSpacing.Large),
+                    modifier = Modifier.fillMaxWidth().padding(UiSpacing.Large),
                     horizontalArrangement = Arrangement.spacedBy(UiSpacing.Medium),
                     verticalArrangement = Arrangement.spacedBy(UiSpacing.Medium),
                 ) {
@@ -270,26 +270,31 @@ private fun RecordPreferencesPage(
                     modifier = Modifier.padding(vertical = UiSpacing.Large),
                     verticalArrangement = Arrangement.spacedBy(UiSpacing.Medium),
                 ) {
-                    entries.filter { it.isTemplate }.forEachIndexed { index, entry ->
-                        if (index > 0) HorizontalDivider()
-                        Column(
-                            modifier = Modifier.padding(horizontal = UiSpacing.Large),
-                            verticalArrangement = Arrangement.spacedBy(UiSpacing.Small),
-                        ) {
-                            Text(
-                                text = entry.value,
-                                color = if (entry.isTemplate) colorScheme.primary else colorScheme.onSurface,
-                                fontSize = textStyles.body1.fontSize,
-                            )
-                            Text(
-                                text = stringResource(
-                                    entry.descriptionResId ?: R.string.record_plain_text,
-                                ),
-                                color = colorScheme.onSurfaceVariantSummary,
-                                fontSize = textStyles.body2.fontSize,
-                            )
+                    entries
+                        .filter { it.isTemplate }
+                        .forEachIndexed { index, entry ->
+                            if (index > 0) HorizontalDivider()
+                            Column(
+                                modifier = Modifier.padding(horizontal = UiSpacing.Large),
+                                verticalArrangement = Arrangement.spacedBy(UiSpacing.Small),
+                            ) {
+                                Text(
+                                    text = entry.value,
+                                    color =
+                                        if (entry.isTemplate) colorScheme.primary
+                                        else colorScheme.onSurface,
+                                    fontSize = textStyles.body1.fontSize,
+                                )
+                                Text(
+                                    text =
+                                        stringResource(
+                                            entry.descriptionResId ?: R.string.record_plain_text
+                                        ),
+                                    color = colorScheme.onSurfaceVariantSummary,
+                                    fontSize = textStyles.body2.fontSize,
+                                )
+                            }
                         }
-                    }
                 }
             }
         }
@@ -304,10 +309,7 @@ private fun recordBundleForProfile(
     return if (profileId == ScrcpyOptions.GLOBAL_PROFILE_ID) {
         globalBundle
     } else {
-        profilesState.profiles
-            .firstOrNull { it.id == profileId }
-            ?.bundle
-            ?: globalBundle
+        profilesState.profiles.firstOrNull { it.id == profileId }?.bundle ?: globalBundle
     }
 }
 
@@ -316,10 +318,8 @@ private suspend fun saveRecordBundleForProfile(
     bundle: ScrcpyOptions.Bundle,
 ) {
     val normalizedBundle = bundle.copy(recordFilename = bundle.recordFilename.trim())
-    if (profileId == ScrcpyOptions.GLOBAL_PROFILE_ID)
-        scrcpyOptions.saveBundle(normalizedBundle)
-    else
-        scrcpyProfiles.updateBundle(profileId, normalizedBundle)
+    if (profileId == ScrcpyOptions.GLOBAL_PROFILE_ID) scrcpyOptions.saveBundle(normalizedBundle)
+    else scrcpyProfiles.updateBundle(profileId, normalizedBundle)
 }
 
 private fun TextFieldValue.replaceSelection(replacement: String): TextFieldValue {
@@ -332,18 +332,20 @@ private fun TextFieldValue.replaceSelection(replacement: String): TextFieldValue
     }
     val cursor = start + replacement.length
     return copy(
-        text = updatedText,
-        selection = TextRange(cursor),
-    ).sanitizeRecordFilenameInput()
+            text = updatedText,
+            selection = TextRange(cursor),
+        )
+        .sanitizeRecordFilenameInput()
 }
 
 private fun TextFieldValue.sanitizeRecordFilenameInput(): TextFieldValue {
     val sanitizedText = RecordingFileResolver.sanitizeFileName(text)
     if (sanitizedText == text) return this
-    val sanitizedSelection = TextRange(
-        start = selection.start.coerceIn(0, sanitizedText.length),
-        end = selection.end.coerceIn(0, sanitizedText.length),
-    )
+    val sanitizedSelection =
+        TextRange(
+            start = selection.start.coerceIn(0, sanitizedText.length),
+            end = selection.end.coerceIn(0, sanitizedText.length),
+        )
     return copy(
         text = sanitizedText,
         selection = sanitizedSelection,
