@@ -3,6 +3,8 @@ package io.github.miuzarte.scrcpyforandroid.pages
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
@@ -45,9 +47,9 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Store
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
+import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -62,6 +64,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Security1
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 
+private const val SEARCH_TARGET_HIGHLIGHT_DURATION_MS = 1_400L
+
 @Composable
 internal fun ScrcpyAllOptionsScreen(
     scrollBehavior: ScrollBehavior,
@@ -73,6 +77,8 @@ internal fun ScrcpyAllOptionsScreen(
     val blurActive = blurBackdrop != null
     val scope = rememberCoroutineScope()
     var showManageProfilesSheet by rememberSaveable { mutableStateOf(false) }
+    var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    val searchState = remember { ScrcpyOptionsSearchState() }
     val qdBundleShared by quickDevices.bundleState.collectAsState()
     val soBundleShared by scrcpyOptions.bundleState.collectAsState()
     val scrcpyProfilesState by scrcpyProfiles.state.collectAsState()
@@ -126,21 +132,6 @@ internal fun ScrcpyAllOptionsScreen(
     var profileDialogInput by rememberSaveable { mutableStateOf("") }
     var profileDialogCopySourceId by rememberSaveable { mutableStateOf<String?>(null) }
     var deletingProfileId by rememberSaveable { mutableStateOf<String?>(null) }
-    var showProfileMenu by remember { mutableStateOf(false) }
-    val profileMenuAnchor = rememberGlassPopupAnchor()
-    val profileMenuEntries = listOf(
-        DropdownEntry(
-            items = listOf(
-                DropdownItem(
-                    text = stringResource(R.string.scrcpyopt_manage_profiles),
-                    onClick = {
-                        showManageProfilesSheet = true
-                    },
-                ),
-            ),
-        ),
-    )
-
     suspend fun saveBundleForProfile(profileId: String, bundle: ScrcpyOptions.Bundle) {
         if (profileId == ScrcpyOptions.GLOBAL_PROFILE_ID)
             scrcpyOptions.saveBundle(bundle)
@@ -221,11 +212,20 @@ internal fun ScrcpyAllOptionsScreen(
                         )
                     },
                     actions = {
-                        AdaptiveTopAppBarMenuButton(
-                            entries = profileMenuEntries,
-                            anchor = profileMenuAnchor,
-                            onClick = { showProfileMenu = true },
-                            imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                        AdaptiveTopAppBarIconButton(
+                            onClick = {
+                                haptic.contextClick()
+                                searchExpanded = true
+                            },
+                            imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                            contentDescription = stringResource(R.string.scrcpyopt_cd_search),
+                        )
+                        AdaptiveTopAppBarIconButton(
+                            onClick = {
+                                haptic.contextClick()
+                                showManageProfilesSheet = true
+                            },
+                            imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
                             contentDescription = stringResource(R.string.scrcpyopt_cd_profile_manage),
                         )
                     },
@@ -264,6 +264,7 @@ internal fun ScrcpyAllOptionsScreen(
                 soBundleState = soBundleState,
                 lastValidSoBundleState = lastValidSoBundleState,
                 onSaveBundleForProfile = ::saveBundleForProfile,
+                searchState = searchState,
             )
         }
 
@@ -365,15 +366,17 @@ internal fun ScrcpyAllOptionsScreen(
             }
         }
     }
-    AdaptiveTopAppBarMenuHost(
-        show = showProfileMenu,
-        onDismissRequest = { showProfileMenu = false },
-        anchor = profileMenuAnchor,
-        entries = profileMenuEntries,
-        imageVector = MiuixIcons.Symbol.More.toImageVector(),
-        contentDescription = stringResource(R.string.scrcpyopt_cd_profile_manage),
-        backdrop = blurBackdrop,
-    )
+        ScrcpyOptionSearchOverlay(
+            expanded = searchExpanded,
+            entries = searchState.entries,
+            label = stringResource(R.string.scrcpyopt_cd_search),
+            blurEnabled = blurActive,
+            onDismissRequest = { searchExpanded = false },
+            onResultClick = { entry ->
+                searchExpanded = false
+                searchState.navigateTo(entry)
+            },
+        )
     }
     }
 }
@@ -389,6 +392,7 @@ internal fun ScrcpyAllOptionsPage(
     soBundleState: MutableState<ScrcpyOptions.Bundle>,
     lastValidSoBundleState: MutableState<ScrcpyOptions.Bundle>,
     onSaveBundleForProfile: suspend (String, ScrcpyOptions.Bundle) -> Unit,
+    searchState: ScrcpyOptionsSearchState,
 ) {
     val focusManager = LocalFocusManager.current
     val resources = LocalResources.current
@@ -618,6 +622,11 @@ internal fun ScrcpyAllOptionsPage(
             else -> 0
         }
     }
+    val keyInjectModeSummary = when (keyInjectModeIndex) {
+        1 -> "--prefer-text"
+        2 -> "--raw-key-events"
+        else -> keyInjectModeTextDefaultMixed
+    }
 
     val minSizeAlignmentPresetIndex = rememberSaveable(soBundle.minSizeAlignment) {
         ScrcpyPresets.MinSizeAlignment.indexOfOrNearest(soBundle.minSizeAlignment)
@@ -841,6 +850,114 @@ internal fun ScrcpyAllOptionsPage(
             .coerceAtLeast(0)
     }
 
+    val visibleOptionSections = remember(soBundle.videoSource) {
+        scrcpyOptionsSections(soBundle.videoSource)
+    }
+    fun searchEntry(
+        id: String,
+        titleResId: Int,
+        summary: String,
+        section: ScrcpyOptionsSection,
+    ) = ScrcpyOptionSearchEntry(
+        id = id,
+        title = resources.getString(titleResId),
+        summary = summary,
+        section = section,
+    )
+    val searchEntries = buildList {
+        add(searchEntry("turn_screen_off", R.string.scrcpyopt_turn_screen_off, "--turn-screen-off", ScrcpyOptionsSection.General))
+        add(searchEntry("no_control", R.string.scrcpyopt_no_control, "--no-control", ScrcpyOptionsSection.General))
+        add(searchEntry("no_video", R.string.scrcpyopt_no_video, "--no-video", ScrcpyOptionsSection.General))
+        add(searchEntry("no_video_playback", R.string.scrcpyopt_no_video_playback, "--no-video-playback", ScrcpyOptionsSection.General))
+        add(searchEntry("no_audio", R.string.scrcpyopt_no_audio, "--no-audio", ScrcpyOptionsSection.General))
+        add(searchEntry("no_audio_playback", R.string.scrcpyopt_no_audio_playback, "--no-audio-playback", ScrcpyOptionsSection.General))
+        add(searchEntry("screen_off_timeout", R.string.scrcpyopt_screen_off_timeout, "--screen-off-timeout", ScrcpyOptionsSection.General))
+        add(searchEntry("no_power_on", R.string.scrcpyopt_no_power_on, "--no-power-on", ScrcpyOptionsSection.General))
+        add(searchEntry("power_off_on_close", R.string.scrcpyopt_power_off_on_close, "--power-off-on-close", ScrcpyOptionsSection.General))
+        add(searchEntry("stay_awake", R.string.scrcpyopt_stay_awake, "--stay-awake", ScrcpyOptionsSection.General))
+        add(searchEntry("keep_active", R.string.scrcpyopt_keep_active, "--keep-active", ScrcpyOptionsSection.General))
+        add(searchEntry("show_touches", R.string.scrcpyopt_show_touches, "--show-touches", ScrcpyOptionsSection.General))
+        add(searchEntry("fullscreen", R.string.scrcpyopt_fullscreen, "--fullscreen", ScrcpyOptionsSection.General))
+        add(searchEntry("disable_screensaver", R.string.scrcpyopt_disable_screensaver, "--disable-screensaver", ScrcpyOptionsSection.General))
+        add(searchEntry("record", R.string.record_title, "--record", ScrcpyOptionsSection.General))
+        add(searchEntry("record_format", R.string.record_format, "--record-format", ScrcpyOptionsSection.General))
+        add(searchEntry("kill_adb_on_close", R.string.scrcpyopt_kill_adb_on_close, "--kill-adb-on-close", ScrcpyOptionsSection.General))
+
+        add(searchEntry("audio_codec", R.string.scrcpyopt_audio_codec, "--audio-codec", ScrcpyOptionsSection.Codecs))
+        add(searchEntry("audio_bitrate", R.string.scrcpyopt_audio_bitrate, "--audio-bit-rate", ScrcpyOptionsSection.Codecs))
+        add(searchEntry("video_codec", R.string.scrcpyopt_video_codec, "--video-codec", ScrcpyOptionsSection.Codecs))
+        add(searchEntry("video_bitrate", R.string.scrcpyopt_video_bitrate, "--video-bit-rate", ScrcpyOptionsSection.Codecs))
+
+        add(searchEntry("video_source", R.string.scrcpyopt_video_source, "--video-source", ScrcpyOptionsSection.VideoSource))
+        add(searchEntry("capture_orientation", R.string.scrcpyopt_capture_orientation, "--capture-orientation", ScrcpyOptionsSection.VideoSource))
+        if (soBundle.videoSource == "display") {
+            add(searchEntry("display_id", R.string.scrcpyopt_display_id, "--display-id", ScrcpyOptionsSection.VideoSource))
+            add(searchEntry("min_size_alignment", R.string.scrcpyopt_min_size_alignment, "--min-size-alignment", ScrcpyOptionsSection.VideoSource))
+            add(searchEntry("max_size", R.string.scrcpyopt_max_size, "--max-size", ScrcpyOptionsSection.VideoSource))
+            add(searchEntry("max_fps", R.string.scrcpyopt_max_fps, "--max-fps", ScrcpyOptionsSection.VideoSource))
+        }
+        if (soBundle.videoSource == "camera") {
+            add(searchEntry("camera_id", R.string.scrcpyopt_camera_id, "--camera-id", ScrcpyOptionsSection.VideoSource))
+            add(searchEntry("camera_facing", R.string.scrcpyopt_camera_facing, "--camera-facing", ScrcpyOptionsSection.VideoSource))
+            add(searchEntry("camera_size", R.string.scrcpyopt_camera_size, "--camera-size", ScrcpyOptionsSection.VideoSource))
+            add(searchEntry("camera_fps", R.string.scrcpyopt_camera_fps, "--camera-fps", ScrcpyOptionsSection.VideoSource))
+            add(searchEntry("camera_high_speed", R.string.scrcpyopt_camera_high_speed, "--camera-high-speed", ScrcpyOptionsSection.VideoSource))
+            add(searchEntry("camera_torch", R.string.scrcpyopt_camera_torch, "--camera-torch", ScrcpyOptionsSection.VideoSource))
+        }
+
+        add(searchEntry("audio_source", R.string.scrcpyopt_audio_source, "--audio-source", ScrcpyOptionsSection.AudioSource))
+        add(searchEntry("audio_dup", R.string.scrcpyopt_audio_dup, "--audio-dup", ScrcpyOptionsSection.AudioSource))
+        add(searchEntry("require_audio", R.string.scrcpyopt_require_audio, "--require-audio", ScrcpyOptionsSection.AudioSource))
+
+        add(searchEntry("video_encoder", R.string.scrcpyopt_video_encoder, "--video-encoder", ScrcpyOptionsSection.Encoders))
+        add(searchEntry("audio_encoder", R.string.scrcpyopt_audio_encoder, "--audio-encoder", ScrcpyOptionsSection.Encoders))
+
+        if (soBundle.videoSource == "display") {
+            add(searchEntry("ime_display_policy", R.string.scrcpyopt_ime_display_policy, "--display-ime-policy", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("no_vd_destroy_content", R.string.scrcpyopt_no_vd_destroy_content, "--no-vd-destroy-content", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("no_vd_decorations", R.string.scrcpyopt_no_vd_decorations, "--no-vd-system-decorations", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("no_downsize_on_error", R.string.scrcpyopt_no_downsize_on_error, "--no-downsize-on-error", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("legacy_paste", R.string.scrcpyopt_legacy_paste, "--legacy-paste", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("key_inject_mode", R.string.scrcpyopt_key_inject_mode, keyInjectModeSummary, ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("no_key_repeat", R.string.scrcpyopt_no_key_repeat, "--no-key-repeat", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("no_clipboard_autosync", R.string.scrcpyopt_no_clipboard_autosync, "--no-clipboard-autosync", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("no_mouse_hover", R.string.scrcpyopt_no_mouse_hover, "--no-mouse-hover", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("gamepad", R.string.scrcpyopt_gamepad, "--gamepad=uhid", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("no_cleanup", R.string.scrcpyopt_no_cleanup, "--no-cleanup", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("flex_display", R.string.scrcpyopt_flex_display, "--flex-display", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("ignore_video_encoder_constraints", R.string.scrcpyopt_ignore_video_encoder_constraints, "--ignore-video-encoder-constraints", ScrcpyOptionsSection.DisplayExtras))
+            add(searchEntry("start_app", R.string.scrcpyopt_start_app, "--start-app", ScrcpyOptionsSection.StartApp))
+        }
+
+        add(searchEntry("log_level", R.string.scrcpyopt_log_level, "--verbosity", ScrcpyOptionsSection.LogLevel))
+    }
+    SideEffect {
+        searchState.entries = searchEntries
+    }
+    val searchRequesterById = remember(searchEntries.map { it.id }) {
+        searchEntries.associate { entry ->
+            entry.id to BringIntoViewRequester()
+        }
+    }
+    fun searchRequester(id: String): BringIntoViewRequester =
+        searchRequesterById.getValue(id)
+    LaunchedEffect(searchState.request) {
+        val request = searchState.request ?: return@LaunchedEffect
+        delay(400)
+        val entryId = request.entry.id
+        val itemIndex = visibleOptionSections.indexOf(request.entry.section)
+        // 分区已可见时跳过整项滚动, 让 bringIntoView 只做必要调整
+        if (itemIndex >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == itemIndex }) {
+            listState.animateScrollToItem(itemIndex)
+        }
+        searchRequesterById[entryId]?.bringIntoView()
+        searchState.highlight(entryId)
+        delay(SEARCH_TARGET_HIGHLIGHT_DURATION_MS)
+        if (searchState.highlightedEntryId == entryId) {
+            searchState.highlight(null)
+        }
+    }
+
     var serverParamsPreview by rememberSaveable { mutableStateOf("") }
     // 监听选项变化, 自动更新预览
     LaunchedEffect(soBundle) {
@@ -868,13 +985,14 @@ internal fun ScrcpyAllOptionsPage(
             .joinToString("\n")
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         contentPadding = contentPadding,
         scrollBehavior = scrollBehavior,
         state = listState,
         bottomInnerPadding = UiSpacing.PageBottom,
     ) {
-        item {
+        item(key = ScrcpyOptionsSection.Preview.name) {
             Card {
                 TextField(
                     value = serverParamsPreview,
@@ -885,10 +1003,11 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
 
-        item {
+        item(key = ScrcpyOptionsSection.General.name) {
             Card {
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_turn_screen_off),
+                    modifier = searchAnchorModifier(searchRequester("turn_screen_off"), searchState.highlightedEntryId == "turn_screen_off"),
                     summary = "--turn-screen-off",
                     checked = soBundle.turnScreenOff,
                     onCheckedChange = {
@@ -905,6 +1024,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_control),
+                    modifier = searchAnchorModifier(searchRequester("no_control"), searchState.highlightedEntryId == "no_control"),
                     summary = "--no-control",
                     checked = !soBundle.control,
                     onCheckedChange = {
@@ -915,6 +1035,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_video),
+                    modifier = searchAnchorModifier(searchRequester("no_video"), searchState.highlightedEntryId == "no_video"),
                     summary = "--no-video",
                     checked = !soBundle.video,
                     onCheckedChange = {
@@ -925,6 +1046,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_video_playback),
+                    modifier = searchAnchorModifier(searchRequester("no_video_playback"), searchState.highlightedEntryId == "no_video_playback"),
                     summary = "--no-video-playback",
                     checked = !soBundle.videoPlayback,
                     onCheckedChange = {
@@ -936,6 +1058,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_audio),
+                    modifier = searchAnchorModifier(searchRequester("no_audio"), searchState.highlightedEntryId == "no_audio"),
                     summary = "--no-audio",
                     checked = !soBundle.audio,
                     onCheckedChange = {
@@ -946,6 +1069,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_audio_playback),
+                    modifier = searchAnchorModifier(searchRequester("no_audio_playback"), searchState.highlightedEntryId == "no_audio_playback"),
                     summary = "--no-audio-playback",
                     checked = !soBundle.audioPlayback,
                     onCheckedChange = {
@@ -957,6 +1081,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 GlassArrowSlider(
                     title = stringResource(R.string.scrcpyopt_screen_off_timeout),
+                    modifier = searchAnchorModifier(searchRequester("screen_off_timeout"), searchState.highlightedEntryId == "screen_off_timeout"),
                     summary = "--screen-off-timeout",
                     value = screenOffTimeoutPresetIndex.toFloat(),
                     onValueChange = { value ->
@@ -995,6 +1120,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_power_on),
+                    modifier = searchAnchorModifier(searchRequester("no_power_on"), searchState.highlightedEntryId == "no_power_on"),
                     summary = "--no-power-on",
                     checked = !soBundle.powerOn,
                     onCheckedChange = {
@@ -1005,6 +1131,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_power_off_on_close),
+                    modifier = searchAnchorModifier(searchRequester("power_off_on_close"), searchState.highlightedEntryId == "power_off_on_close"),
                     summary = "--power-off-on-close",
                     checked = soBundle.powerOffOnClose,
                     onCheckedChange = {
@@ -1015,6 +1142,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_stay_awake),
+                    modifier = searchAnchorModifier(searchRequester("stay_awake"), searchState.highlightedEntryId == "stay_awake"),
                     summary = "--stay-awake",
                     checked = soBundle.stayAwake,
                     onCheckedChange = {
@@ -1025,6 +1153,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_keep_active),
+                    modifier = searchAnchorModifier(searchRequester("keep_active"), searchState.highlightedEntryId == "keep_active"),
                     summary = "--keep-active",
                     checked = soBundle.keepActive,
                     onCheckedChange = {
@@ -1035,6 +1164,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_show_touches),
+                    modifier = searchAnchorModifier(searchRequester("show_touches"), searchState.highlightedEntryId == "show_touches"),
                     summary = "--show-touches",
                     checked = soBundle.showTouches,
                     onCheckedChange = {
@@ -1045,6 +1175,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_fullscreen),
+                    modifier = searchAnchorModifier(searchRequester("fullscreen"), searchState.highlightedEntryId == "fullscreen"),
                     summary = "--fullscreen",
                     checked = soBundle.fullscreen,
                     onCheckedChange = {
@@ -1055,6 +1186,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_disable_screensaver),
+                    modifier = searchAnchorModifier(searchRequester("disable_screensaver"), searchState.highlightedEntryId == "disable_screensaver"),
                     summary = "--disable-screensaver",
                     checked = soBundle.disableScreensaver,
                     onCheckedChange = {
@@ -1066,17 +1198,31 @@ internal fun ScrcpyAllOptionsPage(
                         )
                     },
                 )
-                RecordPreferences(
-                    profileId = selectedProfileId,
-                    recordFilenameTemplate = soBundle.recordFilename,
-                    recordFormat = soBundle.recordFormat,
-                    enabled = true,
-                    onRecordFormatChange = {
-                        soBundle = soBundle.copy(recordFormat = it)
-                    },
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            searchAnchorModifier(
+                                requester = searchRequester("record"),
+                                highlighted = searchState.highlightedEntryId == "record" ||
+                                        searchState.highlightedEntryId == "record_format",
+                            ),
+                        )
+                        .bringIntoViewRequester(searchRequester("record_format")),
+                ) {
+                    RecordPreferences(
+                        profileId = selectedProfileId,
+                        recordFilenameTemplate = soBundle.recordFilename,
+                        recordFormat = soBundle.recordFormat,
+                        enabled = true,
+                        onRecordFormatChange = {
+                            soBundle = soBundle.copy(recordFormat = it)
+                        },
+                    )
+                }
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_kill_adb_on_close),
+                    modifier = searchAnchorModifier(searchRequester("kill_adb_on_close"), searchState.highlightedEntryId == "kill_adb_on_close"),
                     summary = "--kill-adb-on-close",
                     checked = soBundle.killAdbOnClose,
                     onCheckedChange = {
@@ -1088,11 +1234,12 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
 
-        item {
+        item(key = ScrcpyOptionsSection.Codecs.name) {
             Card {
                 GlassDropdownPreference(
                     backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_audio_codec),
+                    modifier = searchAnchorModifier(searchRequester("audio_codec"), searchState.highlightedEntryId == "audio_codec"),
                     summary = "--audio-codec",
                     items = audioCodecItems,
                     selectedIndex = audioCodecIndex,
@@ -1104,6 +1251,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 GlassArrowSlider(
                     title = stringResource(R.string.scrcpyopt_audio_bitrate),
+                    modifier = searchAnchorModifier(searchRequester("audio_bitrate"), searchState.highlightedEntryId == "audio_bitrate"),
                     summary = "--audio-bit-rate",
                     value = ScrcpyPresets.AudioBitRate
                         .indexOfOrNearest(soBundle.audioBitRate / 1000)
@@ -1139,6 +1287,7 @@ internal fun ScrcpyAllOptionsPage(
                 GlassDropdownPreference(
                     backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_video_codec),
+                    modifier = searchAnchorModifier(searchRequester("video_codec"), searchState.highlightedEntryId == "video_codec"),
                     summary = "--video-codec",
                     items = videoCodecItems,
                     selectedIndex = videoCodecIndex,
@@ -1150,6 +1299,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 GlassArrowSlider(
                     title = stringResource(R.string.scrcpyopt_video_bitrate),
+                    modifier = searchAnchorModifier(searchRequester("video_bitrate"), searchState.highlightedEntryId == "video_bitrate"),
                     summary = "--video-bit-rate",
                     value = soBundle.videoBitRate / 1_000_000f,
                     onValueChange = { mbps ->
@@ -1193,11 +1343,12 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
 
-        item {
+        item(key = ScrcpyOptionsSection.VideoSource.name) {
             Card {
                 GlassDropdownPreference(
                     backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_video_source),
+                    modifier = searchAnchorModifier(searchRequester("video_source"), searchState.highlightedEntryId == "video_source"),
                     summary = "--video-source",
                     items = videoSourceItems,
                     selectedIndex = videoSourceIndex,
@@ -1210,6 +1361,7 @@ internal fun ScrcpyAllOptionsPage(
                 GlassGroupedDropdownPreference(
                     backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_capture_orientation),
+                    modifier = searchAnchorModifier(searchRequester("capture_orientation"), searchState.highlightedEntryId == "capture_orientation"),
                     summary = "--capture-orientation",
                     entries = listOf(
                         DropdownEntry(
@@ -1246,6 +1398,7 @@ internal fun ScrcpyAllOptionsPage(
                     Column {
                         GlassSpinnerWithFallback(
                             title = stringResource(R.string.scrcpyopt_display_id),
+                            modifier = searchAnchorModifier(searchRequester("display_id"), searchState.highlightedEntryId == "display_id"),
                             summary = "--display-id",
                             items = displaySpinnerItems,
                             selectedIndex = displayDropdownIndex,
@@ -1280,6 +1433,7 @@ internal fun ScrcpyAllOptionsPage(
                         )
                         GlassArrowSlider(
                             title = stringResource(R.string.scrcpyopt_min_size_alignment),
+                            modifier = searchAnchorModifier(searchRequester("min_size_alignment"), searchState.highlightedEntryId == "min_size_alignment"),
                             summary = "--min-size-alignment",
                             value = minSizeAlignmentPresetIndex.toFloat(),
                             onValueChange = {
@@ -1313,6 +1467,7 @@ internal fun ScrcpyAllOptionsPage(
                         )
                         GlassArrowSlider(
                             title = stringResource(R.string.scrcpyopt_max_size),
+                            modifier = searchAnchorModifier(searchRequester("max_size"), searchState.highlightedEntryId == "max_size"),
                             summary = "--max-size",
                             value = maxSizePresetIndex.toFloat(),
                             onValueChange = {
@@ -1344,6 +1499,7 @@ internal fun ScrcpyAllOptionsPage(
                         )
                         GlassArrowSlider(
                             title = stringResource(R.string.scrcpyopt_max_fps),
+                            modifier = searchAnchorModifier(searchRequester("max_fps"), searchState.highlightedEntryId == "max_fps"),
                             summary = "--max-fps",
                             value = maxFpsPresetIndex.toFloat(),
                             onValueChange = { value ->
@@ -1378,6 +1534,7 @@ internal fun ScrcpyAllOptionsPage(
                     Column {
                         GlassSpinnerWithFallback(
                             title = stringResource(R.string.scrcpyopt_camera_id),
+                            modifier = searchAnchorModifier(searchRequester("camera_id"), searchState.highlightedEntryId == "camera_id"),
                             summary = "--camera-id",
                             items = cameraSpinnerItems,
                             selectedIndex = cameraDropdownIndex,
@@ -1411,8 +1568,9 @@ internal fun ScrcpyAllOptionsPage(
                             },
                         )
                         GlassDropdownPreference(
-                    backdrop = LocalPageBackdrop.current,
+                            backdrop = LocalPageBackdrop.current,
                             title = stringResource(R.string.scrcpyopt_camera_facing),
+                            modifier = searchAnchorModifier(searchRequester("camera_facing"), searchState.highlightedEntryId == "camera_facing"),
                             summary = "--camera-facing",
                             items = cameraFacingItems,
                             selectedIndex = cameraFacingIndex,
@@ -1426,6 +1584,7 @@ internal fun ScrcpyAllOptionsPage(
                         )
                         GlassSpinnerWithFallback(
                             title = stringResource(R.string.scrcpyopt_camera_size),
+                            modifier = searchAnchorModifier(searchRequester("camera_size"), searchState.highlightedEntryId == "camera_size"),
                             summary = "--camera-size",
                             items = cameraSizeSpinnerItems,
                             selectedIndex = cameraSizeDropdownIndex,
@@ -1537,6 +1696,7 @@ internal fun ScrcpyAllOptionsPage(
                         )
                         GlassArrowSlider(
                             title = stringResource(R.string.scrcpyopt_camera_fps),
+                            modifier = searchAnchorModifier(searchRequester("camera_fps"), searchState.highlightedEntryId == "camera_fps"),
                             summary = "--camera-fps",
                             value = cameraFpsPresetIndex.toFloat(),
                             onValueChange = { value ->
@@ -1566,6 +1726,7 @@ internal fun ScrcpyAllOptionsPage(
                         )
                         SwitchPreference(
                             title = stringResource(R.string.scrcpyopt_camera_high_speed),
+                            modifier = searchAnchorModifier(searchRequester("camera_high_speed"), searchState.highlightedEntryId == "camera_high_speed"),
                             summary = "--camera-high-speed",
                             checked = soBundle.cameraHighSpeed,
                             onCheckedChange = {
@@ -1576,6 +1737,7 @@ internal fun ScrcpyAllOptionsPage(
                         )
                         SwitchPreference(
                             title = stringResource(R.string.scrcpyopt_camera_torch),
+                            modifier = searchAnchorModifier(searchRequester("camera_torch"), searchState.highlightedEntryId == "camera_torch"),
                             summary = "--camera-torch",
                             checked = soBundle.cameraTorch,
                             onCheckedChange = {
@@ -1590,11 +1752,12 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
 
-        item {
+        item(key = ScrcpyOptionsSection.AudioSource.name) {
             Card {
                 GlassDropdownPreference(
                     backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_audio_source),
+                    modifier = searchAnchorModifier(searchRequester("audio_source"), searchState.highlightedEntryId == "audio_source"),
                     summary = "--audio-source",
                     items = audioSourceItems,
                     selectedIndex = audioSourceIndex,
@@ -1606,6 +1769,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_audio_dup),
+                    modifier = searchAnchorModifier(searchRequester("audio_dup"), searchState.highlightedEntryId == "audio_dup"),
                     summary = "--audio-dup",
                     checked = soBundle.audioDup,
                     onCheckedChange = {
@@ -1616,6 +1780,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_require_audio),
+                    modifier = searchAnchorModifier(searchRequester("require_audio"), searchState.highlightedEntryId == "require_audio"),
                     summary = "--require-audio",
                     checked = soBundle.requireAudio,
                     onCheckedChange = {
@@ -1627,10 +1792,11 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
 
-        item {
+        item(key = ScrcpyOptionsSection.Encoders.name) {
             Card {
                 GlassSpinnerWithFallback(
                     title = stringResource(R.string.scrcpyopt_video_encoder),
+                    modifier = searchAnchorModifier(searchRequester("video_encoder"), searchState.highlightedEntryId == "video_encoder"),
                     summary = "--video-encoder",
                     items = videoEncoderItems,
                     selectedIndex = videoEncoderIndex,
@@ -1679,6 +1845,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 GlassSpinnerWithFallback(
                     title = stringResource(R.string.scrcpyopt_audio_encoder),
+                    modifier = searchAnchorModifier(searchRequester("audio_encoder"), searchState.highlightedEntryId == "audio_encoder"),
                     summary = "--audio-encoder",
                     items = audioEncoderItems,
                     selectedIndex = audioEncoderIndex,
@@ -1728,11 +1895,12 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
 
-        if (soBundle.videoSource == "display") item {
+        if (soBundle.videoSource == "display") item(key = ScrcpyOptionsSection.DisplayExtras.name) {
             Card {
                 GlassDropdownPreference(
                     backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_ime_display_policy),
+                    modifier = searchAnchorModifier(searchRequester("ime_display_policy"), searchState.highlightedEntryId == "ime_display_policy"),
                     summary = "--display-ime-policy",
                     items = displayImePolicyItems,
                     selectedIndex = displayImePolicyIndex,
@@ -1746,6 +1914,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_vd_destroy_content),
+                    modifier = searchAnchorModifier(searchRequester("no_vd_destroy_content"), searchState.highlightedEntryId == "no_vd_destroy_content"),
                     summary = "--no-vd-destroy-content",
                     checked = !soBundle.vdDestroyContent,
                     onCheckedChange = {
@@ -1756,6 +1925,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_vd_decorations),
+                    modifier = searchAnchorModifier(searchRequester("no_vd_decorations"), searchState.highlightedEntryId == "no_vd_decorations"),
                     summary = "--no-vd-system-decorations",
                     checked = !soBundle.vdSystemDecorations,
                     onCheckedChange = {
@@ -1766,6 +1936,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_downsize_on_error),
+                    modifier = searchAnchorModifier(searchRequester("no_downsize_on_error"), searchState.highlightedEntryId == "no_downsize_on_error"),
                     summary = "--no-downsize-on-error",
                     checked = !soBundle.downsizeOnError,
                     onCheckedChange = {
@@ -1779,6 +1950,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_legacy_paste),
+                    modifier = searchAnchorModifier(searchRequester("legacy_paste"), searchState.highlightedEntryId == "legacy_paste"),
                     summary = "--legacy-paste",
                     checked = soBundle.legacyPaste,
                     onCheckedChange = {
@@ -1790,11 +1962,8 @@ internal fun ScrcpyAllOptionsPage(
                 GlassDropdownPreference(
                     backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_key_inject_mode),
-                    summary = when (keyInjectModeIndex) {
-                        1 -> "--prefer-text"
-                        2 -> "--raw-key-events"
-                        else -> stringResource(R.string.text_default)
-                    },
+                    modifier = searchAnchorModifier(searchRequester("key_inject_mode"), searchState.highlightedEntryId == "key_inject_mode"),
+                    summary = keyInjectModeSummary,
                     items = keyInjectModeItems,
                     selectedIndex = keyInjectModeIndex,
                     onSelectedIndexChange = {
@@ -1809,6 +1978,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_key_repeat),
+                    modifier = searchAnchorModifier(searchRequester("no_key_repeat"), searchState.highlightedEntryId == "no_key_repeat"),
                     summary = "--no-key-repeat",
                     checked = !soBundle.forwardKeyRepeat,
                     onCheckedChange = {
@@ -1820,6 +1990,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_clipboard_autosync),
+                    modifier = searchAnchorModifier(searchRequester("no_clipboard_autosync"), searchState.highlightedEntryId == "no_clipboard_autosync"),
                     summary = "--no-clipboard-autosync",
                     checked = !soBundle.clipboardAutosync,
                     onCheckedChange = {
@@ -1830,6 +2001,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_mouse_hover),
+                    modifier = searchAnchorModifier(searchRequester("no_mouse_hover"), searchState.highlightedEntryId == "no_mouse_hover"),
                     summary = "--no-mouse-hover",
                     checked = !soBundle.mouseHover,
                     onCheckedChange = {
@@ -1840,6 +2012,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_gamepad),
+                    modifier = searchAnchorModifier(searchRequester("gamepad"), searchState.highlightedEntryId == "gamepad"),
                     summary = "--gamepad=uhid",
                     checked = soBundle.gamepad,
                     onCheckedChange = {
@@ -1850,6 +2023,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_no_cleanup),
+                    modifier = searchAnchorModifier(searchRequester("no_cleanup"), searchState.highlightedEntryId == "no_cleanup"),
                     summary = "--no-cleanup",
                     checked = !soBundle.cleanup,
                     onCheckedChange = {
@@ -1863,6 +2037,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_flex_display),
+                    modifier = searchAnchorModifier(searchRequester("flex_display"), searchState.highlightedEntryId == "flex_display"),
                     summary = "--flex-display",
                     checked = soBundle.flexDisplay,
                     onCheckedChange = {
@@ -1876,6 +2051,7 @@ internal fun ScrcpyAllOptionsPage(
                 )
                 SwitchPreference(
                     title = stringResource(R.string.scrcpyopt_ignore_video_encoder_constraints),
+                    modifier = searchAnchorModifier(searchRequester("ignore_video_encoder_constraints"), searchState.highlightedEntryId == "ignore_video_encoder_constraints"),
                     summary = "--ignore-video-encoder-constraints",
                     checked = soBundle.ignoreVideoEncoderConstraints,
                     onCheckedChange = {
@@ -1887,10 +2063,11 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
 
-        if (soBundle.videoSource == "display") item {
+        if (soBundle.videoSource == "display") item(key = ScrcpyOptionsSection.StartApp.name) {
             Card {
                 GlassSpinnerWithFallback(
                     title = stringResource(R.string.scrcpyopt_start_app),
+                    modifier = searchAnchorModifier(searchRequester("start_app"), searchState.highlightedEntryId == "start_app"),
                     summary = "--start-app",
                     items = appDropdownItems,
                     selectedIndex = appDropdownIndex,
@@ -1970,7 +2147,7 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
 
-        if (soBundle.videoSource == "display") item {
+        if (soBundle.videoSource == "display") item(key = ScrcpyOptionsSection.NewDisplay.name) {
             Card {
                 Column(
                     modifier = Modifier.padding(vertical = UiSpacing.Large),
@@ -2119,7 +2296,7 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
 
-        if (soBundle.videoSource == "display") item {
+        if (soBundle.videoSource == "display") item(key = ScrcpyOptionsSection.Crop.name) {
             Card {
                 Column(
                     modifier = Modifier.padding(vertical = UiSpacing.Large),
@@ -2246,11 +2423,12 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
 
-        item {
+        item(key = ScrcpyOptionsSection.LogLevel.name) {
             Card {
                 GlassDropdownPreference(
                     backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_log_level),
+                    modifier = searchAnchorModifier(searchRequester("log_level"), searchState.highlightedEntryId == "log_level"),
                     summary = "--verbosity",
                     items = logLevelItems,
                     selectedIndex = logLevelIndex,
@@ -2263,6 +2441,7 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
 
+    }
     }
 
     DisposableEffect(Unit) {

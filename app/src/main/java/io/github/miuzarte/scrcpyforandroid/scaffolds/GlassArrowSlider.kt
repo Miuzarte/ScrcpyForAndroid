@@ -63,6 +63,7 @@ fun GlassArrowSlider(
     inputFilter: (String) -> String = { text -> text.filter { it.isDigit() || it == '.' } },
     inputValueRange: ClosedFloatingPointRange<Float>? = null,
     onInputConfirm: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
 
@@ -70,6 +71,7 @@ fun GlassArrowSlider(
     var holdArrow by remember { mutableStateOf(false) }
 
     ArrowPreference(
+        modifier = modifier,
         title = title,
         summary = summary,
         onClick = {
@@ -152,6 +154,7 @@ fun GlassArrowSlider(
     inputFilter: (String) -> String = { text -> text.filter { it.isDigit() || it == '.' } },
     inputValueRange: ClosedFloatingPointRange<Float>? = null,
     onInputConfirm: (String, String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
 
@@ -165,6 +168,7 @@ fun GlassArrowSlider(
     }
 
     ArrowPreference(
+        modifier = modifier,
         title = title,
         summary = summary,
         onClick = {

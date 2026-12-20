@@ -509,6 +509,7 @@
     <string name="profile_new_name">New Profile</string>
     <string name="scrcpyopt_title">All Parameters</string>
     <string name="scrcpyopt_cd_profile_manage">Profile Management</string>
+    <string name="scrcpyopt_cd_search">Search options</string>
     <string name="scrcpyopt_manage_profiles">Manage Profiles</string>
     <string name="scrcpyopt_new_profile">New Profile</string>
     <string name="scrcpyopt_rename_profile">Rename Profile</string>

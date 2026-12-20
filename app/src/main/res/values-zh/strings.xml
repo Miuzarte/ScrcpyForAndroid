@@ -508,6 +508,7 @@
     <string name="profile_new_name">新配置</string>
     <string name="scrcpyopt_title">所有参数</string>
     <string name="scrcpyopt_cd_profile_manage">配置管理</string>
+    <string name="scrcpyopt_cd_search">搜索选项</string>
     <string name="scrcpyopt_manage_profiles">管理配置</string>
     <string name="scrcpyopt_new_profile">新建配置</string>
     <string name="scrcpyopt_rename_profile">重命名配置</string>
