@@ -32,6 +32,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import io.github.miuzarte.scrcpyforandroid.NativeCoreFacade
 import io.github.miuzarte.scrcpyforandroid.R
+import io.github.miuzarte.scrcpyforandroid.VideoSurfaceRole
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.password.rememberPasswordPickerEntries
 import io.github.miuzarte.scrcpyforandroid.scrcpy.*
@@ -252,6 +253,7 @@ fun FullscreenControlScreen(
 
     LaunchedEffect(currentSession?.width, currentSession?.height) {
         val session = currentSession ?: return@LaunchedEffect
+        if (session.width <= 0 || session.height <= 0) return@LaunchedEffect
         onVideoSizeChanged(session.width, session.height)
     }
 
@@ -794,6 +796,7 @@ fun FullscreenControlPage(
                         )
                     },
                 session = session,
+                surfaceRole = VideoSurfaceRole.FULLSCREEN,
                 imeRequestToken = imeRequestToken,
                 onImeCommitText = onImeCommitText,
                 onImeDeleteSurroundingText = { beforeLength, afterLength ->

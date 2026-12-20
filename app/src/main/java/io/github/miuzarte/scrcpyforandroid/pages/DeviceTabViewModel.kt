@@ -41,6 +41,7 @@ private const val ADB_AUTO_RECONNECT_DISCOVER_TIMEOUT_MS = 2_000L
 private const val ADB_AUTO_RECONNECT_RETRY_INTERVAL_MS = 2_000L
 private const val ADB_TCP_PROBE_TIMEOUT_MS = 500
 private const val ADB_HEALTH_CHECK_INTERVAL_MS = 3_000L
+private const val FULLSCREEN_SESSION_SIZE_TIMEOUT_MS = 3_000L
 private const val TAG = "DeviceTabViewModel"
 
 // 扫码配对: 手机停留在扫码页期间服务才存在, 因此由客户端决定整体等待预算
@@ -800,7 +801,25 @@ internal class DeviceTabViewModel(
         if ((resolvedOptions.fullscreen || openFullscreen) &&
             resolvedOptions.video && resolvedOptions.videoPlayback
         ) {
-            _fullscreenRequests.trySend(Unit)
+            val readySession = withTimeoutOrNull(FULLSCREEN_SESSION_SIZE_TIMEOUT_MS) {
+                scrcpy.currentSessionState.first { state ->
+                    state != null && state.width > 0 && state.height > 0
+                }
+            }
+            if (readySession != null) {
+                Log.i(
+                    TAG,
+                    "startScrcpySession(): video size ready ${readySession.width}x${readySession.height}",
+                )
+                _fullscreenRequests.trySend(Unit)
+            } else {
+                val current = scrcpy.currentSessionState.value
+                Log.w(
+                    TAG,
+                    "startScrcpySession(): timed out waiting for video size, sessionActive=${current != null}",
+                )
+                if (current != null) _fullscreenRequests.trySend(Unit)
+            }
         }
         if (resolvedOptions.disableScreensaver) AppScreenOn.acquire()
         connectionController.markScrcpyStarted()

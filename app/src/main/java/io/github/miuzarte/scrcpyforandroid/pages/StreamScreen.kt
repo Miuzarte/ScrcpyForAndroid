@@ -15,8 +15,6 @@ import io.github.miuzarte.scrcpyforandroid.services.LocalSnackbarController
 import io.github.miuzarte.scrcpyforandroid.services.SnackbarController
 import io.github.miuzarte.scrcpyforandroid.storage.Storage
 import io.github.miuzarte.scrcpyforandroid.ui.createThemeController
-import io.github.miuzarte.scrcpyforandroid.widgets.VideoOutputTarget
-import io.github.miuzarte.scrcpyforandroid.widgets.VideoOutputTargetState
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -30,12 +28,6 @@ fun StreamScreen(activity: StreamActivity) {
     var pipSourceRectHint by remember { mutableStateOf<Rect?>(null) }
     var lastPipAspectRatio by remember { mutableStateOf<Rational?>(null) }
     var lastPipOrientationLandscape by remember { mutableStateOf<Boolean?>(null) }
-
-    DisposableEffect(isInPip) {
-        onDispose {
-            VideoOutputTargetState.set(VideoOutputTarget.PREVIEW)
-        }
-    }
 
     val currentSession by scrcpy.currentSessionState.collectAsState()
 
@@ -155,7 +147,7 @@ fun FullscreenControlRoute(
         onBack = onBack,
         isInPip = isInPip,
         onVideoSizeChanged = { width, height ->
-            if (!isInPip) {
+            if (!isInPip && width > 0 && height > 0) {
                 activity?.requestedOrientation =
                     fullscreenRequestedOrientation(
                         width = width,

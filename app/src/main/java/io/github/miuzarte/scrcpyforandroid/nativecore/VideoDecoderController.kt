@@ -116,8 +116,8 @@ internal class VideoDecoderController(
     /**
      * Attach the display surface to the renderer. Does not touch the decoder directly.
      */
-    fun attachDisplaySurface(surface: Surface) {
-        renderer.attachDisplaySurface(surface)
+    fun attachDisplaySurface(surface: Surface, width: Int, height: Int) {
+        renderer.attachDisplaySurface(surface, width, height)
     }
 
     /**

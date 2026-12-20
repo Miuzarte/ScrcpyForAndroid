@@ -43,6 +43,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.miuzarte.scrcpyforandroid.NativeCoreFacade
+import io.github.miuzarte.scrcpyforandroid.VideoSurfaceRole
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.ScrcpyPresets
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
@@ -62,6 +63,8 @@ import io.github.miuzarte.scrcpyforandroid.storage.Storage.scrcpyOptions
 import io.github.miuzarte.scrcpyforandroid.ui.confirm
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import top.yukonga.miuix.kmp.basic.*
@@ -267,7 +270,6 @@ internal fun PreviewCard(
         if (previewControlsVisible) 1f else 0f,
         label = "preview-controls",
     )
-    val lifecycleOwner = LocalLifecycleOwner.current
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
 
     LaunchedEffect(autoBringIntoView) {
@@ -304,27 +306,9 @@ internal fun PreviewCard(
 
     }
 
-    DisposableEffect(lifecycleOwner) {
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            VideoOutputTargetState.set(VideoOutputTarget.PREVIEW)
-        }
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> VideoOutputTargetState.set(VideoOutputTarget.PREVIEW)
-                Lifecycle.Event.ON_STOP ->
-                    if (VideoOutputTargetState.current.value == VideoOutputTarget.PREVIEW)
-                        VideoOutputTargetState.set(VideoOutputTarget.NONE)
-
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
+    DisposableEffect(Unit) {
         onDispose {
             onTouchActiveChanged(false)
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            if (VideoOutputTargetState.current.value == VideoOutputTarget.PREVIEW) {
-                VideoOutputTargetState.set(VideoOutputTarget.NONE)
-            }
         }
     }
 
@@ -385,6 +369,7 @@ internal fun PreviewCard(
                     ScrcpyVideoSurface(
                         modifier = Modifier.fillMaxSize(),
                         session = sessionInfo,
+                        surfaceRole = VideoSurfaceRole.PREVIEW,
                         imeRequestToken = imeRequestToken,
                         onImeCommitText = onImeCommitText,
                         onImeDeleteSurroundingText = onImeDeleteSurroundingText,
@@ -970,6 +955,7 @@ private fun PairingDialog(
 fun ScrcpyVideoSurface(
     modifier: Modifier,
     session: Scrcpy.Session.SessionInfo?,
+    surfaceRole: VideoSurfaceRole,
     imeRequestToken: Int = 0,
     onImeCommitText: (suspend (String) -> Unit)? = null,
     onImeDeleteSurroundingText: (suspend (beforeLength: Int, afterLength: Int) -> Unit)? = null,
@@ -980,21 +966,17 @@ fun ScrcpyVideoSurface(
 ) {
 
     val taskScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
-    val scope = rememberCoroutineScope()
     val imeInputMutex = remember { Mutex() }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    var isLifecycleStarted by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
     var currentSurface by remember { mutableStateOf<Surface?>(null) }
+    var surfaceSize by remember { mutableStateOf(IntSize.Zero) }
     var currentSurfaceView by remember { mutableStateOf<ScrcpyInputSurfaceView?>(null) }
 
     val latestSession by rememberUpdatedState(session)
-
-    LaunchedEffect(session, currentSurface) {
-        val surface = currentSurface ?: return@LaunchedEffect
-        if (session != null && surface.isValid) {
-            NativeCoreFacade.attachVideoSurface(surface)
-        }
-    }
 
     LaunchedEffect(session?.width, session?.height, currentSurfaceView) {
         val surfaceView = currentSurfaceView ?: return@LaunchedEffect
@@ -1016,26 +998,12 @@ fun ScrcpyVideoSurface(
         currentSurfaceView?.setGamepadCaptureEnabled(gamepadCaptureEnabled)
     }
 
-    DisposableEffect(lifecycleOwner, session, currentSurface) {
-        val surface = currentSurface
-        if (
-            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
-            session != null &&
-            surface != null &&
-            surface.isValid
-        ) {
-            scope.launch {
-                NativeCoreFacade.attachVideoSurface(surface)
-            }
-        }
+    DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) {
-                val surface = currentSurface
-                if (session != null && surface != null && surface.isValid) {
-                    scope.launch {
-                        NativeCoreFacade.attachVideoSurface(surface)
-                    }
-                }
+            when (event) {
+                Lifecycle.Event.ON_START -> isLifecycleStarted = true
+                Lifecycle.Event.ON_STOP -> isLifecycleStarted = false
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -1044,13 +1012,24 @@ fun ScrcpyVideoSurface(
         }
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            val surface = currentSurface
-            if (surface != null) {
-                taskScope.launch {
-                    NativeCoreFacade.detachVideoSurface(surface)
+    val hasSession = session != null
+    LaunchedEffect(hasSession, currentSurface, surfaceRole, isLifecycleStarted) {
+        val surface = currentSurface
+        if (!hasSession || surface == null || !isLifecycleStarted) return@LaunchedEffect
+        try {
+            snapshotFlow { surfaceSize }
+                .filter { it.width > 0 && it.height > 0 }
+                .collect { size ->
+                    NativeCoreFacade.attachVideoSurface(
+                        surface = surface,
+                        width = size.width,
+                        height = size.height,
+                        role = surfaceRole,
+                    )
                 }
+        } finally {
+            withContext(NonCancellable) {
+                NativeCoreFacade.detachVideoSurface(surface)
             }
         }
     }
@@ -1101,12 +1080,13 @@ fun ScrcpyVideoSurface(
                         override fun surfaceCreated(holder: SurfaceHolder) {
                             val newSurface = holder.surface
                             if (!newSurface.isValid) return
-                            currentSurface = newSurface
-                            // Register immediately when surface becomes available
-                            if (latestSession != null) {
-                                scope.launch {
-                                    NativeCoreFacade.attachVideoSurface(newSurface)
-                                }
+                            val activeSession = latestSession
+                            if (
+                                activeSession != null &&
+                                activeSession.width > 0 &&
+                                activeSession.height > 0
+                            ) {
+                                holder.setFixedSize(activeSession.width, activeSession.height)
                             }
                         }
 
@@ -1118,23 +1098,13 @@ fun ScrcpyVideoSurface(
                         ) {
                             if (width <= 0 || height <= 0) return
                             if (!holder.surface.isValid) return
-                            val surface = holder.surface
-                            currentSurface = surface
-                            if (latestSession != null) {
-                                scope.launch {
-                                    NativeCoreFacade.attachVideoSurface(surface)
-                                }
-                            }
+                            currentSurface = holder.surface
+                            surfaceSize = IntSize(width, height)
                         }
 
                         override fun surfaceDestroyed(holder: SurfaceHolder) {
-                            val surface = currentSurface
-                            if (surface != null) {
-                                taskScope.launch {
-                                    NativeCoreFacade.detachVideoSurface(surface)
-                                }
-                                currentSurface = null
-                            }
+                            currentSurface = null
+                            surfaceSize = IntSize.Zero
                         }
                     },
                 )

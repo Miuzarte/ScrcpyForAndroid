@@ -33,6 +33,8 @@ class PersistentVideoRenderer {
     private var displayEglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
     private var displaySurface: Surface? = null
     private var displaySurfaceId: Int? = null
+    private var displaySurfaceWidth = 0
+    private var displaySurfaceHeight = 0
     private var recordEglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
     private var recordSurface: Surface? = null
     private var recordSurfaceId: Int? = null
@@ -99,8 +101,19 @@ class PersistentVideoRenderer {
         return result ?: error("failed to recreate decoder surface")
     }
 
+    fun recreateDecoderSurfaceForNewSession() {
+        if (!initialized || released) return
+        recreateDecoderSurface()
+    }
+
     private fun recreateDecoderSurfaceLocked() {
         Log.i(tag, "recreateDecoderSurfaceLocked(): rebuilding decoder surface")
+        EGL14.eglMakeCurrent(
+            eglDisplay,
+            eglPbufferSurface,
+            eglPbufferSurface,
+            eglContext,
+        )
 
         // Tear down old decoder-side resources. drawFrame() won't run concurrently
         // because we're on the same HandlerThread.
@@ -134,16 +147,43 @@ class PersistentVideoRenderer {
         Log.i(tag, "recreateDecoderSurfaceLocked(): decoder surface rebuilt, texture=$oesTextureId")
     }
 
-    fun attachDisplaySurface(surface: Surface) {
+    fun attachDisplaySurface(surface: Surface, width: Int, height: Int) {
         ensureInitialized()
         val newId = System.identityHashCode(surface)
-        if (displaySurfaceId == newId) return
-        Log.i(tag, "attachDisplaySurface(): request surfaceId=$newId old=${displaySurfaceId}")
+        val requestedWidth = width.coerceAtLeast(1)
+        val requestedHeight = height.coerceAtLeast(1)
+        Log.i(
+            tag,
+            "attachDisplaySurface(): request surfaceId=$newId " +
+                    "size=${requestedWidth}x$requestedHeight old=${displaySurfaceId}",
+        )
         handler.post {
             if (released || !surface.isValid) return@post
+            if (
+                displaySurfaceId == newId &&
+                displaySurface === surface &&
+                displayEglSurface !== EGL14.EGL_NO_SURFACE
+            ) {
+                if (
+                    displaySurfaceWidth != requestedWidth ||
+                    displaySurfaceHeight != requestedHeight
+                ) {
+                    displaySurfaceWidth = requestedWidth
+                    displaySurfaceHeight = requestedHeight
+                    Log.i(
+                        tag,
+                        "attachDisplaySurface(): update viewport surfaceId=$newId " +
+                                "size=${requestedWidth}x$requestedHeight",
+                    )
+                    drawFrame()
+                }
+                return@post
+            }
             releaseDisplaySurfaceLocked()
             displaySurface = surface
             displaySurfaceId = newId
+            displaySurfaceWidth = requestedWidth
+            displaySurfaceHeight = requestedHeight
             displayEglSurface = EGL14.eglCreateWindowSurface(
                 eglDisplay,
                 eglConfig,
@@ -151,7 +191,11 @@ class PersistentVideoRenderer {
                 intArrayOf(EGL14.EGL_NONE),
                 0,
             )
-            Log.i(tag, "attachDisplaySurface(): attached surfaceId=$newId")
+            Log.i(
+                tag,
+                "attachDisplaySurface(): attached surfaceId=$newId " +
+                        "size=${requestedWidth}x$requestedHeight",
+            )
             drawFrame()
         }
     }
@@ -376,21 +420,21 @@ class PersistentVideoRenderer {
         }
 
         if (displayEglSurface != EGL14.EGL_NO_SURFACE) {
-            val width = IntArray(1)
-            val height = IntArray(1)
-            EGL14.eglQuerySurface(eglDisplay, displayEglSurface, EGL14.EGL_WIDTH, width, 0)
-            EGL14.eglQuerySurface(eglDisplay, displayEglSurface, EGL14.EGL_HEIGHT, height, 0)
-            renderToSurface(
-                eglSurface = displayEglSurface,
-                width = width[0].coerceAtLeast(1),
-                height = height[0].coerceAtLeast(1),
-            )
-            val rendered = frameRenderedCount.incrementAndGet()
-            if (rendered == 1L || rendered % 120L == 0L) {
-                Log.i(
-                    tag,
-                    "drawFrame(): rendered=$rendered consumed=${frameConsumedCount.get()} available=${frameAvailableCount.get()} viewport=${width[0]}x${height[0]}",
+            if (displaySurfaceWidth > 0 && displaySurfaceHeight > 0) {
+                renderToSurface(
+                    eglSurface = displayEglSurface,
+                    width = displaySurfaceWidth,
+                    height = displaySurfaceHeight,
                 )
+                val rendered = frameRenderedCount.incrementAndGet()
+                if (rendered == 1L || rendered % 120L == 0L) {
+                    Log.i(
+                        tag,
+                        "drawFrame(): rendered=$rendered consumed=${frameConsumedCount.get()} " +
+                                "available=${frameAvailableCount.get()} " +
+                                "viewport=${displaySurfaceWidth}x${displaySurfaceHeight}",
+                    )
+                }
             }
         }
     }
@@ -405,6 +449,8 @@ class PersistentVideoRenderer {
         }
         displaySurface = null
         displaySurfaceId = null
+        displaySurfaceWidth = 0
+        displaySurfaceHeight = 0
     }
 
     private fun releaseRecordSurfaceLocked() {

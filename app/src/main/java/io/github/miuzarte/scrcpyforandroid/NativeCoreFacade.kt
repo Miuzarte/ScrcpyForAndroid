@@ -16,6 +16,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** 显示 Surface 的归属方, 数值越大越优先占用输出目标 */
+enum class VideoSurfaceRole(val priority: Int) {
+    PREVIEW(0),
+    FULLSCREEN(1),
+}
+
 /**
  * Facade that centralizes video rendering and decoder management.
  *
@@ -40,6 +46,21 @@ object NativeCoreFacade {
 
     @Volatile
     private var activeSurfaceId: Int? = null
+
+    private var activeSurfaceWidth = 0
+    private var activeSurfaceHeight = 0
+
+    private data class RegisteredVideoSurface(
+        val id: Int,
+        val surface: Surface,
+        val width: Int,
+        val height: Int,
+        val role: VideoSurfaceRole,
+        val order: Long,
+    )
+
+    private val registeredVideoSurfaces = linkedMapOf<Int, RegisteredVideoSurface>()
+    private var nextSurfaceRegistrationOrder = 0L
 
     @Volatile
     private var recordingSurfaceAttached = false
@@ -66,69 +87,130 @@ object NativeCoreFacade {
 
     suspend fun close() {
         sessionLifecycleMutex.withLock {
+            registeredVideoSurfaces.clear()
+            activeSurfaceId = null
+            activeSurfaceWidth = 0
+            activeSurfaceHeight = 0
             controller.releaseAll()
             renderer.release()
         }
     }
 
     /**
-     * Register the current rendering [surface].
+     * 注册可显示的 [surface], 按 [VideoSurfaceRole.priority] 选择当前输出目标
      *
-     * - If the surface is already active and the decoder exists, this is a no-op.
-     * - If a decoder exists but cannot switch output surface, a new decoder is created
-     *   and bound to the supplied surface.
+     * 高优先级 Surface 不会被后注册的低优先级 Surface 抢占
+     * 同一 Surface 以新尺寸再次注册时更新渲染 viewport 并重画
      */
-    suspend fun attachVideoSurface(surface: Surface) {
+    suspend fun attachVideoSurface(
+        surface: Surface,
+        width: Int,
+        height: Int,
+        role: VideoSurfaceRole,
+    ) {
         sessionLifecycleMutex.withLock {
-            if (!surface.isValid) {
-                Log.w(TAG, "attachVideoSurface(): skip invalid surface")
-                return
-            }
             val newId = System.identityHashCode(surface)
-            if (activeSurfaceId == newId && controller.isDecoderUsable()) {
-                return
-            }
-            Log.i(TAG, "attachVideoSurface(): surfaceId=$newId oldSurfaceId=$activeSurfaceId")
-            activeSurfaceId = newId
-            controller.attachDisplaySurface(surface)
-            val session = controller.getCurrentSessionInfo() ?: return
-            if (controller.isDecoderUsable()) {
-                Log.i(TAG, "attachVideoSurface(): try switch decoder output to persistent surface")
-                if (controller.trySwitchDecoderSurface()) {
-                    return
+            if (!surface.isValid || width <= 0 || height <= 0) {
+                val removed = registeredVideoSurfaces.remove(newId)
+                Log.w(
+                    TAG,
+                    "attachVideoSurface(): skip invalid surfaceId=$newId " +
+                            "valid=${surface.isValid} size=${width}x$height removed=$removed",
+                )
+                if (removed != null || activeSurfaceId == newId) {
+                    updateActiveVideoSurface("invalid-attach")
                 }
+                return@withLock
             }
-            controller.ensureDecoder(session)
+            val existing = registeredVideoSurfaces[newId]
+            val order = existing?.order ?: ++nextSurfaceRegistrationOrder
+            registeredVideoSurfaces[newId] = RegisteredVideoSurface(
+                id = newId,
+                surface = surface,
+                width = width,
+                height = height,
+                role = role,
+                order = order,
+            )
+            Log.i(
+                TAG,
+                "attachVideoSurface(): request surfaceId=$newId role=$role " +
+                        "size=${width}x$height registered=${registeredVideoSurfaces.size} " +
+                        "active=$activeSurfaceId",
+            )
+            updateActiveVideoSurface("attach")
         }
     }
 
     /**
-     * Unregister the active rendering [surface].
+     * 注销 [surface]; 若它是当前输出目标, 回退到仍有效的最高优先级 Surface
      *
-     * - If a stale surface reference is supplied (identity mismatch), the request is ignored.
-     * - When [releaseDecoder] is false, only the active display target is cleared so a future
-     *   surface can attempt to rebind via `setOutputSurface()`.
-     * - When [releaseDecoder] is true, the current decoder is also released because the backing
-     *   surface is being destroyed for real.
+     * 非活动 Surface 的注销不会影响当前输出
      */
     suspend fun detachVideoSurface(surface: Surface? = null, releaseDecoder: Boolean = false) {
         sessionLifecycleMutex.withLock {
-            val currentId = activeSurfaceId
             val requestId = surface?.let { System.identityHashCode(it) }
-            if (requestId != null && currentId != null && requestId != currentId) {
-                Log.i(
-                    TAG,
-                    "detachVideoSurface(): skip stale request requestSurfaceId=$requestId currentSurfaceId=$currentId",
-                )
-                return
-            }
+            val removedId = if (surface == null) activeSurfaceId else requestId
+            val removed = removedId?.let { registeredVideoSurfaces.remove(it) }
             Log.i(
                 TAG,
-                "detachVideoSurface(): surfaceId=$requestId releaseDecoder=$releaseDecoder",
+                "detachVideoSurface(): request surfaceId=$requestId removed=${removed?.id} " +
+                        "role=${removed?.role} active=$activeSurfaceId releaseDecoder=$releaseDecoder",
             )
-            activeSurfaceId = null
-            controller.detachDisplaySurface(surface, releaseDecoder)
+            if (removed == null && requestId != null && requestId != activeSurfaceId) {
+                return
+            }
+            updateActiveVideoSurface("detach")
+            if (releaseDecoder && activeSurfaceId == null) {
+                controller.releaseAll()
+            }
         }
+    }
+
+    private fun updateActiveVideoSurface(reason: String) {
+        val selected = registeredVideoSurfaces.values
+            .filter { it.surface.isValid }
+            .maxWithOrNull(
+                compareBy<RegisteredVideoSurface> { it.role.priority }
+                    .thenBy { it.order },
+            )
+        if (selected == null) {
+            val previous = activeSurfaceId
+            activeSurfaceId = null
+            activeSurfaceWidth = 0
+            activeSurfaceHeight = 0
+            if (previous != null) {
+                Log.i(TAG, "activateVideoSurface(): reason=$reason clear previous=$previous")
+                controller.detachDisplaySurface(null, releaseDecoder = false)
+            }
+            return
+        }
+        val sameSurface = selected.id == activeSurfaceId
+        if (sameSurface &&
+            selected.width == activeSurfaceWidth &&
+            selected.height == activeSurfaceHeight
+        ) {
+            return
+        }
+        val previous = activeSurfaceId
+        activeSurfaceId = selected.id
+        activeSurfaceWidth = selected.width
+        activeSurfaceHeight = selected.height
+        Log.i(
+            TAG,
+            "activateVideoSurface(): reason=$reason surfaceId=${selected.id} role=${selected.role} " +
+                    "size=${selected.width}x${selected.height} previous=$previous",
+        )
+        controller.attachDisplaySurface(selected.surface, selected.width, selected.height)
+        if (sameSurface) return
+        val session = controller.getCurrentSessionInfo() ?: return
+        if (controller.isDecoderUsable()) {
+            Log.i(TAG, "activateVideoSurface(): try switch decoder output to persistent surface")
+            if (controller.trySwitchDecoderSurface()) {
+                return
+            }
+        }
+        controller.ensureDecoder(session)
     }
 
     suspend fun attachRecordingSurface(
@@ -187,6 +269,11 @@ object NativeCoreFacade {
         isRestarting = false
         controller.releaseAll()
         controller.resetBootstrap()
+        runCatching {
+            renderer.recreateDecoderSurfaceForNewSession()
+        }.onFailure { error ->
+            Log.w(TAG, "onScrcpySessionStarted(): reset decoder surface failed", error)
+        }
         if (activeSurfaceId != null || recordingSurfaceAttached) {
             // v4.0: width/height come from first video session packet, not from initial metadata
             if (session.width > 0 && session.height > 0) {
