@@ -619,6 +619,15 @@ private fun TerminalOutputBottomSheet(
     onDismissRequest: () -> Unit,
     onCopyAll: () -> Unit,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    DisposableEffect(show, snackbarHostState) {
+        if (!show) {
+            onDispose {}
+        } else {
+            val unregister = AppRuntime.registerSnackbarHostState(snackbarHostState)
+            onDispose { unregister() }
+        }
+    }
     GlassBottomSheet(
         show = show,
         backdrop = LocalPageBackdrop.current,
@@ -633,23 +642,29 @@ private fun TerminalOutputBottomSheet(
             }
         },
     ) {
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(2f / 3f),
         ) {
-            item {
-                GlassTextField(
-                    value = output.ifBlank { stringResource(R.string.terminal_no_output) },
-                    onValueChange = {},
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = UiSpacing.PageVertical),
-                    readOnly = true,
-                    label = stringResource(R.string.terminal_output_label),
-                    useLabelAsPlaceholder = true,
-                )
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                item {
+                    GlassTextField(
+                        value = output.ifBlank { stringResource(R.string.terminal_no_output) },
+                        onValueChange = {},
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = UiSpacing.PageVertical),
+                        readOnly = true,
+                        label = stringResource(R.string.terminal_output_label),
+                        useLabelAsPlaceholder = true,
+                    )
+                }
             }
+            SnackbarHost(
+                state = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 }

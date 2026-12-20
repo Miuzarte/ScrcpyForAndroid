@@ -23,7 +23,23 @@ fun StreamScreen(activity: StreamActivity) {
     val scrcpy = remember { AppRuntime.scrcpy!! }
     val asBundle by Storage.appSettings.bundleState.collectAsState()
 
-    val isInPip by activity.pipModeState.collectAsState()
+    var isInPip by remember(activity) {
+        mutableStateOf(activity.isInPictureInPictureMode || activity.pipModeState.value)
+    }
+    LaunchedEffect(activity) {
+        activity.pipModeState.collect { pipMode ->
+            isInPip = pipMode || activity.isInPictureInPictureMode
+        }
+    }
+    DisposableEffect(activity) {
+        val observer = LifecycleEventObserver { _, _ ->
+            isInPip = activity.isInPictureInPictureMode || activity.pipModeState.value
+        }
+        activity.lifecycle.addObserver(observer)
+        onDispose {
+            activity.lifecycle.removeObserver(observer)
+        }
+    }
 
     var pipSourceRectHint by remember { mutableStateOf<Rect?>(null) }
     var lastPipAspectRatio by remember { mutableStateOf<Rational?>(null) }

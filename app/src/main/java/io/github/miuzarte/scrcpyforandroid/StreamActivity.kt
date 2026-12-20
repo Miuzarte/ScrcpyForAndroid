@@ -5,6 +5,7 @@ import android.app.PictureInPictureUiState
 import android.app.RemoteAction
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -25,8 +26,7 @@ class StreamActivity: LocalizedActivity() {
     private val pipActionReceiver = PictureInPictureActionReceiver()
     private var isPipActionReceiverRegistered = false
 
-    // 是否处于 pip
-    // 回到全屏时会因重建而变回初始值
+    // 是否处于 pip, 重建时从 Activity 真实状态恢复
     private val _pipModeState = MutableStateFlow(false)
     val pipModeState: StateFlow<Boolean> = _pipModeState
 
@@ -43,6 +43,7 @@ class StreamActivity: LocalizedActivity() {
     // 都会重建 activity
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        _pipModeState.value = isInPictureInPictureMode
         currentActivityRef = WeakReference(this)
         AppScreenOn.register(window)
 
@@ -109,13 +110,22 @@ class StreamActivity: LocalizedActivity() {
     }
      */
 
-    //- onPictureInPictureModeChanged
+    //+ onPictureInPictureModeChanged
     //+ onPictureInPictureUiStateChanged
     //- onUserLeaveHint
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration,
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        _pipModeState.value = isInPictureInPictureMode
+    }
 
     override fun onPictureInPictureUiStateChanged(pipState: PictureInPictureUiState) {
         super.onPictureInPictureUiStateChanged(pipState)
 
+        // 兜底: 部分系统仅回调 UI 状态变化
         _pipModeState.value = true
 
         /*

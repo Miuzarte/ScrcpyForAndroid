@@ -54,7 +54,12 @@ class MainActivity: LocalizedActivity() {
     override fun onResume() {
         super.onResume()
         applyMainOrientationPolicy()
-        StreamActivity.dismissActivePictureInPicture()
+        // ColorOS 17 进入画中画时可能额外 resume 主界面, 此时不能关闭刚建立的画中画
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) StreamActivity.dismissActivePictureInPicture()
     }
 
     override fun onDestroy() {
