@@ -27,8 +27,8 @@
   <img src="https://github.com/user-attachments/assets/b960b8b4-a359-4ce2-8db9-d30a2eecd4f4" height="300" alt="Devices" />
   <img src="https://github.com/user-attachments/assets/109a0c43-98b0-49ac-8caa-cc86251392a6" height="300" alt="Paring" />
   <img src="https://github.com/user-attachments/assets/aa4a4d09-fc4a-4604-b332-64ae2137b1af" height="300" alt="Streaming" />
-  <img src="https://github.com/user-attachments/assets/9387399b-deb4-4807-8136-52d4d5a009b6" height="300" alt="Recent Tasks" />
-  <img src="https://github.com/user-attachments/assets/fd1b6717-39fd-4f34-87d7-fdd52117f973" height="300" alt="Scrcpy All Options" />
+  <img src="https://github.com/user-attachments/assets/3e8628bb-9c3e-488e-8e5a-92184e042408" height="300" alt="Recent Tasks" />
+  <img src="https://github.com/user-attachments/assets/f36fc13d-c06e-41a4-a41a-45ef8a20e448" height="300" alt="Scrcpy All Options" />
   <img src="https://github.com/user-attachments/assets/ca3ee7c1-5190-4ae8-bfb8-5dae6710c1b1" height="300" alt="Terminal" />
   <img src="https://github.com/user-attachments/assets/8a33e56e-e2c3-44f9-948d-79c7f9765642" height="300" alt="Files" />
   <img src="https://github.com/user-attachments/assets/6abf3e47-b15c-41c1-9549-35c05cf84e14" height="300" alt="Settings" />
