@@ -2,8 +2,7 @@ package io.github.miuzarte.scrcpyforandroid.miuix
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,9 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,12 +26,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import kotlinx.coroutines.delay
@@ -38,6 +41,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
@@ -45,7 +49,14 @@ import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixIndication
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 
 @Composable
@@ -209,41 +220,78 @@ private fun SpinnerEntryItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val contentColor = MiuixTheme.colorScheme.onSurfaceContainer
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceContainerVariant
-    val titleColor =
-        when {
-            !entry.enabled -> contentColor.copy(alpha = 0.4f)
-            selected -> MiuixTheme.colorScheme.primary
-            else -> contentColor
+    val pressedColor = GlassPopupDefaults.itemPressedColor()
+    val interactionSource = remember { MutableInteractionSource() }
+    val itemIndication =
+        remember(pressedColor) {
+            MiuixIndication(
+                color = pressedColor.copy(alpha = 1f),
+                pressAlpha = pressedColor.alpha,
+            )
         }
-    val disabled = !entry.enabled
+    val color =
+        when {
+            !entry.enabled -> MiuixTheme.colorScheme.onSurfaceContainer.copy(alpha = 0.4f)
+            selected -> MiuixTheme.colorScheme.primary
+            else -> MiuixTheme.colorScheme.onSurfaceContainer
+        }
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(enabled = !disabled, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .heightIn(min = GlassPopupDefaults.ItemMinHeight)
+                .padding(horizontal = GlassPopupDefaults.ItemPressInset)
+                .squircleClip(GlassPopupDefaults.ItemPressRadius)
+                .selectable(
+                    selected = selected,
+                    enabled = entry.enabled,
+                    interactionSource = interactionSource,
+                    indication = itemIndication,
+                ) {
+                    onClick()
+                }
+                .padding(
+                    horizontal =
+                        GlassPopupDefaults.ItemPaddingHorizontal -
+                            GlassPopupDefaults.ItemPressInset,
+                    vertical = GlassPopupDefaults.ItemPaddingVertical,
+                ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        entry.icon?.invoke(Modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp))
-        Column(modifier = Modifier.weight(1f).widthIn(min = 0.dp)) {
-            entry.title?.let {
-                Text(
-                    text = it,
-                    color = titleColor,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = MiuixTheme.textStyles.body1.fontSize,
-                )
-            }
+        CompositionLocalProvider(LocalContentColor provides color) {
+            entry.icon?.invoke(
+                Modifier.sizeIn(
+                        minWidth = GlassPopupDefaults.ItemIconSize,
+                        minHeight = GlassPopupDefaults.ItemIconSize,
+                    )
+                    .padding(end = GlassPopupDefaults.ItemIconGap)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.title.orEmpty(),
+                fontSize = MiuixTheme.textStyles.body1.fontSize,
+                fontWeight = FontWeight.Medium,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             entry.summary?.let {
                 Text(
                     text = it,
-                    color = if (disabled) summaryColor.copy(alpha = 0.4f) else summaryColor,
-                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
+        Icon(
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok, weight = SymbolWeights.Max),
+            contentDescription = null,
+            modifier =
+                Modifier.padding(start = GlassPopupDefaults.ItemIconGap)
+                    .size(GlassPopupDefaults.ItemTickSize),
+            tint = if (selected) MiuixTheme.colorScheme.primary else Color.Transparent,
+        )
     }
 }
