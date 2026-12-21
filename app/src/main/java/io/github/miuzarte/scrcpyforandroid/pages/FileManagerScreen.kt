@@ -553,6 +553,7 @@ private fun FileDetailsBottomSheet(
     GlassBottomSheet(
         show = show,
         backdrop = LocalPageBackdrop.current,
+        progressiveBlur = true,
         title = stringResource(R.string.fm_file_details),
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
@@ -586,8 +587,11 @@ private fun FileDetailsBottomSheet(
                 )
             }
         },
-    ) {
-        LazyColumn(modifier = Modifier.fillMaxWidth().fillMaxHeight(2f / 3f)) {
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(2f / 3f),
+            contentPadding = innerPadding,
+        ) {
             item {
                 GlassTextField(
                     value = content,

@@ -19,6 +19,7 @@ fun AdaptiveTabRow(
     selectedIndex: Int,
     onTabSelected: (Int) -> Unit,
     backdrop: Backdrop?,
+    surfaceAlpha: Float = 1f,
     modifier: Modifier = Modifier,
     minTabWidth: Dp = 96.dp,
     maxTabWidth: Dp = 192.dp,
@@ -45,6 +46,7 @@ fun AdaptiveTabRow(
                 selectedIndex = selectedIndex,
                 onSelect = onTabSelected,
                 backdrop = backdrop,
+                surfaceAlpha = surfaceAlpha,
                 modifier = Modifier.fillMaxWidth(),
                 tabGap = itemSpacing,
             )
@@ -54,6 +56,7 @@ fun AdaptiveTabRow(
                 selectedIndex = selectedIndex,
                 onSelect = onTabSelected,
                 backdrop = backdrop,
+                surfaceAlpha = surfaceAlpha,
                 modifier = Modifier.fillMaxWidth(),
                 tabGap = itemSpacing,
                 minTabWidth = minTabWidth,

@@ -18,6 +18,7 @@
 - `AdaptiveTopAppBar` 根据 `LocalTopAppBarStyle` 选择 Original 或 Glass; compact 的 Glass 顶栏传 `stroke = null`
 - `AdaptiveTopAppBar` 的 actions 统一用 `Row` 和 8dp 间距排列
 - Glass 顶栏的 `isContentScrolled` 取 `scrollBehavior.state.contentOffset < -1f || overscrollOffset < -1f`; 没有 `ScrollBehavior` 时始终为 `false`
+- `rememberContentScrolled` 封装上述 Glass 顶栏的滚动判定, 顶栏内的 `AdaptiveTabRow` 用同一个结果设置 `surfaceAlpha` (顶部为 `0f`, 滚动后为 `1f`), 玻璃标签表面随内容滚入顶栏淡入
 - 项目共享 `LazyColumn` 把 `.overScrollVertical(...)` 的偏移写入 `scrollBehavior.state.overscrollOffset`, 并接入 `nestedScrollConnection`; 需要滚动驱动 Glass 状态的页面, 顶栏和列表必须共用同一个 `ScrollBehavior`
 - `LazyColumn` 在回到首项顶部时清除残留的 `contentOffset`, 避免可折叠顶栏在 fling 后保持负偏移
 - `GlassIconDropdownMenu` 只在真正顶栏按钮的图标上应用 `glassPopupAnchorContent(anchor)`; popup 的 `anchorContent` 图标保持普通 `Icon(Modifier.size(28.dp))`
@@ -27,6 +28,9 @@
 - UI 只使用 Miuix, 不引入 `androidx.compose.material*` 或 `com.google.android.material`; 图标使用 `miuix-icons-symbol` 的 `MiuixIcons.Symbol.*.toImageVector()`
 - 不修改 `submodule/miuix`; 需要扩展行为时在 `app/` 下建立项目包装
 - `GlassIconButton` 只用于顶栏操作和 BottomSheet 头部操作; `ReorderableList` 的拖动手柄和行内按钮使用普通 `IconButton`
+- 项目内 `GlassBottomSheet` 统一开启 `progressiveBlur = true`, 内容按顶部 `innerPadding` 留白; 可滚动内容把 `innerPadding` 作为滚动内容的内边距 (`LazyColumn(contentPadding = innerPadding)` 或 `verticalScroll` 之后的 `.padding(innerPadding)`), 让内容从标题栏下方经过并触发渐进模糊
+- `GlassBottomSheet` 的 `startAction` / `endAction` 使用 `GlassIconButton` 或 `AppGlassIconButton`, 由 `progressiveBlur` 提供的 header context 在未滚动时显示无底图标, 滚动后切换为玻璃圆钮
+- `GlassBottomSheet` 内的列表卡片使用 `GlassCard`; `ReorderableList` 在抽屉内传 `glass = true`, 普通页面保持 `Card`
 - `GlassDialog` 或 `GlassBottomSheet` 内的输入框用 `GlassTextField`, 操作按钮用 `GlassDialogButton`
 - 下拉选项统一用 Miuix 的 `DropdownEntry` / `DropdownItem` 构造
 - Glass 浮层必须显式接收 `backdrop: Backdrop?`; 调用方通常传 `LocalPageBackdrop.current`, `null` 使用不透明回退

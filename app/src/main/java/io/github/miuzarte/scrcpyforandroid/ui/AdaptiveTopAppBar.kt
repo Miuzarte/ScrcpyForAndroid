@@ -34,6 +34,20 @@ import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
+/** 列表已滚过顶栏或处于越界下拉状态时返回 `true` */
+@Composable
+internal fun rememberContentScrolled(scrollBehavior: ScrollBehavior?): Boolean {
+    val contentScrolled by
+        remember(scrollBehavior) {
+            derivedStateOf {
+                scrollBehavior?.state?.let {
+                    it.contentOffset < -1f || it.overscrollOffset < -1f
+                } ?: false
+            }
+        }
+    return contentScrolled
+}
+
 @Composable
 fun AdaptiveTopAppBar(
     title: String,
@@ -58,14 +72,7 @@ fun AdaptiveTopAppBar(
         val backdrop = LocalTopAppBarBackdrop.current
         val surfaceColor = colorScheme.surface
         val bandBrush = remember(surfaceColor) { GlassTopAppBarDefaults.bandBrush(surfaceColor) }
-        val contentScrolled by
-            remember(scrollBehavior) {
-                derivedStateOf {
-                    scrollBehavior?.state?.let {
-                        it.contentOffset < -1f || it.overscrollOffset < -1f
-                    } ?: false
-                }
-            }
+        val contentScrolled = rememberContentScrolled(scrollBehavior)
         GlassTopAppBar(
             title = title,
             isContentScrolled = contentScrolled,

@@ -1,5 +1,10 @@
 # Change Log
 
+## 0.8.3
+
+- 修复: 底栏启用渐进式模糊, action button 接入滚动状态
+- 修复: GlassTabRow surfaceAlpha 接入滚动状态
+
 ## 0.8.2
 
 - 修复: 顶栏存在多个按钮时缺少间距

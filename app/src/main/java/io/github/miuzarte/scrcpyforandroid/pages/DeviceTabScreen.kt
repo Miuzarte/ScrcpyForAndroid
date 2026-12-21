@@ -50,6 +50,7 @@ import io.github.miuzarte.scrcpyforandroid.ui.LocalEnableBlur
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
 import io.github.miuzarte.scrcpyforandroid.ui.rememberBlurBackdrop
+import io.github.miuzarte.scrcpyforandroid.ui.rememberContentScrolled
 import io.github.miuzarte.scrcpyforandroid.widgets.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -269,6 +270,8 @@ internal fun DeviceTabPage(
     }
 
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    // 只记录页面底色, 避免玻璃 tab 采样包含自身的页面采样层
+    val tabBackdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     val isPreviewCardVisible by
         remember(listState) {
             derivedStateOf {
@@ -821,6 +824,7 @@ internal fun DeviceTabPage(
                 profileIds.indexOf(connectedScrcpyProfileId).coerceAtLeast(0)
             }
         val textGlobal = stringResource(R.string.text_global)
+        val contentScrolled = rememberContentScrolled(scrollBehavior)
 
         AdaptiveTabRow(
             tabs = profileTabs,
@@ -845,8 +849,8 @@ internal fun DeviceTabPage(
                     )
                 }
             },
-            // 页面内容位于自身的 backdrop 采样层内, 不能把该层传给玻璃 tab
-            backdrop = null,
+            backdrop = tabBackdrop,
+            surfaceAlpha = if (contentScrolled) 1f else 0f,
             modifier = Modifier.padding(bottom = UiSpacing.Medium),
             minTabWidth = 96.dp,
             maxTabWidth = 192.dp,
@@ -912,6 +916,12 @@ internal fun DeviceTabPage(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        Box(
+            modifier =
+                Modifier.matchParentSize()
+                    .then(if (tabBackdrop != null) Modifier.layerBackdrop(tabBackdrop) else Modifier)
+                    .background(colorScheme.surface)
+        )
         val useTwoPane = maxWidth > maxHeight || maxWidth >= 840.dp
         val availableMaxWidth = maxWidth
         val compactTopAppBar = useTwoPane && canShowPreviewControls

@@ -8,8 +8,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -615,6 +617,7 @@ private fun PasswordEditorSheet(
     GlassBottomSheet(
         show = show,
         backdrop = LocalPageBackdrop.current,
+        progressiveBlur = true,
         title = stringResource(if (mode == PasswordDialogMode.Create) R.string.password_create_new else R.string.password_rename),
         onDismissRequest = onDismissRequest,
         startAction = {
@@ -643,9 +646,9 @@ private fun PasswordEditorSheet(
                 )
             }
         },
-    ) {
+    ) { innerPadding ->
         Column(
-            modifier = Modifier.padding(vertical = UiSpacing.Large),
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(innerPadding).padding(vertical = UiSpacing.Large),
             verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
         ) {
             GlassTextField(

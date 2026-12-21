@@ -26,6 +26,7 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.DrawerListHandle
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -36,6 +37,7 @@ class ReorderableList(
     private val orientation: Orientation = Orientation.Column,
     private val onSettle: (fromIndex: Int, toIndex: Int) -> Unit = { _, _ -> },
     private val modifier: Modifier = Modifier,
+    private val glass: Boolean = false,
 ) {
     enum class Orientation {
         Column,
@@ -81,7 +83,7 @@ class ReorderableList(
                 ) { _, item, _ ->
                     key(item.id) {
                         ReorderableItem {
-                            Card(modifier = Modifier.fillMaxWidth()) {
+                            ReorderableCard(glass = glass, modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     modifier =
                                         Modifier.fillMaxWidth()
@@ -170,7 +172,7 @@ class ReorderableList(
                 ) { _, item, _ ->
                     key(item.id) {
                         ReorderableItem {
-                            Card(modifier = Modifier.fillMaxHeight()) {
+                            ReorderableCard(glass = glass, modifier = Modifier.fillMaxHeight()) {
                                 Column(
                                     modifier =
                                         Modifier.padding(
@@ -234,6 +236,19 @@ class ReorderableList(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReorderableCard(
+    glass: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (glass) {
+        GlassCard(modifier = modifier, content = content)
+    } else {
+        Card(modifier = modifier, content = content)
     }
 }
 

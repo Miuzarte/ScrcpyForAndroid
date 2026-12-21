@@ -46,6 +46,7 @@ fun AppListBottomSheet(
     GlassBottomSheet(
         show = show,
         backdrop = LocalPageBackdrop.current,
+        progressiveBlur = true,
         title = title,
         onDismissRequest = onDismissRequest,
         endAction = {
@@ -62,12 +63,12 @@ fun AppListBottomSheet(
                 )
             }
         },
-    ) {
+    ) { innerPadding ->
         when {
             entries.isEmpty() && refreshBusy -> {
                 Text(
                     text = loadingText,
-                    modifier = Modifier.fillMaxWidth().padding(UiSpacing.Large),
+                    modifier = Modifier.fillMaxWidth().padding(innerPadding).padding(UiSpacing.Large),
                     textAlign = TextAlign.Center,
                 )
             }
@@ -75,13 +76,16 @@ fun AppListBottomSheet(
             entries.isEmpty() -> {
                 Text(
                     text = emptyText,
-                    modifier = Modifier.fillMaxWidth().padding(UiSpacing.Large),
+                    modifier = Modifier.fillMaxWidth().padding(innerPadding).padding(UiSpacing.Large),
                     textAlign = TextAlign.Center,
                 )
             }
 
             else -> {
-                LazyColumn(modifier = Modifier.fillMaxWidth().fillMaxHeight(2f / 3f)) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().fillMaxHeight(2f / 3f),
+                    contentPadding = innerPadding,
+                ) {
                     items(items = entries, key = { it.key }) { entry ->
                         AppListBottomSheetItem(
                             entry = entry,

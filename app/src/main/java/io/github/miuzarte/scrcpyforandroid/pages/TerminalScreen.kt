@@ -625,6 +625,7 @@ private fun TerminalOutputBottomSheet(
     GlassBottomSheet(
         show = show,
         backdrop = LocalPageBackdrop.current,
+        progressiveBlur = true,
         title = stringResource(R.string.terminal_menu_free_copy),
         onDismissRequest = onDismissRequest,
         endAction = {
@@ -635,9 +636,9 @@ private fun TerminalOutputBottomSheet(
                 )
             }
         },
-    ) {
+    ) { innerPadding ->
         Box(modifier = Modifier.fillMaxWidth().fillMaxHeight(2f / 3f)) {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = innerPadding) {
                 item {
                     GlassTextField(
                         value = output.ifBlank { stringResource(R.string.terminal_no_output) },

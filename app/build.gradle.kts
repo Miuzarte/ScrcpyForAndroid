@@ -54,8 +54,8 @@ android {
         applicationId = "io.github.miuzarte.scrcpyforandroid"
         minSdk = 26
         targetSdk = 37
-        versionCode = 57
-        versionName = "0.8.2"
+        versionCode = 58
+        versionName = "0.8.3"
 
         externalNativeBuild {
             cmake {

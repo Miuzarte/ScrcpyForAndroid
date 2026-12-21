@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -232,11 +234,13 @@ internal fun ScrcpyAllOptionsScreen(
                             },
                             scrollBehavior = scrollBehavior,
                             bottomContent = {
+                                val contentScrolled = rememberContentScrolled(scrollBehavior)
                                 AdaptiveTabRow(
                                     tabs = profileTabs,
                                     selectedIndex = selectedProfileIndex,
                                     onTabSelected = onProfileTabSelected,
                                     backdrop = LocalTopAppBarBackdrop.current,
+                                    surfaceAlpha = if (contentScrolled) 1f else 0f,
                                     modifier =
                                         Modifier.padding(bottom = UiSpacing.PageHorizontal).padding(horizontal = UiSpacing.PageVertical),
                                     minTabWidth = 96.dp,
@@ -3202,6 +3206,7 @@ private fun ManageProfilesSheet(
     GlassBottomSheet(
         show = show,
         backdrop = LocalPageBackdrop.current,
+        progressiveBlur = true,
         title = stringResource(R.string.scrcpyopt_manage_profiles),
         onDismissRequest = onDismissRequest,
         endAction = {
@@ -3212,48 +3217,51 @@ private fun ManageProfilesSheet(
                 )
             }
         },
-    ) {
+    ) { innerPadding ->
         val textCurrent = stringResource(R.string.scrcpyopt_current_profile)
         val textRename = stringResource(R.string.scrcpyopt_rename_profile)
         val textDelete = stringResource(R.string.scrcpyopt_delete_profile)
-        ReorderableList(
-                itemsProvider = {
-                    profiles.map { profile ->
-                        ReorderableList.Item(
-                            id = profile.id,
-                            title = profile.name,
-                            subtitle = if (profile.id == selectedProfileId) textCurrent else "",
-                            onClick =
-                                if (profile.id != ScrcpyOptions.GLOBAL_PROFILE_ID) {
-                                    { onRenameProfile(profile.id) }
-                                } else null,
-                            dragEnabled = profile.id != ScrcpyOptions.GLOBAL_PROFILE_ID,
-                            endActions =
-                                buildList {
+        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(innerPadding)) {
+            ReorderableList(
+                    glass = true,
+                    itemsProvider = {
+                        profiles.map { profile ->
+                            ReorderableList.Item(
+                                id = profile.id,
+                                title = profile.name,
+                                subtitle = if (profile.id == selectedProfileId) textCurrent else "",
+                                onClick =
                                     if (profile.id != ScrcpyOptions.GLOBAL_PROFILE_ID) {
-                                        add(
-                                            ReorderableList.EndAction.Icon(
-                                                icon = MiuixIcons.Symbol.Edit.toImageVector(),
-                                                contentDescription = textRename,
-                                                onClick = { onRenameProfile(profile.id) },
+                                        { onRenameProfile(profile.id) }
+                                    } else null,
+                                dragEnabled = profile.id != ScrcpyOptions.GLOBAL_PROFILE_ID,
+                                endActions =
+                                    buildList {
+                                        if (profile.id != ScrcpyOptions.GLOBAL_PROFILE_ID) {
+                                            add(
+                                                ReorderableList.EndAction.Icon(
+                                                    icon = MiuixIcons.Symbol.Edit.toImageVector(),
+                                                    contentDescription = textRename,
+                                                    onClick = { onRenameProfile(profile.id) },
+                                                )
                                             )
-                                        )
-                                        add(
-                                            ReorderableList.EndAction.Icon(
-                                                icon = MiuixIcons.Symbol.Delete.toImageVector(),
-                                                contentDescription = textDelete,
-                                                onClick = { onDeleteProfile(profile.id) },
+                                            add(
+                                                ReorderableList.EndAction.Icon(
+                                                    icon = MiuixIcons.Symbol.Delete.toImageVector(),
+                                                    contentDescription = textDelete,
+                                                    onClick = { onDeleteProfile(profile.id) },
+                                                )
                                             )
-                                        )
-                                    }
-                                },
-                        )
-                    }
-                },
-                onSettle = onMoveProfile,
-            )
-            .invoke()
-        Spacer(Modifier.height(UiSpacing.SheetBottom))
+                                        }
+                                    },
+                            )
+                        }
+                    },
+                    onSettle = onMoveProfile,
+                )
+                .invoke()
+            Spacer(Modifier.height(UiSpacing.SheetBottom))
+        }
     }
 }
 

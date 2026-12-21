@@ -1,7 +1,12 @@
 package io.github.miuzarte.scrcpyforandroid.pages
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -62,24 +67,28 @@ fun ReorderDevicesScreen(
     GlassBottomSheet(
         show = show,
         backdrop = LocalPageBackdrop.current,
+        progressiveBlur = true,
         title = stringResource(R.string.reorder_devices_title),
         onDismissRequest = onDismissRequest,
-    ) {
-        ReorderableList(
-                itemsProvider = {
-                    savedShortcuts.map { device ->
-                        ReorderableList.Item(
-                            id = device.id,
-                            title = device.name.ifBlank { device.host },
-                            subtitle = "${device.host}:${device.port}",
-                        )
-                    }
-                },
-                onSettle = { fromIndex, toIndex ->
-                    savedShortcuts = savedShortcuts.move(fromIndex, toIndex)
-                },
-            )
-            .invoke()
-        Spacer(Modifier.height(UiSpacing.SheetBottom))
+    ) { innerPadding ->
+        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(innerPadding)) {
+            ReorderableList(
+                    glass = true,
+                    itemsProvider = {
+                        savedShortcuts.map { device ->
+                            ReorderableList.Item(
+                                id = device.id,
+                                title = device.name.ifBlank { device.host },
+                                subtitle = "${device.host}:${device.port}",
+                            )
+                        }
+                    },
+                    onSettle = { fromIndex, toIndex ->
+                        savedShortcuts = savedShortcuts.move(fromIndex, toIndex)
+                    },
+                )
+                .invoke()
+            Spacer(Modifier.height(UiSpacing.SheetBottom))
+        }
     }
 }
