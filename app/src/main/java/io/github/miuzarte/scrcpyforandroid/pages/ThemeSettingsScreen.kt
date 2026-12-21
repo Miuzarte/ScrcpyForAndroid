@@ -54,9 +54,6 @@ import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
-private val monetPaletteStyleOptions = ThemePaletteStyle.entries.map { it.name }
-private val monetColorSpecOptions = ThemeColorSpec.entries.map { it.name }
-private val monetKeyColorOptions = MonetKeyColorOptions
 private val navTransitionStyleOptions =
     listOf(
         R.string.pref_transition_style_miuix,
@@ -206,23 +203,50 @@ internal fun ThemeSettingsScreen() {
                                 },
                             )
                             AnimatedVisibility(asBundle.monet) {
+                                val selectedIndex =
+                                    asBundle.monetSeedIndex.coerceIn(
+                                        0,
+                                        MonetKeyColorOptions.lastIndex,
+                                    )
+                                val monetKeyColorEntry =
+                                    DropdownEntry(
+                                        MonetKeyColorOptions.mapIndexed { index, label ->
+                                            DropdownItem(
+                                                text = label,
+                                                selected = index == selectedIndex,
+                                                onClick = {
+                                                    asBundle = asBundle.copy(monetSeedIndex = index)
+                                                },
+                                            )
+                                        }
+                                    )
                                 GlassDropdownPreference(
                                     backdrop = blurBackdrop,
                                     title = stringResource(R.string.pref_title_monet_key_color),
                                     summary = stringResource(R.string.pref_summary_monet_key_color),
-                                    items = monetKeyColorOptions,
-                                    selectedIndex =
-                                        asBundle.monetSeedIndex.coerceIn(
-                                            0,
-                                            monetKeyColorOptions.lastIndex,
-                                        ),
-                                    onSelectedIndexChange = { idx ->
-                                        asBundle = asBundle.copy(monetSeedIndex = idx)
-                                    },
+                                    entry = monetKeyColorEntry,
                                 )
                             }
                             AnimatedVisibility(asBundle.monet && asBundle.monetSeedIndex > 0) {
                                 Column {
+                                    val paletteStyleIndex =
+                                        asBundle.monetPaletteStyle.coerceIn(
+                                            0,
+                                            ThemePaletteStyle.entries.lastIndex,
+                                        )
+                                    val monetPaletteStyleEntry =
+                                        DropdownEntry(
+                                            ThemePaletteStyle.entries.mapIndexed { index, style ->
+                                                DropdownItem(
+                                                    text = style.name,
+                                                    selected = index == paletteStyleIndex,
+                                                    onClick = {
+                                                        asBundle =
+                                                            asBundle.copy(monetPaletteStyle = index)
+                                                    },
+                                                )
+                                            }
+                                        )
                                     GlassDropdownPreference(
                                         backdrop = blurBackdrop,
                                         title =
@@ -231,31 +255,33 @@ internal fun ThemeSettingsScreen() {
                                             stringResource(
                                                 R.string.pref_summary_monet_palette_style
                                             ),
-                                        items = monetPaletteStyleOptions,
-                                        selectedIndex =
-                                            asBundle.monetPaletteStyle.coerceIn(
-                                                0,
-                                                monetPaletteStyleOptions.lastIndex,
-                                            ),
-                                        onSelectedIndexChange = { idx ->
-                                            asBundle = asBundle.copy(monetPaletteStyle = idx)
-                                        },
+                                        entry = monetPaletteStyleEntry,
                                     )
+                                    val colorSpecIndex =
+                                        asBundle.monetColorSpec.coerceIn(
+                                            0,
+                                            ThemeColorSpec.entries.lastIndex,
+                                        )
+                                    val monetColorSpecEntry =
+                                        DropdownEntry(
+                                            ThemeColorSpec.entries.mapIndexed { index, spec ->
+                                                DropdownItem(
+                                                    text = spec.name,
+                                                    selected = index == colorSpecIndex,
+                                                    onClick = {
+                                                        asBundle =
+                                                            asBundle.copy(monetColorSpec = index)
+                                                    },
+                                                )
+                                            }
+                                        )
                                     GlassDropdownPreference(
                                         backdrop = blurBackdrop,
                                         title =
                                             stringResource(R.string.pref_title_monet_color_spec),
                                         summary =
                                             stringResource(R.string.pref_summary_monet_color_spec),
-                                        items = monetColorSpecOptions,
-                                        selectedIndex =
-                                            asBundle.monetColorSpec.coerceIn(
-                                                0,
-                                                monetColorSpecOptions.lastIndex,
-                                            ),
-                                        onSelectedIndexChange = { idx ->
-                                            asBundle = asBundle.copy(monetColorSpec = idx)
-                                        },
+                                        entry = monetColorSpecEntry,
                                     )
                                 }
                             }
@@ -279,19 +305,28 @@ internal fun ThemeSettingsScreen() {
                                     },
                                 )
                             }
+                            val topAppBarStyleIndex =
+                                asBundle.topAppBarStyle.coerceIn(
+                                    0,
+                                    topAppBarStyleOptions.lastIndex,
+                                )
+                            val topAppBarStyleEntry =
+                                DropdownEntry(
+                                    topAppBarStyleOptions.mapIndexed { index, titleResId ->
+                                        DropdownItem(
+                                            text = stringResource(titleResId),
+                                            selected = index == topAppBarStyleIndex,
+                                            onClick = {
+                                                asBundle = asBundle.copy(topAppBarStyle = index)
+                                            },
+                                        )
+                                    }
+                                )
                             GlassDropdownPreference(
                                 backdrop = blurBackdrop,
                                 title = stringResource(R.string.pref_title_top_bar_style),
                                 summary = stringResource(R.string.pref_summary_top_bar_style),
-                                items = topAppBarStyleOptions.map { stringResource(it) },
-                                selectedIndex =
-                                    asBundle.topAppBarStyle.coerceIn(
-                                        0,
-                                        topAppBarStyleOptions.lastIndex,
-                                    ),
-                                onSelectedIndexChange = { idx ->
-                                    asBundle = asBundle.copy(topAppBarStyle = idx)
-                                },
+                                entry = topAppBarStyleEntry,
                             )
                             SwitchPreference(
                                 title = stringResource(R.string.pref_title_floating_bottom_bar),
@@ -307,19 +342,28 @@ internal fun ThemeSettingsScreen() {
                     item {
                         SectionSmallTitle(stringResource(R.string.section_navigation))
                         Card {
+                            val navTransitionStyleIndex =
+                                asBundle.navTransitionStyle.coerceIn(
+                                    0,
+                                    navTransitionStyleOptions.lastIndex,
+                                )
+                            val navTransitionStyleEntry =
+                                DropdownEntry(
+                                    navTransitionStyleOptions.mapIndexed { index, titleResId ->
+                                        DropdownItem(
+                                            text = stringResource(titleResId),
+                                            selected = index == navTransitionStyleIndex,
+                                            onClick = {
+                                                asBundle = asBundle.copy(navTransitionStyle = index)
+                                            },
+                                        )
+                                    }
+                                )
                             GlassDropdownPreference(
                                 backdrop = blurBackdrop,
                                 title = stringResource(R.string.pref_title_transition_style),
                                 summary = stringResource(R.string.pref_summary_transition_style),
-                                items = navTransitionStyleOptions.map { stringResource(it) },
-                                selectedIndex =
-                                    asBundle.navTransitionStyle.coerceIn(
-                                        0,
-                                        navTransitionStyleOptions.lastIndex,
-                                    ),
-                                onSelectedIndexChange = { idx ->
-                                    asBundle = asBundle.copy(navTransitionStyle = idx)
-                                },
+                                entry = navTransitionStyleEntry,
                             )
                             SwitchPreference(
                                 title = stringResource(R.string.pref_title_enable_swipe_back),

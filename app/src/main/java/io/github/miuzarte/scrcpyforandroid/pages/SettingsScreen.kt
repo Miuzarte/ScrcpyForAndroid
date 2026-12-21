@@ -28,7 +28,6 @@ import io.github.miuzarte.scrcpyforandroid.LockscreenPasswordActivity
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.i18n.AppLocale
-import io.github.miuzarte.scrcpyforandroid.miuix.GlassGroupedDropdownPreference
 import io.github.miuzarte.scrcpyforandroid.nativecore.DirectAdbTransport
 import io.github.miuzarte.scrcpyforandroid.scaffolds.GlassArrowSlider
 import io.github.miuzarte.scrcpyforandroid.scaffolds.LazyColumn
@@ -345,6 +344,23 @@ fun SettingsPage(
 
     // 语言选择不走 bundle: AppLocale 是唯一来源
     var selectedLanguageTag by rememberSaveable { mutableStateOf(AppLocale.currentTag(context)) }
+    val languageEntry =
+        DropdownEntry(
+            languages.map { tag ->
+                DropdownItem(
+                    text = languageLabelRes[tag]?.let { stringResource(it) } ?: tag,
+                    selected = tag == selectedLanguageTag,
+                    onClick = {
+                        selectedLanguageTag = tag
+                        AppLocale.setTag(context, tag)
+                        // API 33+ 的 locale 配置变更由 MainActivity 就地处理 (见 manifest), 不重建
+                        // 低于 33 必须重建, 才能换掉 attachBaseContext 里包装的 base context
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
+                            activity?.recreate()
+                    },
+                )
+            }
+        )
 
     // 设置
     LazyColumn(
@@ -360,20 +376,7 @@ fun SettingsPage(
                     backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.pref_title_language),
                     summary = stringResource(R.string.pref_summary_language),
-                    items =
-                        languages.map { tag ->
-                            languageLabelRes[tag]?.let { stringResource(it) } ?: tag
-                        },
-                    selectedIndex = languages.indexOf(selectedLanguageTag).coerceAtLeast(0),
-                    onSelectedIndexChange = { index ->
-                        val tag = languages[index]
-                        selectedLanguageTag = tag
-                        AppLocale.setTag(context, tag)
-                        // API 33+ 的 locale 配置变更由 MainActivity 就地处理 (见 manifest), 不重建
-                        // 低于 33 必须重建, 才能换掉 attachBaseContext 里包装的 base context
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
-                            activity?.recreate()
-                    },
+                    entry = languageEntry,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.pref_title_theme_settings),
@@ -637,9 +640,66 @@ fun SettingsPage(
                 )
                 AnimatedVisibility(asBundle.showFullscreenVirtualButtons) {
                     Column {
-                        GlassGroupedDropdownPreference(
+                        val virtualButtonDockEntries =
+                            listOf(
+                                DropdownEntry(
+                                    items =
+                                        FullscreenVirtualButtonDock.modeItemsResIds.mapIndexed {
+                                            index,
+                                            id ->
+                                            DropdownItem(
+                                                text = stringResource(id),
+                                                selected =
+                                                    index == fullscreenVirtualButtonDock.modeIndex,
+                                                onClick = {
+                                                    asBundle =
+                                                        asBundle.copy(
+                                                            fullscreenVirtualButtonDock =
+                                                                FullscreenVirtualButtonDock
+                                                                    .fromModeAndDirection(
+                                                                        modeIndex = index,
+                                                                        directionIndex =
+                                                                            fullscreenVirtualButtonDock
+                                                                                .directionIndex,
+                                                                    )
+                                                                    .toStoredValue()
+                                                        )
+                                                },
+                                            )
+                                        }
+                                ),
+                                DropdownEntry(
+                                    items =
+                                        FullscreenVirtualButtonDock.directionItemsResIds
+                                            .mapIndexed { index, id ->
+                                                DropdownItem(
+                                                    text = stringResource(id),
+                                                    selected =
+                                                        index ==
+                                                            fullscreenVirtualButtonDock
+                                                                .directionIndex,
+                                                    onClick = {
+                                                        asBundle =
+                                                            asBundle.copy(
+                                                                fullscreenVirtualButtonDock =
+                                                                    FullscreenVirtualButtonDock
+                                                                        .fromModeAndDirection(
+                                                                            modeIndex =
+                                                                                fullscreenVirtualButtonDock
+                                                                                    .modeIndex,
+                                                                            directionIndex = index,
+                                                                        )
+                                                                        .toStoredValue()
+                                                            )
+                                                    },
+                                                )
+                                            }
+                                ),
+                            )
+                        GlassDropdownPreference(
                             backdrop = LocalPageBackdrop.current,
                             title = stringResource(R.string.pref_title_virtual_button_direction),
+                            collapseOnSelection = true,
                             summary =
                                 stringResource(
                                     if (fullscreenVirtualButtonDock.isFixed) R.string.dock_fixed
@@ -647,64 +707,7 @@ fun SettingsPage(
                                 ) +
                                     stringResource(R.string.dock_display_on) +
                                     stringResource(fullscreenVirtualButtonDock.directionLabelResId),
-                            entries =
-                                listOf(
-                                    DropdownEntry(
-                                        items =
-                                            FullscreenVirtualButtonDock.modeItemsResIds
-                                                .mapIndexed { index, id ->
-                                                    DropdownItem(
-                                                        text = stringResource(id),
-                                                        selected =
-                                                            index ==
-                                                                fullscreenVirtualButtonDock
-                                                                    .modeIndex,
-                                                        onClick = {
-                                                            asBundle =
-                                                                asBundle.copy(
-                                                                    fullscreenVirtualButtonDock =
-                                                                        FullscreenVirtualButtonDock
-                                                                            .fromModeAndDirection(
-                                                                                modeIndex = index,
-                                                                                directionIndex =
-                                                                                    fullscreenVirtualButtonDock
-                                                                                        .directionIndex,
-                                                                            )
-                                                                            .toStoredValue()
-                                                                )
-                                                        },
-                                                    )
-                                                }
-                                    ),
-                                    DropdownEntry(
-                                        items =
-                                            FullscreenVirtualButtonDock.directionItemsResIds
-                                                .mapIndexed { index, id ->
-                                                    DropdownItem(
-                                                        text = stringResource(id),
-                                                        selected =
-                                                            index ==
-                                                                fullscreenVirtualButtonDock
-                                                                    .directionIndex,
-                                                        onClick = {
-                                                            asBundle =
-                                                                asBundle.copy(
-                                                                    fullscreenVirtualButtonDock =
-                                                                        FullscreenVirtualButtonDock
-                                                                            .fromModeAndDirection(
-                                                                                modeIndex =
-                                                                                    fullscreenVirtualButtonDock
-                                                                                        .modeIndex,
-                                                                                directionIndex =
-                                                                                    index,
-                                                                            )
-                                                                            .toStoredValue()
-                                                                )
-                                                        },
-                                                    )
-                                                }
-                                    ),
-                                ),
+                            entries = virtualButtonDockEntries,
                         )
                         GlassArrowSlider(
                             title = stringResource(R.string.pref_title_virtual_button_height),

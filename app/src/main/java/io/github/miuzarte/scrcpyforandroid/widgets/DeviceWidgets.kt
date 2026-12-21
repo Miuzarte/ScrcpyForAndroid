@@ -500,16 +500,46 @@ internal fun ConfigPanel(
             soBundle.audio && (soBundle.audioCodec == "opus" || soBundle.audioCodec == "aac")
         }
 
-    val audioCodecItems = rememberSaveable { Codec.AUDIO.map { it.displayName } }
     val audioCodecIndex =
         rememberSaveable(soBundle) {
             Codec.AUDIO.indexOfFirst { it.string == soBundle.audioCodec }.coerceAtLeast(0)
         }
+    val audioCodecEntry =
+        remember(audioCodecIndex) {
+            DropdownEntry(
+                Codec.AUDIO.mapIndexed { index, codec ->
+                    DropdownItem(
+                        text = codec.displayName,
+                        selected = index == audioCodecIndex,
+                        onClick = {
+                            soBundle = soBundle.copy(audioCodec = codec.string)
+                            if (codec == Codec.FLAC)
+                                AppRuntime.snackbar(R.string.device_config_audio_codec_note)
+                        },
+                    )
+                }
+            )
+        }
 
-    val videoCodecItems = rememberSaveable { Codec.VIDEO.map { it.displayName } }
     val videoCodecIndex =
         rememberSaveable(soBundle) {
             Codec.VIDEO.indexOfFirst { it.string == soBundle.videoCodec }.coerceAtLeast(0)
+        }
+    val videoCodecEntry =
+        remember(videoCodecIndex) {
+            DropdownEntry(
+                Codec.VIDEO.mapIndexed { index, codec ->
+                    DropdownItem(
+                        text = codec.displayName,
+                        selected = index == videoCodecIndex,
+                        onClick = {
+                            soBundle = soBundle.copy(videoCodec = codec.string)
+                            if (codec == Codec.AV1)
+                                AppRuntime.snackbar(R.string.device_config_video_codec_note)
+                        },
+                    )
+                }
+            )
         }
 
     Card {
@@ -528,14 +558,7 @@ internal fun ConfigPanel(
                 backdrop = LocalPageBackdrop.current,
                 title = stringResource(R.string.device_config_audio_codec),
                 summary = "--audio-codec",
-                items = audioCodecItems,
-                selectedIndex = audioCodecIndex,
-                onSelectedIndexChange = {
-                    val codec = Codec.AUDIO[it]
-                    soBundle = soBundle.copy(audioCodec = codec.string)
-                    if (codec == Codec.FLAC)
-                        AppRuntime.snackbar(R.string.device_config_audio_codec_note)
-                },
+                entry = audioCodecEntry,
                 enabled = !sessionStarted && soBundle.audio,
             )
             AnimatedVisibility(audioBitRateVisibility) {
@@ -574,14 +597,7 @@ internal fun ConfigPanel(
                 backdrop = LocalPageBackdrop.current,
                 title = stringResource(R.string.device_config_video_codec),
                 summary = "--video-codec",
-                items = videoCodecItems,
-                selectedIndex = videoCodecIndex,
-                onSelectedIndexChange = {
-                    val codec = Codec.VIDEO[it]
-                    soBundle = soBundle.copy(videoCodec = codec.string)
-                    if (codec == Codec.AV1)
-                        AppRuntime.snackbar(R.string.device_config_video_codec_note)
-                },
+                entry = videoCodecEntry,
                 enabled = !sessionStarted,
             )
             GlassArrowSlider(
@@ -1172,18 +1188,30 @@ internal fun DeviceTile(
 
     val currentDraft = draft ?: device
     val currentOriginalDraft = originalDraft ?: device
-    val profileNames =
-        remember(scrcpyProfilesState.profiles) {
-            scrcpyProfilesState.profiles.map { it.name }
-        }
-    val profileIds =
-        remember(scrcpyProfilesState.profiles) {
-            scrcpyProfilesState.profiles.map { it.id }
-        }
     val profileDropdownIndex =
-        remember(currentDraft.scrcpyProfileId, profileIds) {
-            profileIds.indexOf(currentDraft.scrcpyProfileId).coerceAtLeast(0)
+        remember(currentDraft.scrcpyProfileId, scrcpyProfilesState.profiles) {
+            scrcpyProfilesState.profiles
+                .indexOfFirst { it.id == currentDraft.scrcpyProfileId }
+                .coerceAtLeast(0)
         }
+    val profileEntry =
+        DropdownEntry(
+            scrcpyProfilesState.profiles.mapIndexed { index, profile ->
+                DropdownItem(
+                    text = profile.name,
+                    selected = index == profileDropdownIndex,
+                    onClick = {
+                        val deviceName = currentDraft.name.ifBlank { currentDraft.host }
+                        draft = currentDraft.copy(scrcpyProfileId = profile.id)
+                        AppRuntime.snackbar(
+                            R.string.device_switched_profile,
+                            deviceName,
+                            profile.name,
+                        )
+                    },
+                )
+            }
+        )
 
     Card(
         colors =
@@ -1363,26 +1391,10 @@ internal fun DeviceTile(
                             },
                         )
                     }
-                    val textGlobal = stringResource(R.string.text_global)
                     GlassDropdownPreference(
                         backdrop = LocalPageBackdrop.current,
                         title = stringResource(R.string.device_config_scrcpy_config),
-                        items = profileNames,
-                        selectedIndex = profileDropdownIndex,
-                        onSelectedIndexChange = {
-                            val profileId =
-                                profileIds.getOrElse(it) {
-                                    ScrcpyOptions.GLOBAL_PROFILE_ID
-                                }
-                            val profileName = profileNames.getOrElse(it) { textGlobal }
-                            val deviceName = currentDraft.name.ifBlank { currentDraft.host }
-                            draft = currentDraft.copy(scrcpyProfileId = profileId)
-                            AppRuntime.snackbar(
-                                R.string.device_switched_profile,
-                                deviceName,
-                                profileName,
-                            )
-                        },
+                        entry = profileEntry,
                     )
                 }
                 Row(

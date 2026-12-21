@@ -39,7 +39,7 @@ The arm64 release APK is written to `app/build/outputs/apk/release/app-arm64-v8a
 - Application code lives under `app/`; do not edit `submodule/miuix`. Put project-level extensions in `app/src/main/java/io/github/miuzarte/scrcpyforandroid/miuix/`.
 - UI uses Miuix only. Do not add `androidx.compose.material*` or `com.google.android.material` components, icons, or dependencies.
 - Icons use `miuix-icons-symbol` via `MiuixIcons.Symbol.*.toImageVector()`.
-- Use the project wrapper `GlassGroupedDropdownPreference` for grouped dropdowns; Miuix `GlassDropdownPreference` accepts only flat items.
+- Build dropdown options with Miuix `DropdownEntry` / `DropdownItem`.
 - Do not commit local adb addresses, device names, signing secrets, or machine-specific paths.
 
 ## Architecture Safety

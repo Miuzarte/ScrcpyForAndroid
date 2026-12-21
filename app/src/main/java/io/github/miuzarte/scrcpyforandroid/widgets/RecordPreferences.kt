@@ -13,6 +13,8 @@ import io.github.miuzarte.scrcpyforandroid.scrcpy.ClientOptions.RecordFormat
 import io.github.miuzarte.scrcpyforandroid.services.NativeRecordingSupport
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -32,14 +34,22 @@ fun RecordPreferences(
     val navigator = LocalRootNavigator.current
     val supportedFormats = remember { NativeRecordingSupport.supportedFormats }
 
-    val formatItems = supportedFormats.map {
-        if (it == RecordFormat.AUTO) stringResource(R.string.text_auto) else it.string
-    }
-
     val formatIndex =
         remember(recordFormat) {
             supportedFormats.indexOfFirst { it.string == recordFormat }.coerceAtLeast(0)
         }
+    val formatEntry =
+        DropdownEntry(
+            supportedFormats.mapIndexed { index, format ->
+                DropdownItem(
+                    text =
+                        if (format == RecordFormat.AUTO) stringResource(R.string.text_auto)
+                        else format.string,
+                    selected = index == formatIndex,
+                    onClick = { onRecordFormatChange(format.string) },
+                )
+            }
+        )
     val currentTemplateSummary = recordFilenameTemplate.ifBlank {
         stringResource(R.string.text_off)
     }
@@ -68,12 +78,8 @@ fun RecordPreferences(
             backdrop = LocalPageBackdrop.current,
             title = stringResource(R.string.record_format),
             summary = "--record-format",
-            items = formatItems,
-            selectedIndex = formatIndex,
+            entry = formatEntry,
             enabled = enabled,
-            onSelectedIndexChange = { index ->
-                onRecordFormatChange(supportedFormats[index].string)
-            },
         )
     }
 }

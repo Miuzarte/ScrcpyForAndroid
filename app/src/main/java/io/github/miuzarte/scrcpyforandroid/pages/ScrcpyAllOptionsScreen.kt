@@ -23,13 +23,11 @@ import androidx.compose.ui.unit.dp
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.ScrcpyPresets
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
-import io.github.miuzarte.scrcpyforandroid.miuix.GlassGroupedDropdownPreference
-import io.github.miuzarte.scrcpyforandroid.miuix.SpinnerEntry
 import io.github.miuzarte.scrcpyforandroid.models.DeviceShortcuts
 import io.github.miuzarte.scrcpyforandroid.models.ScrcpyOptions.Crop
 import io.github.miuzarte.scrcpyforandroid.models.ScrcpyOptions.NewDisplay
 import io.github.miuzarte.scrcpyforandroid.scaffolds.*
-import io.github.miuzarte.scrcpyforandroid.scaffolds.GlassSpinnerWithFallback
+import io.github.miuzarte.scrcpyforandroid.scaffolds.GlassDropdownWithFallback
 import io.github.miuzarte.scrcpyforandroid.scrcpy.ClientOptions
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.*
@@ -446,22 +444,55 @@ internal fun ScrcpyAllOptionsPage(
             LazyListState()
         }
 
-    val audioCodecItems = rememberSaveable { Codec.AUDIO.map { it.displayName } }
     val audioCodecIndex =
         rememberSaveable(soBundle.audioCodec) {
             Codec.AUDIO.indexOfFirst { it.string == soBundle.audioCodec }.coerceAtLeast(0)
         }
+    val audioCodecEntry =
+        remember(audioCodecIndex) {
+            DropdownEntry(
+                Codec.AUDIO.mapIndexed { index, codec ->
+                    DropdownItem(
+                        text = codec.displayName,
+                        selected = index == audioCodecIndex,
+                        onClick = { soBundle = soBundle.copy(audioCodec = codec.string) },
+                    )
+                }
+            )
+        }
 
-    val videoCodecItems = rememberSaveable { Codec.VIDEO.map { it.displayName } }
     val videoCodecIndex =
         rememberSaveable(soBundle.videoCodec) {
             Codec.VIDEO.indexOfFirst { it.string == soBundle.videoCodec }.coerceAtLeast(0)
         }
+    val videoCodecEntry =
+        remember(videoCodecIndex) {
+            DropdownEntry(
+                Codec.VIDEO.mapIndexed { index, codec ->
+                    DropdownItem(
+                        text = codec.displayName,
+                        selected = index == videoCodecIndex,
+                        onClick = { soBundle = soBundle.copy(videoCodec = codec.string) },
+                    )
+                }
+            )
+        }
 
-    val videoSourceItems = rememberSaveable { VideoSource.entries.map { it.string } }
     val videoSourceIndex =
         rememberSaveable(soBundle.videoSource) {
             VideoSource.entries.indexOfFirst { it.string == soBundle.videoSource }.coerceAtLeast(0)
+        }
+    val videoSourceEntry =
+        remember(videoSourceIndex) {
+            DropdownEntry(
+                VideoSource.entries.mapIndexed { index, source ->
+                    DropdownItem(
+                        text = source.string,
+                        selected = index == videoSourceIndex,
+                        onClick = { soBundle = soBundle.copy(videoSource = source.string) },
+                    )
+                }
+            )
         }
 
     val captureOrientation =
@@ -476,13 +507,20 @@ internal fun ScrcpyAllOptionsPage(
     val textCustom = stringResource(R.string.text_custom)
 
     val displays = scrcpy.listings.displays
-    val displayDropdownItems =
-        rememberSaveable(textDefault, displays, listRefreshVersion) {
-            listOf(textDefault) + displays.map { "${it.id} (${it.width}x${it.height})" }
-        }
-    val displaySpinnerItems =
-        remember(displayDropdownItems) {
-            displayDropdownItems.map { SpinnerEntry(title = it) }
+    val displayEntry =
+        remember(textDefault, displays, listRefreshVersion) {
+            DropdownEntry(
+                buildList {
+                    add(DropdownItem(text = textDefault))
+                    displays.forEach { display ->
+                        add(
+                            DropdownItem(
+                                text = "${display.id} (${display.width}x${display.height})"
+                            )
+                        )
+                    }
+                }
+            )
         }
     val displayDropdownIndex =
         rememberSaveable(
@@ -503,25 +541,30 @@ internal fun ScrcpyAllOptionsPage(
         }
 
     val cameras = scrcpy.listings.cameras
-    val cameraDropdownItems =
-        rememberSaveable(textDefault, cameras, listRefreshVersion) {
-            listOf(textDefault) +
-                cameras.map { info ->
-                    buildString {
-                        append(info.id)
-                        append(" (")
-                        append(info.facing.string)
-                        if (info.activeSize.isNotBlank()) {
-                            append(", ")
-                            append(info.activeSize)
-                        }
-                        append(')')
+    val cameraEntry =
+        remember(textDefault, cameras, listRefreshVersion) {
+            DropdownEntry(
+                buildList {
+                    add(DropdownItem(text = textDefault))
+                    cameras.forEach { info ->
+                        add(
+                            DropdownItem(
+                                text =
+                                    buildString {
+                                        append(info.id)
+                                        append(" (")
+                                        append(info.facing.string)
+                                        if (info.activeSize.isNotBlank()) {
+                                            append(", ")
+                                            append(info.activeSize)
+                                        }
+                                        append(')')
+                                    }
+                            )
+                        )
                     }
                 }
-        }
-    val cameraSpinnerItems =
-        remember(cameraDropdownItems) {
-            cameraDropdownItems.map { SpinnerEntry(title = it) }
+            )
         }
     val cameraDropdownIndex =
         rememberSaveable(
@@ -540,10 +583,6 @@ internal fun ScrcpyAllOptionsPage(
             if (cameras.isEmpty() && soBundle.cameraId.isNotBlank()) soBundle.cameraId else null
         }
 
-    val cameraFacingItems =
-        rememberSaveable(textDefault) {
-            listOf(textDefault) + CameraFacing.entries.drop(1).map { it.string }
-        }
     val cameraFacingIndex =
         rememberSaveable(soBundle.cameraFacing) {
             if (soBundle.cameraFacing.isEmpty()) 0
@@ -552,6 +591,32 @@ internal fun ScrcpyAllOptionsPage(
                     .indexOfFirst { it.string == soBundle.cameraFacing }
                     .takeIf { it > 0 } ?: 0
         }
+    val cameraFacingEntry =
+        remember(cameraFacingIndex, textDefault) {
+            DropdownEntry(
+                buildList {
+                    add(
+                        DropdownItem(
+                            text = textDefault,
+                            selected = cameraFacingIndex == 0,
+                            onClick = { soBundle = soBundle.copy(cameraFacing = "") },
+                        )
+                    )
+                    CameraFacing.entries.drop(1).forEachIndexed { itemIndex, facing ->
+                        val index = itemIndex + 1
+                        add(
+                            DropdownItem(
+                                text = facing.string,
+                                selected = index == cameraFacingIndex,
+                                onClick = {
+                                    soBundle = soBundle.copy(cameraFacing = facing.string)
+                                },
+                            )
+                        )
+                    }
+                }
+            )
+        }
 
     var cameraSizeCustomInput by
         rememberSaveable(soBundle.cameraSizeCustom) {
@@ -559,18 +624,15 @@ internal fun ScrcpyAllOptionsPage(
         }
 
     val cameraSizes = scrcpy.listings.cameraSizes
-    val cameraSizeDropdownItems =
-        rememberSaveable(
-            textDefault,
-            textCustom,
-            cameraSizes,
-            listRefreshVersion,
-        ) {
-            listOf(textDefault, textCustom) + cameraSizes
-        }
-    val cameraSizeSpinnerItems =
-        remember(cameraSizeDropdownItems) {
-            cameraSizeDropdownItems.map { SpinnerEntry(title = it) }
+    val cameraSizeEntry =
+        remember(textDefault, textCustom, cameraSizes, listRefreshVersion) {
+            DropdownEntry(
+                buildList {
+                    add(DropdownItem(text = textDefault))
+                    add(DropdownItem(text = textCustom))
+                    cameraSizes.forEach { add(DropdownItem(text = it)) }
+                }
+            )
         }
     val cameraSizeDropdownIndex =
         rememberSaveable(
@@ -626,29 +688,26 @@ internal fun ScrcpyAllOptionsPage(
             )
         }
 
-    val audioSourceItems = rememberSaveable {
-        AudioSource.entries.map { it.string }
-    }
     val audioSourceIndex =
         rememberSaveable(soBundle.audioSource) {
             AudioSource.entries.indexOfFirst { it.string == soBundle.audioSource }.coerceAtLeast(0)
+        }
+    val audioSourceEntry =
+        remember(audioSourceIndex) {
+            DropdownEntry(
+                AudioSource.entries.mapIndexed { index, source ->
+                    DropdownItem(
+                        text = source.string,
+                        selected = index == audioSourceIndex,
+                        onClick = { soBundle = soBundle.copy(audioSource = source.string) },
+                    )
+                }
+            )
         }
 
     val keyInjectModeTextDefaultMixed = stringResource(R.string.scrcpyopt_default_mixed)
     val keyInjectModeTextPreferText = stringResource(R.string.scrcpyopt_prefer_text)
     val keyInjectModeTextRawKeyEvent = stringResource(R.string.scrcpyopt_raw_key_events)
-    val keyInjectModeItems =
-        rememberSaveable(
-            keyInjectModeTextDefaultMixed,
-            keyInjectModeTextPreferText,
-            keyInjectModeTextRawKeyEvent,
-        ) {
-            listOf(
-                keyInjectModeTextDefaultMixed,
-                keyInjectModeTextPreferText,
-                keyInjectModeTextRawKeyEvent,
-            )
-        }
     val keyInjectModeIndex =
         rememberSaveable(soBundle.keyInjectMode) {
             when (soBundle.keyInjectMode) {
@@ -656,6 +715,38 @@ internal fun ScrcpyAllOptionsPage(
                 ClientOptions.KeyInjectMode.RAW.string -> 2
                 else -> 0
             }
+        }
+    val keyInjectModeEntry =
+        remember(
+            keyInjectModeIndex,
+            keyInjectModeTextDefaultMixed,
+            keyInjectModeTextPreferText,
+            keyInjectModeTextRawKeyEvent,
+        ) {
+            DropdownEntry(
+                listOf(
+                        keyInjectModeTextDefaultMixed,
+                        keyInjectModeTextPreferText,
+                        keyInjectModeTextRawKeyEvent,
+                    )
+                    .mapIndexed { index, text ->
+                        DropdownItem(
+                            text = text,
+                            selected = index == keyInjectModeIndex,
+                            onClick = {
+                                soBundle =
+                                    soBundle.copy(
+                                        keyInjectMode =
+                                            when (index) {
+                                                1 -> ClientOptions.KeyInjectMode.PREFER_TEXT.string
+                                                2 -> ClientOptions.KeyInjectMode.RAW.string
+                                                else -> ClientOptions.KeyInjectMode.MIXED.string
+                                            }
+                                    )
+                            },
+                        )
+                    }
+            )
         }
     val keyInjectModeSummary =
         when (keyInjectModeIndex) {
@@ -690,20 +781,17 @@ internal fun ScrcpyAllOptionsPage(
         }
 
     val videoEncoders = scrcpy.listings.videoEncoders
-    val videoEncoderItems by
+    val videoEncoderEntry by
         remember(textAuto, videoEncoders, listRefreshVersion) {
             derivedStateOf {
-                buildList {
-                    add(SpinnerEntry(title = textAuto))
-                    videoEncoders.forEach { info ->
-                        add(
-                            SpinnerEntry(
-                                title = info.id,
-                                summary = info.type.s,
-                            )
-                        )
+                DropdownEntry(
+                    buildList {
+                        add(DropdownItem(text = textAuto))
+                        videoEncoders.forEach { info ->
+                            add(DropdownItem(text = info.id, summary = info.type.s))
+                        }
                     }
-                }
+                )
             }
         }
     val videoEncoderIndex =
@@ -725,20 +813,17 @@ internal fun ScrcpyAllOptionsPage(
         }
 
     val audioEncoders = scrcpy.listings.audioEncoders
-    val audioEncoderItems by
+    val audioEncoderEntry by
         remember(audioEncoders, listRefreshVersion) {
             derivedStateOf {
-                buildList {
-                    add(SpinnerEntry(title = textAuto))
-                    audioEncoders.forEach { info ->
-                        add(
-                            SpinnerEntry(
-                                title = info.id,
-                                summary = info.type.s,
-                            )
-                        )
+                DropdownEntry(
+                    buildList {
+                        add(DropdownItem(text = textAuto))
+                        audioEncoders.forEach { info ->
+                            add(DropdownItem(text = info.id, summary = info.type.s))
+                        }
                     }
-                }
+                )
             }
         }
     val audioEncoderIndex =
@@ -759,9 +844,6 @@ internal fun ScrcpyAllOptionsPage(
             else null
         }
 
-    val displayImePolicyItems = rememberSaveable {
-        listOf(textDefault) + DisplayImePolicy.entries.drop(1).map { it.string }
-    }
     val displayImePolicyIndex =
         rememberSaveable(soBundle.displayImePolicy) {
             if (soBundle.displayImePolicy.isEmpty()) 0
@@ -770,42 +852,73 @@ internal fun ScrcpyAllOptionsPage(
                     .indexOfFirst { it.string == soBundle.displayImePolicy }
                     .takeIf { it > 0 } ?: 0
         }
+    val displayImePolicyEntry =
+        remember(displayImePolicyIndex, textDefault) {
+            DropdownEntry(
+                buildList {
+                    add(
+                        DropdownItem(
+                            text = textDefault,
+                            selected = displayImePolicyIndex == 0,
+                            onClick = { soBundle = soBundle.copy(displayImePolicy = "") },
+                        )
+                    )
+                    DisplayImePolicy.entries.drop(1).forEachIndexed { itemIndex, policy ->
+                        val index = itemIndex + 1
+                        add(
+                            DropdownItem(
+                                text = policy.string,
+                                selected = index == displayImePolicyIndex,
+                                onClick = {
+                                    soBundle = soBundle.copy(displayImePolicy = policy.string)
+                                },
+                            )
+                        )
+                    }
+                }
+            )
+        }
 
     val apps =
         remember(scrcpy.listings.apps, listRefreshVersion) {
             scrcpy.listings.apps
         }
-    val appDropdownItems by
+    val appEntry by
         remember(apps, listRefreshVersion) {
             derivedStateOf {
-                buildList {
-                    add(SpinnerEntry(title = textNone))
-                    add(SpinnerEntry(title = textCustom))
-                    apps.forEach { app ->
-                        add(
-                            SpinnerEntry(
-                                icon =
-                                    app.system?.let { system ->
-                                        {
-                                            Icon(
-                                                imageVector =
-                                                    if (system)
-                                                        MiuixIcons.Symbol.Security1.toImageVector()
-                                                    else MiuixIcons.Symbol.Store.toImageVector(),
-                                                contentDescription = app.label ?: app.packageName,
-                                                modifier =
-                                                    Modifier.padding(
-                                                        end = UiSpacing.ContentVertical
-                                                    ),
-                                            )
-                                        }
-                                    },
-                                title = app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
-                                summary = app.packageName,
+                DropdownEntry(
+                    buildList {
+                        add(DropdownItem(text = textNone))
+                        add(DropdownItem(text = textCustom))
+                        apps.forEach { app ->
+                            add(
+                                DropdownItem(
+                                    icon =
+                                        app.system?.let { system ->
+                                            {
+                                                Icon(
+                                                    imageVector =
+                                                        if (system)
+                                                            MiuixIcons.Symbol.Security1
+                                                                .toImageVector()
+                                                        else
+                                                            MiuixIcons.Symbol.Store.toImageVector(),
+                                                    contentDescription =
+                                                        app.label ?: app.packageName,
+                                                    modifier =
+                                                        Modifier.padding(
+                                                            end = UiSpacing.ContentVertical
+                                                        ),
+                                                )
+                                            }
+                                        },
+                                    text = app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
+                                    summary = app.packageName,
+                                )
                             )
-                        )
+                        }
                     }
-                }
+                )
             }
         }
     val appDropdownIndex =
@@ -914,10 +1027,21 @@ internal fun ScrcpyAllOptionsPage(
             )
         )
 
-    val logLevelItems = rememberSaveable { LogLevel.entries.map { it.string } }
     val logLevelIndex =
         rememberSaveable(soBundle.logLevel) {
             LogLevel.entries.indexOfFirst { it.string == soBundle.logLevel }.coerceAtLeast(0)
+        }
+    val logLevelEntry =
+        remember(logLevelIndex) {
+            DropdownEntry(
+                LogLevel.entries.mapIndexed { index, level ->
+                    DropdownItem(
+                        text = level.string,
+                        selected = index == logLevelIndex,
+                        onClick = { soBundle = soBundle.copy(logLevel = level.string) },
+                    )
+                }
+            )
         }
 
     val visibleOptionSections =
@@ -1719,11 +1843,7 @@ internal fun ScrcpyAllOptionsPage(
                                 searchState.highlightedEntryId == "audio_codec",
                             ),
                         summary = "--audio-codec",
-                        items = audioCodecItems,
-                        selectedIndex = audioCodecIndex,
-                        onSelectedIndexChange = {
-                            soBundle = soBundle.copy(audioCodec = Codec.AUDIO[it].string)
-                        },
+                        entry = audioCodecEntry,
                     )
                     GlassArrowSlider(
                         title = stringResource(R.string.scrcpyopt_audio_bitrate),
@@ -1772,11 +1892,7 @@ internal fun ScrcpyAllOptionsPage(
                                 searchState.highlightedEntryId == "video_codec",
                             ),
                         summary = "--video-codec",
-                        items = videoCodecItems,
-                        selectedIndex = videoCodecIndex,
-                        onSelectedIndexChange = {
-                            soBundle = soBundle.copy(videoCodec = Codec.VIDEO[it].string)
-                        },
+                        entry = videoCodecEntry,
                     )
                     GlassArrowSlider(
                         title = stringResource(R.string.scrcpyopt_video_bitrate),
@@ -1841,13 +1957,47 @@ internal fun ScrcpyAllOptionsPage(
                                 searchState.highlightedEntryId == "video_source",
                             ),
                         summary = "--video-source",
-                        items = videoSourceItems,
-                        selectedIndex = videoSourceIndex,
-                        onSelectedIndexChange = {
-                            soBundle = soBundle.copy(videoSource = VideoSource.entries[it].string)
-                        },
+                        entry = videoSourceEntry,
                     )
-                    GlassGroupedDropdownPreference(
+                    val captureOrientationEntries =
+                        listOf(
+                            DropdownEntry(
+                                items =
+                                    listOf(
+                                        DropdownItem(
+                                            text = captureFlipLabel,
+                                            selected = captureOrientation.isMirror(),
+                                            onClick = {
+                                                soBundle =
+                                                    soBundle.copy(
+                                                        captureOrientation =
+                                                            captureOrientation.ordinal xor 4
+                                                    )
+                                            },
+                                        )
+                                    )
+                            ),
+                            DropdownEntry(
+                                items =
+                                    Orientation.entries.take(4).map { direction ->
+                                        DropdownItem(
+                                            text = direction.string,
+                                            selected =
+                                                captureOrientation.getRotation() == direction,
+                                            onClick = {
+                                                val mirrorBit =
+                                                    if (captureOrientation.isMirror()) 4 else 0
+                                                soBundle =
+                                                    soBundle.copy(
+                                                        captureOrientation =
+                                                            direction.ordinal or mirrorBit
+                                                    )
+                                            },
+                                        )
+                                    }
+                            ),
+                        )
+                    GlassDropdownPreference(
                         backdrop = LocalPageBackdrop.current,
                         title = stringResource(R.string.scrcpyopt_capture_orientation),
                         modifier =
@@ -1856,49 +2006,12 @@ internal fun ScrcpyAllOptionsPage(
                                 searchState.highlightedEntryId == "capture_orientation",
                             ),
                         summary = "--capture-orientation",
-                        entries =
-                            listOf(
-                                DropdownEntry(
-                                    items =
-                                        listOf(
-                                            DropdownItem(
-                                                text = captureFlipLabel,
-                                                selected = captureOrientation.isMirror(),
-                                                onClick = {
-                                                    soBundle =
-                                                        soBundle.copy(
-                                                            captureOrientation =
-                                                                captureOrientation.ordinal xor 4
-                                                        )
-                                                },
-                                            )
-                                        )
-                                ),
-                                DropdownEntry(
-                                    items =
-                                        Orientation.entries.take(4).map { direction ->
-                                            DropdownItem(
-                                                text = direction.string,
-                                                selected =
-                                                    captureOrientation.getRotation() == direction,
-                                                onClick = {
-                                                    val mirrorBit =
-                                                        if (captureOrientation.isMirror()) 4 else 0
-                                                    soBundle =
-                                                        soBundle.copy(
-                                                            captureOrientation =
-                                                                direction.ordinal or mirrorBit
-                                                        )
-                                                },
-                                            )
-                                        }
-                                ),
-                            ),
-                        dismissOnClick = { groupIndex, _ -> groupIndex != 0 },
+                        entries = captureOrientationEntries,
+                        collapseOnSelection = false,
                     )
                     AnimatedVisibility(soBundle.videoSource == "display") {
                         Column {
-                            GlassSpinnerWithFallback(
+                            GlassDropdownWithFallback(
                                 title = stringResource(R.string.scrcpyopt_display_id),
                                 modifier =
                                     searchAnchorModifier(
@@ -1906,7 +2019,7 @@ internal fun ScrcpyAllOptionsPage(
                                         searchState.highlightedEntryId == "display_id",
                                     ),
                                 summary = "--display-id",
-                                items = displaySpinnerItems,
+                                entry = displayEntry,
                                 selectedIndex = displayDropdownIndex,
                                 dataLoaded = displays.isNotEmpty(),
                                 dataLoading = refreshBusy,
@@ -2048,7 +2161,7 @@ internal fun ScrcpyAllOptionsPage(
                     }
                     AnimatedVisibility(soBundle.videoSource == "camera") {
                         Column {
-                            GlassSpinnerWithFallback(
+                            GlassDropdownWithFallback(
                                 title = stringResource(R.string.scrcpyopt_camera_id),
                                 modifier =
                                     searchAnchorModifier(
@@ -2056,7 +2169,7 @@ internal fun ScrcpyAllOptionsPage(
                                         searchState.highlightedEntryId == "camera_id",
                                     ),
                                 summary = "--camera-id",
-                                items = cameraSpinnerItems,
+                                entry = cameraEntry,
                                 selectedIndex = cameraDropdownIndex,
                                 dataLoaded = cameras.isNotEmpty(),
                                 dataLoading = refreshBusy,
@@ -2095,17 +2208,9 @@ internal fun ScrcpyAllOptionsPage(
                                         searchState.highlightedEntryId == "camera_facing",
                                     ),
                                 summary = "--camera-facing",
-                                items = cameraFacingItems,
-                                selectedIndex = cameraFacingIndex,
-                                onSelectedIndexChange = {
-                                    soBundle =
-                                        soBundle.copy(
-                                            cameraFacing =
-                                                if (it == 0) "" else CameraFacing.entries[it].string
-                                        )
-                                },
+                                entry = cameraFacingEntry,
                             )
-                            GlassSpinnerWithFallback(
+                            GlassDropdownWithFallback(
                                 title = stringResource(R.string.scrcpyopt_camera_size),
                                 modifier =
                                     searchAnchorModifier(
@@ -2113,7 +2218,7 @@ internal fun ScrcpyAllOptionsPage(
                                         searchState.highlightedEntryId == "camera_size",
                                     ),
                                 summary = "--camera-size",
-                                items = cameraSizeSpinnerItems,
+                                entry = cameraSizeEntry,
                                 selectedIndex = cameraSizeDropdownIndex,
                                 dataLoaded = cameraSizes.isNotEmpty(),
                                 dataLoading = refreshBusy,
@@ -2291,11 +2396,7 @@ internal fun ScrcpyAllOptionsPage(
                                 searchState.highlightedEntryId == "audio_source",
                             ),
                         summary = "--audio-source",
-                        items = audioSourceItems,
-                        selectedIndex = audioSourceIndex,
-                        onSelectedIndexChange = {
-                            soBundle = soBundle.copy(audioSource = AudioSource.entries[it].string)
-                        },
+                        entry = audioSourceEntry,
                     )
                     SwitchPreference(
                         title = stringResource(R.string.scrcpyopt_audio_dup),
@@ -2328,7 +2429,7 @@ internal fun ScrcpyAllOptionsPage(
 
             item(key = ScrcpyOptionsSection.Encoders.name) {
                 Card {
-                    GlassSpinnerWithFallback(
+                    GlassDropdownWithFallback(
                         title = stringResource(R.string.scrcpyopt_video_encoder),
                         modifier =
                             searchAnchorModifier(
@@ -2336,7 +2437,7 @@ internal fun ScrcpyAllOptionsPage(
                                 searchState.highlightedEntryId == "video_encoder",
                             ),
                         summary = "--video-encoder",
-                        items = videoEncoderItems,
+                        entry = videoEncoderEntry,
                         selectedIndex = videoEncoderIndex,
                         dataLoaded = videoEncoders.isNotEmpty(),
                         dataLoading = refreshBusy,
@@ -2376,7 +2477,7 @@ internal fun ScrcpyAllOptionsPage(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(all = UiSpacing.Large),
                     )
-                    GlassSpinnerWithFallback(
+                    GlassDropdownWithFallback(
                         title = stringResource(R.string.scrcpyopt_audio_encoder),
                         modifier =
                             searchAnchorModifier(
@@ -2384,7 +2485,7 @@ internal fun ScrcpyAllOptionsPage(
                                 searchState.highlightedEntryId == "audio_encoder",
                             ),
                         summary = "--audio-encoder",
-                        items = audioEncoderItems,
+                        entry = audioEncoderEntry,
                         selectedIndex = audioEncoderIndex,
                         dataLoaded = audioEncoders.isNotEmpty(),
                         dataLoading = refreshBusy,
@@ -2439,15 +2540,7 @@ internal fun ScrcpyAllOptionsPage(
                                     searchState.highlightedEntryId == "ime_display_policy",
                                 ),
                             summary = "--display-ime-policy",
-                            items = displayImePolicyItems,
-                            selectedIndex = displayImePolicyIndex,
-                            onSelectedIndexChange = {
-                                soBundle =
-                                    soBundle.copy(
-                                        displayImePolicy =
-                                            if (it == 0) "" else DisplayImePolicy.entries[it].string
-                                    )
-                            },
+                            entry = displayImePolicyEntry,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.scrcpyopt_no_vd_destroy_content),
@@ -2514,19 +2607,7 @@ internal fun ScrcpyAllOptionsPage(
                                     searchState.highlightedEntryId == "key_inject_mode",
                                 ),
                             summary = keyInjectModeSummary,
-                            items = keyInjectModeItems,
-                            selectedIndex = keyInjectModeIndex,
-                            onSelectedIndexChange = {
-                                soBundle =
-                                    soBundle.copy(
-                                        keyInjectMode =
-                                            when (it) {
-                                                1 -> ClientOptions.KeyInjectMode.PREFER_TEXT.string
-                                                2 -> ClientOptions.KeyInjectMode.RAW.string
-                                                else -> ClientOptions.KeyInjectMode.MIXED.string
-                                            }
-                                    )
-                            },
+                            entry = keyInjectModeEntry,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.scrcpyopt_no_key_repeat),
@@ -2632,7 +2713,7 @@ internal fun ScrcpyAllOptionsPage(
             if (soBundle.videoSource == "display")
                 item(key = ScrcpyOptionsSection.StartApp.name) {
                     Card {
-                        GlassSpinnerWithFallback(
+                        GlassDropdownWithFallback(
                             title = stringResource(R.string.scrcpyopt_start_app),
                             modifier =
                                 searchAnchorModifier(
@@ -2640,7 +2721,7 @@ internal fun ScrcpyAllOptionsPage(
                                     searchState.highlightedEntryId == "start_app",
                                 ),
                             summary = "--start-app",
-                            items = appDropdownItems,
+                            entry = appEntry,
                             selectedIndex = appDropdownIndex,
                             dataLoaded = apps.isNotEmpty(),
                             dataLoading = refreshBusy,
@@ -3060,11 +3141,7 @@ internal fun ScrcpyAllOptionsPage(
                                 searchState.highlightedEntryId == "log_level",
                             ),
                         summary = "--verbosity",
-                        items = logLevelItems,
-                        selectedIndex = logLevelIndex,
-                        onSelectedIndexChange = {
-                            soBundle = soBundle.copy(logLevel = LogLevel.entries[it].string)
-                        },
+                        entry = logLevelEntry,
                     )
                 }
             }
@@ -3185,22 +3262,31 @@ private fun ProfileNameDialog(
     val textDefault = stringResource(R.string.text_default)
 
     var input by rememberSaveable(mode, initialInput) { mutableStateOf(initialInput) }
-    val profileNames = remember(profiles) { profiles.map { it.name } }
-    val profileIds = remember(profiles) { profiles.map { it.id } }
-    val copySourceItems =
-        remember(profileNames) {
-            listOf(textDefault) + profileNames
-        }
     var copySourceProfileId by
         rememberSaveable(mode, initialCopySourceProfileId) {
             mutableStateOf(initialCopySourceProfileId)
         }
-    val copySourceDropdownIndex =
-        remember(copySourceProfileId, profileIds) {
-            copySourceProfileId?.let {
-                profileIds.indexOf(it).takeIf { index -> index >= 0 }?.plus(1)
-            } ?: 0
-        }
+    val copySourceEntry =
+        DropdownEntry(
+            buildList {
+                add(
+                    DropdownItem(
+                        text = textDefault,
+                        selected = copySourceProfileId == null,
+                        onClick = { copySourceProfileId = null },
+                    )
+                )
+                profiles.forEach { profile ->
+                    add(
+                        DropdownItem(
+                            text = profile.name,
+                            selected = profile.id == copySourceProfileId,
+                            onClick = { copySourceProfileId = profile.id },
+                        )
+                    )
+                }
+            }
+        )
 
     GlassDialog(
         show = true,
@@ -3227,18 +3313,7 @@ private fun ProfileNameDialog(
                 GlassDropdownPreference(
                     backdrop = LocalPageBackdrop.current,
                     title = stringResource(R.string.scrcpyopt_copy_from),
-                    items = copySourceItems,
-                    selectedIndex = copySourceDropdownIndex,
-                    onSelectedIndexChange = { index ->
-                        copySourceProfileId =
-                            if (index == 0) {
-                                null
-                            } else {
-                                profileIds.getOrElse(index - 1) {
-                                    ScrcpyOptions.GLOBAL_PROFILE_ID
-                                }
-                            }
-                    },
+                    entry = copySourceEntry,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal)) {

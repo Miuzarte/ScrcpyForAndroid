@@ -28,7 +28,7 @@
 - 不修改 `submodule/miuix`; 需要扩展行为时在 `app/` 下建立项目包装
 - `GlassIconButton` 只用于顶栏操作和 BottomSheet 头部操作; `ReorderableList` 的拖动手柄和行内按钮使用普通 `IconButton`
 - `GlassDialog` 或 `GlassBottomSheet` 内的输入框用 `GlassTextField`, 操作按钮用 `GlassDialogButton`
-- Miuix 的 `GlassDropdownPreference` 只接受扁平 `items`; 分组下拉使用 `miuix/GlassGroupedDropdownPreference`, 它在一个 popup 中按组绘制分隔线, 并在箭头前显示已选值
+- 下拉选项统一用 Miuix 的 `DropdownEntry` / `DropdownItem` 构造
 - Glass 浮层必须显式接收 `backdrop: Backdrop?`; 调用方通常传 `LocalPageBackdrop.current`, `null` 使用不透明回退
 - 模糊采样时 `layerBackdrop(blurBackdrop)` 只放在内容 `Box` 上, 不放在顶栏的 `modifier` 上
 - 共享 `LazyColumn` 已应用 `.imePadding().consumeWindowInsets(WindowInsets.ime)`; 页面 `Scaffold` 不重复加 IME padding
