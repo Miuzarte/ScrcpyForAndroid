@@ -54,10 +54,10 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.AppSettings
 import top.yukonga.miuix.kmp.icon.symbol.Computer
 import top.yukonga.miuix.kmp.icon.symbol.Device
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.FolderFill
 import top.yukonga.miuix.kmp.nav.core.*
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
@@ -109,10 +109,13 @@ private enum class MainBottomTabDestination(
         labelResId = R.string.main_tab_terminal,
         icon = MiuixIcons.Symbol.Computer.toImageVector(),
     ),
-    Files(labelResId = R.string.main_tab_files, icon = MiuixIcons.Symbol.Folder.toImageVector()),
+    Files(
+        labelResId = R.string.main_tab_files,
+        icon = MiuixIcons.Symbol.FolderFill.toImageVector(),
+    ),
     Settings(
         labelResId = R.string.main_tab_settings,
-        icon = MiuixIcons.Symbol.Settings.toImageVector(),
+        icon = MiuixIcons.Symbol.AppSettings.toImageVector(),
     ),
 }
 
