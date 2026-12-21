@@ -13,16 +13,13 @@ import io.github.miuzarte.scrcpyforandroid.util.IME_LOG_TAG
 object LocalInputService {
     fun showSoftKeyboard(view: View) {
         view.requestFocus()
-        val inputManager =
-            view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                ?: return
+        val inputManager = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager ?: return
         val shown = inputManager.showSoftInput(view, 0)
         Log.d(IME_LOG_TAG, "showSoftKeyboard: shown=$shown focused=${view.isFocused}")
     }
 
     fun getClipboardText(context: Context): String? {
-        val clipboard =
-            context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
         if (!clipboard.hasPrimaryClip()) {
             return null
         }
@@ -43,14 +40,12 @@ object LocalInputService {
     }
 
     fun setClipboardText(context: Context, text: String) {
-        val clipboard =
-            context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText("scrcpy", text))
     }
 
     fun clearClipboardText(context: Context) {
-        val clipboard =
-            context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             clipboard.clearPrimaryClip()
         } else {

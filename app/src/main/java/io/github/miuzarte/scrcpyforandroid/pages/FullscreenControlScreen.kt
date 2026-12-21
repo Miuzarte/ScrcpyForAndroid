@@ -117,9 +117,7 @@ fun FullscreenControlScreen(
     val fullscreenVirtualButtonHeight = asBundle.fullscreenVirtualButtonHeightDp.dp
     val fullscreenVirtualButtonDockSetting =
         remember(asBundle.fullscreenVirtualButtonDock) {
-            AppSettings.FullscreenVirtualButtonDock.fromStoredValue(
-                asBundle.fullscreenVirtualButtonDock
-            )
+            AppSettings.FullscreenVirtualButtonDock.fromStoredValue(asBundle.fullscreenVirtualButtonDock)
         }
     var displayRotation by
         remember(activity) {
@@ -157,14 +155,10 @@ fun FullscreenControlScreen(
                 AppSettings.FullscreenVirtualButtonDock.FOLLOW_LEFT,
                 AppSettings.FullscreenVirtualButtonDock.FOLLOW_RIGHT -> null
 
-                AppSettings.FullscreenVirtualButtonDock.FIXED_TOP ->
-                    VirtualButtonBar.FullscreenDock.TOP
-                AppSettings.FullscreenVirtualButtonDock.FIXED_BOTTOM ->
-                    VirtualButtonBar.FullscreenDock.BOTTOM
-                AppSettings.FullscreenVirtualButtonDock.FIXED_LEFT ->
-                    VirtualButtonBar.FullscreenDock.LEFT
-                AppSettings.FullscreenVirtualButtonDock.FIXED_RIGHT ->
-                    VirtualButtonBar.FullscreenDock.RIGHT
+                AppSettings.FullscreenVirtualButtonDock.FIXED_TOP -> VirtualButtonBar.FullscreenDock.TOP
+                AppSettings.FullscreenVirtualButtonDock.FIXED_BOTTOM -> VirtualButtonBar.FullscreenDock.BOTTOM
+                AppSettings.FullscreenVirtualButtonDock.FIXED_LEFT -> VirtualButtonBar.FullscreenDock.LEFT
+                AppSettings.FullscreenVirtualButtonDock.FIXED_RIGHT -> VirtualButtonBar.FullscreenDock.RIGHT
             }
         }
     val fullscreenVirtualButtonDock =
@@ -173,14 +167,10 @@ fun FullscreenControlScreen(
             displayRotation,
         ) {
             when (fullscreenVirtualButtonDockSetting) {
-                AppSettings.FullscreenVirtualButtonDock.FOLLOW_TOP ->
-                    VirtualButtonBar.FullscreenDock.TOP
-                AppSettings.FullscreenVirtualButtonDock.FOLLOW_BOTTOM ->
-                    VirtualButtonBar.FullscreenDock.BOTTOM
-                AppSettings.FullscreenVirtualButtonDock.FOLLOW_LEFT ->
-                    VirtualButtonBar.FullscreenDock.LEFT
-                AppSettings.FullscreenVirtualButtonDock.FOLLOW_RIGHT ->
-                    VirtualButtonBar.FullscreenDock.RIGHT
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_TOP -> VirtualButtonBar.FullscreenDock.TOP
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_BOTTOM -> VirtualButtonBar.FullscreenDock.BOTTOM
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_LEFT -> VirtualButtonBar.FullscreenDock.LEFT
+                AppSettings.FullscreenVirtualButtonDock.FOLLOW_RIGHT -> VirtualButtonBar.FullscreenDock.RIGHT
                 AppSettings.FullscreenVirtualButtonDock.FIXED_TOP ->
                     dockForFixedPhysicalEdge(
                         physicalDock = VirtualButtonBar.FullscreenDock.TOP,
@@ -248,14 +238,12 @@ fun FullscreenControlScreen(
             WindowCompat.setDecorFitsSystemWindows(window, false)
             val controller = WindowInsetsControllerCompat(window, window.decorView)
             controller.hide(WindowInsetsCompat.Type.systemBars())
-            controller.systemBarsBehavior =
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         onDispose {
             val restoreWindow = activity?.window
             if (restoreWindow != null) {
-                WindowInsetsControllerCompat(restoreWindow, restoreWindow.decorView)
-                    .show(WindowInsetsCompat.Type.systemBars())
+                WindowInsetsControllerCompat(restoreWindow, restoreWindow.decorView).show(WindowInsetsCompat.Type.systemBars())
                 WindowCompat.setDecorFitsSystemWindows(restoreWindow, true)
             }
         }
@@ -299,9 +287,7 @@ fun FullscreenControlScreen(
     }
 
     BackHandler(enabled = true) {
-        if (asBundle.fullscreenControlBackToDevice && currentSession != null)
-            taskScope.launch { sendBackOrTurnScreenOn() }
-        else onBack()
+        if (asBundle.fullscreenControlBackToDevice && currentSession != null) taskScope.launch { sendBackOrTurnScreenOn() } else onBack()
     }
 
     suspend fun refreshApps() {
@@ -335,10 +321,7 @@ fun FullscreenControlScreen(
             keyInjectMode = currentSession?.keyInjectMode ?: ClientOptions.KeyInjectMode.MIXED,
         ) { error, useClipboardPaste ->
             Log.w("FullscreenControlPage", "commitImeText failed", error)
-            AppRuntime.snackbar(
-                if (useClipboardPaste) R.string.fullscreen_paste_non_ascii
-                else R.string.fullscreen_text_input_failed
-            )
+            AppRuntime.snackbar(if (useClipboardPaste) R.string.fullscreen_paste_non_ascii else R.string.fullscreen_text_input_failed)
         }
     }
 
@@ -353,10 +336,7 @@ fun FullscreenControlScreen(
 
                 override fun handleShowRecentTasks() {
                     showRecentTasksSheet = true
-                    if (
-                        scrcpy.listings.recentTasks.isEmpty() &&
-                            !scrcpy.listings.refreshBusyState.value
-                    ) {
+                    if (scrcpy.listings.recentTasks.isEmpty() && !scrcpy.listings.refreshBusyState.value) {
                         taskScope.launch {
                             refreshApps()
                             refreshRecentTasks()
@@ -391,8 +371,7 @@ fun FullscreenControlScreen(
                         val useLegacyPaste = session.legacyPaste
                         runCatching {
                             withContext(Dispatchers.IO) {
-                                if (useLegacyPaste) scrcpy.injectText(text)
-                                else scrcpy.setClipboard(text, paste = true)
+                                if (useLegacyPaste) scrcpy.injectText(text) else scrcpy.setClipboard(text, paste = true)
                             }
                         }
                             .onFailure { error ->
@@ -797,16 +776,13 @@ fun FullscreenControlPage(
                     }
                 }
     ) {
-        val sessionAspect =
-            if (session.height == 0) 16f / 9f
-            else session.width.toFloat() / session.height.toFloat()
+        val sessionAspect = if (session.height == 0) 16f / 9f else session.width.toFloat() / session.height.toFloat()
 
         Box(
             modifier =
                 Modifier.align(Alignment.Center)
                     .then(
-                        if (sessionAspect > (maxWidth.value / maxHeight.value))
-                            Modifier.fillMaxWidth().aspectRatio(sessionAspect)
+                        if (sessionAspect > (maxWidth.value / maxHeight.value)) Modifier.fillMaxWidth().aspectRatio(sessionAspect)
                         else Modifier.fillMaxHeight().aspectRatio(sessionAspect)
                     )
         ) {

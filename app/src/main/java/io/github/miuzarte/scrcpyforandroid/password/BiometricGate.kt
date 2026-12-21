@@ -19,8 +19,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 object BiometricGate {
 
     private const val ALLOWED_AUTHENTICATORS =
-        BiometricManager.Authenticators.BIOMETRIC_STRONG or
-            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
     private val allowedAuthenticators: Int
         get() =
@@ -33,13 +32,11 @@ object BiometricGate {
     private val sessionIds = AtomicLong(0L)
 
     fun canAuthenticate(): Boolean {
-        return BiometricManager.from(AppRuntime.context).canAuthenticate(allowedAuthenticators) ==
-            BiometricManager.BIOMETRIC_SUCCESS
+        return BiometricManager.from(AppRuntime.context).canAuthenticate(allowedAuthenticators) == BiometricManager.BIOMETRIC_SUCCESS
     }
 
     fun isDeviceSecure(): Boolean {
-        val manager =
-            AppRuntime.context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        val manager = AppRuntime.context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         return manager.isDeviceSecure
     }
 
@@ -75,9 +72,7 @@ object BiometricGate {
                 activity,
                 ContextCompat.getMainExecutor(activity),
                 object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(
-                        result: BiometricPrompt.AuthenticationResult
-                    ) {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                         finish(true)
                     }
 

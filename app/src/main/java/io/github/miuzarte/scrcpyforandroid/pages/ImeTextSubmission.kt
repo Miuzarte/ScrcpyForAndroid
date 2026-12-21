@@ -18,8 +18,7 @@ internal suspend fun submitImeText(
     if (text.isEmpty() || keyInjectMode == ClientOptions.KeyInjectMode.RAW) {
         Log.d(
             IME_LOG_TAG,
-            "submitImeText skipped: reason=${if (text.isEmpty()) "empty" else "raw-mode"} " +
-                "mode=$keyInjectMode",
+            "submitImeText skipped: reason=${if (text.isEmpty()) "empty" else "raw-mode"} " + "mode=$keyInjectMode",
         )
         return
     }
@@ -57,8 +56,7 @@ internal suspend fun submitImeKeyEvent(
     if (keyInjectMode == ClientOptions.KeyInjectMode.PREFER_TEXT) {
         Log.d(
             IME_LOG_TAG,
-            "submitImeKeyEvent skipped: reason=prefer-text mode=$keyInjectMode " +
-                "action=${event.action} keyCode=${event.keyCode}",
+            "submitImeKeyEvent skipped: reason=prefer-text mode=$keyInjectMode " + "action=${event.action} keyCode=${event.keyCode}",
         )
         return false
     }

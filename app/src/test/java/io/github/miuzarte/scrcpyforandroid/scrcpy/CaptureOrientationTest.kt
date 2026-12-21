@@ -18,10 +18,7 @@ class CaptureOrientationTest {
         val flips = Orientation.entries.filter { it.isMirror() }
 
         for (orientation in flips) {
-            val params =
-                ClientOptions(captureOrientation = orientation)
-                    .toServerParams(0u)
-                    .toList(preview = true)
+            val params = ClientOptions(captureOrientation = orientation).toServerParams(0u).toList(preview = true)
             assertTrue(
                 "missing ${orientation.string}",
                 "capture_orientation=${orientation.string}" in params,

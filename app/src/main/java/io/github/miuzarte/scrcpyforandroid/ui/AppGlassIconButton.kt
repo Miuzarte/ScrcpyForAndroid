@@ -12,8 +12,7 @@ import androidx.compose.ui.semantics.role
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 
 /**
- * A [GlassIconButton] with a disabled state that blocks pointer input and exposes disabled
- * semantics to accessibility services.
+ * A [GlassIconButton] with a disabled state that blocks pointer input and exposes disabled semantics to accessibility services.
  *
  * @param onClick Action invoked while enabled.
  * @param contentDescription Description exposed while disabled.

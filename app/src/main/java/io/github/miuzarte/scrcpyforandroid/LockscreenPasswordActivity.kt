@@ -360,12 +360,8 @@ private fun LockscreenPasswordScreen(
                                                 cipherText = entry.cipherText?.copyOf(),
                                                 createdWithAuth =
                                                     entry.createdWithAuth.takeIf {
-                                                        it !=
-                                                            PasswordCreatedState
-                                                                .AuthenticatedCreated
-                                                    }
-                                                        ?: PasswordCreatedState
-                                                            .AuthenticatedCreatedModified,
+                                                        it != PasswordCreatedState.AuthenticatedCreated
+                                                    } ?: PasswordCreatedState.AuthenticatedCreatedModified,
                                             )
                                         )
                                     }
@@ -395,8 +391,7 @@ private fun LockscreenPasswordScreen(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement =
-                                    Arrangement.spacedBy(UiSpacing.ContentHorizontal),
+                                horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
                             ) {
                                 GlassDialogButton(
                                     onClick = {
@@ -429,8 +424,7 @@ private fun LockscreenPasswordScreen(
                     }
                 }
 
-                val textDefaultName =
-                    stringResource(R.string.password_default_name, entries.size + 1)
+                val textDefaultName = stringResource(R.string.password_default_name, entries.size + 1)
                 PasswordEditorSheet(
                     show = dialogMode != null,
                     mode = dialogMode ?: PasswordDialogMode.Create,
@@ -445,8 +439,7 @@ private fun LockscreenPasswordScreen(
                         val resolvedName = sanitizedName.ifBlank { textDefaultName }
                         when (dialogMode) {
                             PasswordDialogMode.Create -> {
-                                val sanitizedPassword =
-                                    PasswordSanitizer.filterPassword(passwordInput)
+                                val sanitizedPassword = PasswordSanitizer.filterPassword(passwordInput)
                                 val passwordChars = sanitizedPassword.toCharArray()
                                 if (passwordChars.isEmpty()) {
                                     AppRuntime.snackbar(R.string.password_cannot_be_empty)
@@ -456,8 +449,7 @@ private fun LockscreenPasswordScreen(
                                     name = resolvedName,
                                     cipherText = passwordChars,
                                     createdWithAuth =
-                                        if (asBundle.passwordRequireAuth)
-                                            PasswordCreatedState.AuthenticatedCreated
+                                        if (asBundle.passwordRequireAuth) PasswordCreatedState.AuthenticatedCreated
                                         else PasswordCreatedState.UnauthenticatedCreated,
                                 )
                             }
@@ -515,8 +507,7 @@ private fun LockscreenPasswordPage(
                     title = stringResource(R.string.password_require_auth),
                     summary =
                         stringResource(
-                            if (canAuthenticate) R.string.password_require_auth_detail
-                            else R.string.password_no_auth_capability
+                            if (canAuthenticate) R.string.password_require_auth_detail else R.string.password_no_auth_capability
                         ),
                     checked = requireAuth,
                     enabled = canAuthenticate || requireAuth,
@@ -554,20 +545,16 @@ private fun LockscreenPasswordPage(
                                 ReorderableList.Item(
                                     id = entry.id,
                                     icon =
-                                        if (entry.cipherText == null)
-                                            MiuixIcons.Symbol.Blocklist.toImageVector()
+                                        if (entry.cipherText == null) MiuixIcons.Symbol.Blocklist.toImageVector()
                                         else MiuixIcons.Symbol.Key.toImageVector(),
                                     title = entry.name,
                                     subtitle =
                                         if (entry.cipherText == null) textInvalidated
                                         else
                                             when (entry.createdWithAuth) {
-                                                PasswordCreatedState.AuthenticatedCreated ->
-                                                    textAuthenticated
-                                                PasswordCreatedState.UnauthenticatedCreated ->
-                                                    textUnauthenticated
-                                                PasswordCreatedState.AuthenticatedCreatedModified ->
-                                                    textBurned
+                                                PasswordCreatedState.AuthenticatedCreated -> textAuthenticated
+                                                PasswordCreatedState.UnauthenticatedCreated -> textUnauthenticated
+                                                PasswordCreatedState.AuthenticatedCreatedModified -> textBurned
                                             },
                                     onClick = {
                                         haptic.contextClick()
@@ -605,10 +592,7 @@ private fun LockscreenPasswordPage(
                 text = stringResource(R.string.password_disclaimer),
                 fontSize = textStyles.body2.fontSize,
                 color = colorScheme.onSurfaceVariantSummary,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(top = UiSpacing.Large)
-                        .padding(horizontal = UiSpacing.Large),
+                modifier = Modifier.fillMaxWidth().padding(top = UiSpacing.Large).padding(horizontal = UiSpacing.Large),
             )
         }
     }
@@ -631,11 +615,7 @@ private fun PasswordEditorSheet(
     GlassBottomSheet(
         show = show,
         backdrop = LocalPageBackdrop.current,
-        title =
-            stringResource(
-                if (mode == PasswordDialogMode.Create) R.string.password_create_new
-                else R.string.password_rename
-            ),
+        title = stringResource(if (mode == PasswordDialogMode.Create) R.string.password_create_new else R.string.password_rename),
         onDismissRequest = onDismissRequest,
         startAction = {
             GlassIconButton(

@@ -79,9 +79,7 @@ fun LazyColumn(
                 )
     ) {
         val contentWidthModifier =
-            if (limitLandscapeWidth && maxWidth > maxHeight)
-                Modifier.widthIn(max = landscapeMaxWidth)
-            else Modifier.fillMaxWidth()
+            if (limitLandscapeWidth && maxWidth > maxHeight) Modifier.widthIn(max = landscapeMaxWidth) else Modifier.fillMaxWidth()
 
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -93,20 +91,14 @@ fun LazyColumn(
                         .fillMaxSize()
                         .overScrollVertical(onOffsetChanged = onOverscrollChanged)
                         .scrollEndHaptic()
-                        .then(
-                            if (scrollBehavior != null)
-                                Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                            else Modifier
-                        ),
+                        .then(if (scrollBehavior != null) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
                 state = state,
                 contentPadding = mergedContentPadding,
                 verticalArrangement = Arrangement.spacedBy(itemSpacing),
             ) {
                 content()
                 bottomInnerPadding?.let { padding ->
-                    (padding - itemSpacing)
-                        .takeIf { it > 0.dp }
-                        ?.let { item { Spacer(Modifier.height(it)) } }
+                    (padding - itemSpacing).takeIf { it > 0.dp }?.let { item { Spacer(Modifier.height(it)) } }
                 }
             }
         }

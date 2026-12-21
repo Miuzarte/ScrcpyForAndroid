@@ -120,8 +120,7 @@ abstract class Settings(
                 initialValue = runBlocking { loadBundle(reader) },
             )
 
-    protected suspend fun <B> loadBundle(reader: (Preferences) -> B): B =
-        reader(dataStore.data.first())
+    protected suspend fun <B> loadBundle(reader: (Preferences) -> B): B = reader(dataStore.data.first())
 
     protected suspend fun <B> saveBundle(
         current: B,
@@ -133,19 +132,15 @@ abstract class Settings(
         }
     }
 
-    protected suspend fun <T> getValue(pair: Pair<T>): T =
-        dataStore.data.first()[pair.key] ?: pair.defaultValue
+    protected suspend fun <T> getValue(pair: Pair<T>): T = dataStore.data.first()[pair.key] ?: pair.defaultValue
 
     protected suspend fun <T> setValue(pair: Pair<T>, value: T) = dataStore.edit { preferences ->
         preferences[pair.key] = value
     }
 
-    protected fun <T> observe(pair: Pair<T>): Flow<T> =
-        dataStore.data.map { preferences -> preferences[pair.key] ?: pair.defaultValue }
+    protected fun <T> observe(pair: Pair<T>): Flow<T> = dataStore.data.map { preferences -> preferences[pair.key] ?: pair.defaultValue }
 
-    @Composable
-    protected fun <T> asState(pair: Pair<T>): State<T> =
-        observe(pair).collectAsState(initial = pair.defaultValue)
+    @Composable protected fun <T> asState(pair: Pair<T>): State<T> = observe(pair).collectAsState(initial = pair.defaultValue)
 
     @Composable
     protected fun <T> asMutableState(pair: Pair<T>): MutableState<T> {

@@ -183,8 +183,7 @@ private fun TerminalPage(
 
     val terminalSurfaceColorArgb = colorScheme.surface.toArgb()
     val terminalOnSurfaceColorArgb = colorScheme.onSurface.toArgb()
-    val terminalCursorColorArgb =
-        if (colorScheme.surface.luminance() < 0.5f) 0xffffffff.toInt() else 0xff000000.toInt()
+    val terminalCursorColorArgb = if (colorScheme.surface.luminance() < 0.5f) 0xffffffff.toInt() else 0xff000000.toInt()
 
     val terminalSession = remember {
         TerminalSession(
@@ -327,17 +326,13 @@ private fun TerminalPage(
                 e: KeyEvent,
                 session: TerminalSession,
             ): Boolean {
-                if (
-                    e.action == KeyEvent.ACTION_DOWN &&
-                        (viewModel.ctrlLatched || viewModel.altLatched)
-                )
+                if (e.action == KeyEvent.ACTION_DOWN && (viewModel.ctrlLatched || viewModel.altLatched))
                     viewModel.pendingLatchedConsume = true
                 return false
             }
 
             override fun onKeyUp(keyCode: Int, e: KeyEvent): Boolean {
-                if (e.action == KeyEvent.ACTION_UP && viewModel.pendingLatchedConsume)
-                    viewModel.consumeLatchedVisualState()
+                if (e.action == KeyEvent.ACTION_UP && viewModel.pendingLatchedConsume) viewModel.consumeLatchedVisualState()
                 return false
             }
 
@@ -356,10 +351,7 @@ private fun TerminalPage(
                 ctrlDown: Boolean,
                 session: TerminalSession,
             ): Boolean {
-                if (
-                    viewModel.ctrlLatched || viewModel.altLatched || viewModel.pendingLatchedConsume
-                )
-                    viewModel.consumeLatchedVisualState()
+                if (viewModel.ctrlLatched || viewModel.altLatched || viewModel.pendingLatchedConsume) viewModel.consumeLatchedVisualState()
                 return false
             }
 
@@ -454,10 +446,7 @@ private fun TerminalPage(
                 .padding(
                     start = UiSpacing.PageHorizontal,
                     end = UiSpacing.PageHorizontal,
-                    bottom =
-                        (maxOf(bottomInnerPadding, imeBottomDp) -
-                                contentPadding.calculateBottomPadding())
-                            .coerceAtLeast(0.dp),
+                    bottom = (maxOf(bottomInnerPadding, imeBottomDp) - contentPadding.calculateBottomPadding()).coerceAtLeast(0.dp),
                 )
     ) {
         AndroidView(
@@ -653,8 +642,7 @@ private fun TerminalOutputBottomSheet(
                     GlassTextField(
                         value = output.ifBlank { stringResource(R.string.terminal_no_output) },
                         onValueChange = {},
-                        modifier =
-                            Modifier.fillMaxWidth().padding(vertical = UiSpacing.PageVertical),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = UiSpacing.PageVertical),
                         readOnly = true,
                         label = stringResource(R.string.terminal_output_label),
                         useLabelAsPlaceholder = true,

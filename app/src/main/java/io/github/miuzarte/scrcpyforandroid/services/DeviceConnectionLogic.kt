@@ -18,8 +18,8 @@ data class ConnectedDeviceInfo(
  * Fetch basic device properties from an already-connected device.
  *
  * Notes:
- * - This function issues multiple `getprop` commands over a single reusable shell session to avoid
- *   reopening a new adb shell stream for every property.
+ * - This function issues multiple `getprop` commands over a single reusable shell session to avoid reopening a new adb shell stream for
+ *   every property.
  * - Returns a lightweight [ConnectedDeviceInfo] structure with commonly-used properties.
  */
 internal suspend fun fetchConnectedDeviceInfo(

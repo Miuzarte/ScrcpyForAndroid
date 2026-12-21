@@ -48,8 +48,7 @@ class PasswordPickerEntriesTest {
 
     @Test
     fun pageWithoutAuthenticationGivesDisabledHint() {
-        val items =
-            passwordDropdownItems(listOf(validEntry), texts, canAuthenticate = false, onFill = {})
+        val items = passwordDropdownItems(listOf(validEntry), texts, canAuthenticate = false, onFill = {})
 
         assertEquals(1, items.size)
         assertEquals(texts.cannotAuthHere, items[0].text)
@@ -96,12 +95,7 @@ class PasswordPickerEntriesTest {
     fun burnedPasswordKeepsItsOwnSummary() {
         val items =
             passwordDropdownItems(
-                entries =
-                    listOf(
-                        validEntry.copy(
-                            createdWithAuth = PasswordCreatedState.AuthenticatedCreatedModified
-                        )
-                    ),
+                entries = listOf(validEntry.copy(createdWithAuth = PasswordCreatedState.AuthenticatedCreatedModified)),
                 texts = texts,
                 canAuthenticate = true,
                 onFill = {},

@@ -132,9 +132,7 @@ internal fun VirtualButtonOrderPage(
                         ReorderableList.Item(
                             id = action.id,
                             icon = action.icon,
-                            title =
-                                if (action.keycode == null) actionTitle
-                                else "$actionTitle (${action.keycode})",
+                            title = if (action.keycode == null) actionTitle else "$actionTitle (${action.keycode})",
                             subtitle = if (item.showOutside) textExternal else textMoreMenu,
                             endActions =
                                 listOf(
@@ -144,17 +142,10 @@ internal fun VirtualButtonOrderPage(
                                         onClick = {
                                             val checked = !item.showOutside
                                             buttonItems = buttonItems.map { current ->
-                                                if (current.action.id == action.id)
-                                                    current.copy(showOutside = checked)
-                                                else current
+                                                if (current.action.id == action.id) current.copy(showOutside = checked) else current
                                             }
                                             asBundle =
-                                                asBundle.copy(
-                                                    virtualButtonsLayout =
-                                                        VirtualButtonActions.encodeStoredLayout(
-                                                            buttonItems
-                                                        )
-                                                )
+                                                asBundle.copy(virtualButtonsLayout = VirtualButtonActions.encodeStoredLayout(buttonItems))
                                         },
                                     )
                                 ),
@@ -163,13 +154,8 @@ internal fun VirtualButtonOrderPage(
                 },
                 orientation = ReorderableList.Orientation.Column,
                 onSettle = { fromIndex, toIndex ->
-                    buttonItems =
-                        buttonItems.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
-                    asBundle =
-                        asBundle.copy(
-                            virtualButtonsLayout =
-                                VirtualButtonActions.encodeStoredLayout(buttonItems)
-                        )
+                    buttonItems = buttonItems.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+                    asBundle = asBundle.copy(virtualButtonsLayout = VirtualButtonActions.encodeStoredLayout(buttonItems))
                 },
             )()
         }

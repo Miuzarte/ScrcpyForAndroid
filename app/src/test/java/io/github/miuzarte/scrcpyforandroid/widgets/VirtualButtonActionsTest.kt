@@ -36,8 +36,7 @@ private class RecordingHost : VirtualButtonHost {
 /**
  * 虚拟按钮动作的布局契约测试
  *
- * 覆盖新增动作 (如退出全屏) 的存储兼容与按界面过滤, 这两处一旦回归会直接表现为 按钮消失或出现在不该出现的界面上; 另外覆盖 [VirtualButtonActions.perform]
- * 的分发, 它是唯一的动作出口, 漏接一个宿主动作会让该按钮点下去毫无反应
+ * 覆盖新增动作 (如退出全屏) 的存储兼容与按界面过滤, 这两处一旦回归会直接表现为 按钮消失或出现在不该出现的界面上; 另外覆盖 [VirtualButtonActions.perform] 的分发, 它是唯一的动作出口, 漏接一个宿主动作会让该按钮点下去毫无反应
  */
 class VirtualButtonActionsTest {
     private val exitFullscreen = VirtualButtonAction.EXIT_FULLSCREEN
@@ -63,9 +62,7 @@ class VirtualButtonActionsTest {
 
     @Test
     fun fullscreenOnlyActionOnlyVisibleOnFullscreenSurface() {
-        assertTrue(
-            exitFullscreen in VirtualButtonActions.visibleOn(VirtualButtonSurface.FULLSCREEN)
-        )
+        assertTrue(exitFullscreen in VirtualButtonActions.visibleOn(VirtualButtonSurface.FULLSCREEN))
         assertFalse(exitFullscreen in VirtualButtonActions.visibleOn(VirtualButtonSurface.PREVIEW))
     }
 
@@ -73,13 +70,11 @@ class VirtualButtonActionsTest {
     fun fullscreenOnlyActionHiddenFromPreviewSurface() {
         val items = VirtualButtonActions.parseStoredLayout("${exitFullscreen.id}:1")
 
-        val (previewOutside, previewMore) =
-            VirtualButtonActions.splitLayout(items, VirtualButtonSurface.PREVIEW)
+        val (previewOutside, previewMore) = VirtualButtonActions.splitLayout(items, VirtualButtonSurface.PREVIEW)
         assertFalse(exitFullscreen in previewOutside)
         assertFalse(exitFullscreen in previewMore)
 
-        val (fullscreenOutside, _) =
-            VirtualButtonActions.splitLayout(items, VirtualButtonSurface.FULLSCREEN)
+        val (fullscreenOutside, _) = VirtualButtonActions.splitLayout(items, VirtualButtonSurface.FULLSCREEN)
         assertTrue(exitFullscreen in fullscreenOutside)
     }
 
@@ -102,8 +97,7 @@ class VirtualButtonActionsTest {
                 if (it.action == exitFullscreen) it.copy(showOutside = true) else it
             }
 
-        val decoded =
-            VirtualButtonActions.parseStoredLayout(VirtualButtonActions.encodeStoredLayout(items))
+        val decoded = VirtualButtonActions.parseStoredLayout(VirtualButtonActions.encodeStoredLayout(items))
         val restored = decoded.firstOrNull { it.action == exitFullscreen }
         assertEquals(true, restored?.showOutside)
     }

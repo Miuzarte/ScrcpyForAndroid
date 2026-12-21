@@ -85,8 +85,7 @@ class StreamActivity : LocalizedActivity() {
          */
     }
 
-    fun configurePip(block: Builder.() -> Builder) =
-        basicPip.setPictureInPictureParams(Builder().block().build())
+    fun configurePip(block: Builder.() -> Builder) = basicPip.setPictureInPictureParams(Builder().block().build())
 
     override fun onDestroy() {
         currentActivityRef?.get()?.takeIf { it === this }?.let { currentActivityRef = null }

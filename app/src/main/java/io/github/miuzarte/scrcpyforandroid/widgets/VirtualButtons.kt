@@ -316,8 +316,7 @@ object VirtualButtonActions {
     /**
      * 虚拟按钮动作的唯一分发点
      *
-     * 按 [VirtualButtonBehavior] 分类处理: 注入按键的动作直接下发设备, 客户端本地动作交给 [host]; 因此新增动作不会再掉进某个界面的 else
-     * 兜底分支里被静默忽略
+     * 按 [VirtualButtonBehavior] 分类处理: 注入按键的动作直接下发设备, 客户端本地动作交给 [host]; 因此新增动作不会再掉进某个界面的 else 兜底分支里被静默忽略
      *
      * [scope] 用一个主线程作用域即可: 界面回调本就在主线程, 设备侧的下发由各回调内部 自行切到 IO, 与重构前逐动作手写时的线程语义保持一致
      */
@@ -407,8 +406,7 @@ private fun menuEntries(
 }
 
 // 密码列表是一层平铺的条目, 作为二级菜单时不需要再分组
-private fun passwordEntry(items: List<DropdownItem>): List<DropdownEntry> =
-    listOf(DropdownEntry(items = items))
+private fun passwordEntry(items: List<DropdownItem>): List<DropdownEntry> = listOf(DropdownEntry(items = items))
 
 /** 弹层槽位的唯一持久状态: 当前打开的是哪个槽位 */
 private class PopupSlots<S> {
@@ -454,8 +452,7 @@ private class ActionPopups<S>(
 
             // 没有密码列表可展开 (例如没配密码) 时仍然弹出菜单, 而不是点了没反应
             action == PasswordMenuAction ->
-                if (passwordChildren.isNullOrEmpty() || passwordSlot == null) slots.open(menuSlot)
-                else slots.open(passwordSlot)
+                if (passwordChildren.isNullOrEmpty() || passwordSlot == null) slots.open(menuSlot) else slots.open(passwordSlot)
 
             else -> dispatch(action)
         }
@@ -578,8 +575,7 @@ class VirtualButtonBar(
                 ),
             insideMargin = PaddingValues(0.dp),
         ) {
-            val contentColor =
-                if (enabled) colorScheme.onPrimary else colorScheme.onPrimary.copy(alpha = 0.45f)
+            val contentColor = if (enabled) colorScheme.onPrimary else colorScheme.onPrimary.copy(alpha = 0.45f)
             Icon(
                 imageVector = action.icon,
                 contentDescription = stringResource(action.titleResId),
@@ -611,11 +607,7 @@ class VirtualButtonBar(
         }
         val passwordSlot = state.passwordSlot
         val passwordChildren = state.passwordChildren
-        if (
-            visibleAction == PasswordMenuAction &&
-                passwordSlot != null &&
-                !passwordChildren.isNullOrEmpty()
-        ) {
+        if (visibleAction == PasswordMenuAction && passwordSlot != null && !passwordChildren.isNullOrEmpty()) {
             ActionCascadingPopup(
                 show = state.isOpen(passwordSlot),
                 entries = passwordEntry(passwordChildren),
@@ -640,13 +632,10 @@ class VirtualButtonBar(
 
         val isVertical = dock == FullscreenDock.LEFT || dock == FullscreenDock.RIGHT
         val visibleActions = if (reverseOrder) outside.asReversed() else outside
-        val containerModifier =
-            if (isVertical) modifier.width(thickness).fillMaxHeight()
-            else modifier.fillMaxWidth().height(thickness)
+        val containerModifier = if (isVertical) modifier.width(thickness).fillMaxHeight() else modifier.fillMaxWidth().height(thickness)
         // 按钮要占满自己那一份槽位: 纵向停靠时如果还用横向的"高度 = 停靠栏厚度",
         // 按钮会全部挤在槽位起点那一侧, 看起来整排按钮偏向一端
-        val buttonModifier =
-            if (isVertical) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(thickness)
+        val buttonModifier = if (isVertical) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(thickness)
 
         if (isVertical)
             Column(
@@ -709,11 +698,7 @@ class VirtualButtonBar(
             }
             val passwordSlot = popups.passwordSlot
             val passwordChildren = popups.passwordChildren
-            if (
-                action == PasswordMenuAction &&
-                    passwordSlot != null &&
-                    !passwordChildren.isNullOrEmpty()
-            ) {
+            if (action == PasswordMenuAction && passwordSlot != null && !passwordChildren.isNullOrEmpty()) {
                 ActionCascadingPopup(
                     show = popups.isOpen(passwordSlot),
                     entries = passwordEntry(passwordChildren),
@@ -726,8 +711,7 @@ class VirtualButtonBar(
     /**
      * 悬浮球: 与停靠栏共用同一套弹层与分发, 只是把可点的东西收成一个球
      *
-     * 调用方构造时把 more 传成完整动作列表 (走 [VirtualButtonActions.mergedOrder]), outside 传空; 两边读的是同一份用户排序,
-     * 因此球的菜单顺序与停靠栏一致
+     * 调用方构造时把 more 传成完整动作列表 (走 [VirtualButtonActions.mergedOrder]), outside 传空; 两边读的是同一份用户排序, 因此球的菜单顺序与停靠栏一致
      *
      * more 由 [VirtualButtonActions.parseStoredLayout] 补全过, 除「更多」以外不会漏动作, 所以这里不需要再兜一个"空菜单"的分支
      */
@@ -782,9 +766,7 @@ class VirtualButtonBar(
             val maxY = (maxHeight - ballSize).coerceAtLeast(0.dp)
             val currentX = maxX * offsetXFraction.coerceIn(0f, 1f)
             val currentY = maxY * offsetYFraction.coerceIn(0f, 1f)
-            val popupAlignment =
-                if (offsetXFraction > 0.5f) PopupPositionProvider.Align.TopEnd
-                else PopupPositionProvider.Align.TopStart
+            val popupAlignment = if (offsetXFraction > 0.5f) PopupPositionProvider.Align.TopEnd else PopupPositionProvider.Align.TopStart
 
             Box(
                 modifier =
@@ -821,9 +803,7 @@ class VirtualButtonBar(
             ) {
                 FloatingBallButton(
                     ballSize = ballSize,
-                    backgroundAlpha =
-                        (asBundleShared.fullscreenFloatingButtonBackgroundAlphaPercent / 100f)
-                            .coerceIn(0.1f, 1f),
+                    backgroundAlpha = (asBundleShared.fullscreenFloatingButtonBackgroundAlphaPercent / 100f).coerceIn(0.1f, 1f),
                     ringAlpha =
                         (asBundleShared.fullscreenFloatingButtonRingAlphaPercent / 100f).coerceIn(
                             0f,
@@ -910,9 +890,7 @@ class VirtualButtonBar(
     }
 
     @Composable
-    private fun rememberBottomSafeContextMenuPositionProvider(
-        bottomPadding: Dp
-    ): PopupPositionProvider =
+    private fun rememberBottomSafeContextMenuPositionProvider(bottomPadding: Dp): PopupPositionProvider =
         remember(bottomPadding) {
             if (bottomPadding <= 0.dp) {
                 ListPopupDefaults.ContextMenuPositionProvider
@@ -921,8 +899,7 @@ class VirtualButtonBar(
             }
         }
 
-    private class BottomSafeContextMenuPositionProvider(private val bottomPadding: Dp) :
-        PopupPositionProvider {
+    private class BottomSafeContextMenuPositionProvider(private val bottomPadding: Dp) : PopupPositionProvider {
         private val delegate = ListPopupDefaults.ContextMenuPositionProvider
 
         override fun calculatePosition(

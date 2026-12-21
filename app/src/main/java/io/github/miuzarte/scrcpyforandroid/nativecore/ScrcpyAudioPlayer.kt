@@ -15,8 +15,7 @@ import kotlin.math.max
 /**
  * Decodes and plays scrcpy audio stream (OPUS / AAC / FLAC / RAW PCM).
  *
- * All [feedPacket] calls are expected from a single background thread. [release] may be called from
- * any thread.
+ * All [feedPacket] calls are expected from a single background thread. [release] may be called from any thread.
  */
 class ScrcpyAudioPlayer(
     context: Context,
@@ -27,8 +26,7 @@ class ScrcpyAudioPlayer(
     private var mediaCodec: MediaCodec? = null
     private var audioTrack: AudioTrack? = null
     private val bufferInfo = MediaCodec.BufferInfo()
-    private val audioManager =
-        context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    private val audioManager = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private var reusablePcmBuffer = ByteArray(0)
 
     @Volatile private var audioThreadPriorityApplied = false
@@ -100,8 +98,7 @@ class ScrcpyAudioPlayer(
             format.setByteBuffer("csd-0", ByteBuffer.wrap(opusHead))
             // pre-skip field: 2 bytes LE at offset 10 of the OpusHead
             if (opusHead.size >= 12) {
-                val preSkip =
-                    ((opusHead[11].toInt() and 0xFF) shl 8) or (opusHead[10].toInt() and 0xFF)
+                val preSkip = ((opusHead[11].toInt() and 0xFF) shl 8) or (opusHead[10].toInt() and 0xFF)
                 val codecDelayNs = preSkip.toLong() * 1_000_000_000L / SAMPLE_RATE
                 format.setByteBuffer("csd-1", longBuffer(codecDelayNs))
                 format.setByteBuffer("csd-2", longBuffer(OPUS_SEEK_PREROLL_NS))
@@ -114,8 +111,7 @@ class ScrcpyAudioPlayer(
     private fun prepareAac(aacConfig: ByteArray) {
         if (prepared || released) return
         runCatching {
-            val format =
-                MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, SAMPLE_RATE, CHANNELS)
+            val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, SAMPLE_RATE, CHANNELS)
             format.setByteBuffer("csd-0", ByteBuffer.wrap(aacConfig))
             startCodecAndTrack(format)
         }
@@ -178,15 +174,10 @@ class ScrcpyAudioPlayer(
                 )
                 .coerceAtLeast(1)
         val framesPerBurst =
-            audioManager
-                ?.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)
-                ?.toIntOrNull()
-                ?.takeIf { it > 0 } ?: DEFAULT_FRAMES_PER_BURST
+            audioManager?.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)?.toIntOrNull()?.takeIf { it > 0 }
+                ?: DEFAULT_FRAMES_PER_BURST
         val nativeSampleRate =
-            audioManager
-                ?.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)
-                ?.toIntOrNull()
-                ?.takeIf { it > 0 } ?: SAMPLE_RATE
+            audioManager?.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()?.takeIf { it > 0 } ?: SAMPLE_RATE
 
         val bufferSize =
             if (lowLatency) {
@@ -198,13 +189,8 @@ class ScrcpyAudioPlayer(
 
         val attributesBuilder =
             AudioAttributes.Builder()
-                .setUsage(
-                    if (lowLatency) AudioAttributes.USAGE_GAME else AudioAttributes.USAGE_MEDIA
-                )
-                .setContentType(
-                    if (lowLatency) AudioAttributes.CONTENT_TYPE_SONIFICATION
-                    else AudioAttributes.CONTENT_TYPE_MOVIE
-                )
+                .setUsage(if (lowLatency) AudioAttributes.USAGE_GAME else AudioAttributes.USAGE_MEDIA)
+                .setContentType(if (lowLatency) AudioAttributes.CONTENT_TYPE_SONIFICATION else AudioAttributes.CONTENT_TYPE_MOVIE)
         if (lowLatency) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 attributesBuilder.setAllowedCapturePolicy(AudioAttributes.ALLOW_CAPTURE_BY_NONE)

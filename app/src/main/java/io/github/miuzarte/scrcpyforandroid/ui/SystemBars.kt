@@ -8,11 +8,9 @@ import androidx.core.view.WindowCompat
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 /**
- * Keeps the system bars' icon appearance in sync with the app's **effective** theme (rather than
- * the system theme). The app can be forced to a dark/light mode independently of the system; the
- * status bar icons must follow the actual rendered background so they stay readable. Wrap in
- * [MiuixTheme] so [colorScheme] reflects the active (possibly Monet / forced) mode, and call after
- * edge-to-edge.
+ * Keeps the system bars' icon appearance in sync with the app's **effective** theme (rather than the system theme). The app can be forced
+ * to a dark/light mode independently of the system; the status bar icons must follow the actual rendered background so they stay readable.
+ * Wrap in [MiuixTheme] so [colorScheme] reflects the active (possibly Monet / forced) mode, and call after edge-to-edge.
  *
  * @param window The activity window, or null to no-op.
  */

@@ -143,18 +143,13 @@ data class ServerParams(
             validate(angle)
             cmd.add("angle=${angle.trim()}")
         }
-        if (
-            captureOrientationLock != OrientationLock.UNLOCKED ||
-                captureOrientation != Orientation.ORIENT_0
-        ) {
+        if (captureOrientationLock != OrientationLock.UNLOCKED || captureOrientation != Orientation.ORIENT_0) {
             when (captureOrientationLock) {
                 OrientationLock.LOCKED_INITIAL -> cmd.add("capture_orientation=@")
 
-                OrientationLock.LOCKED_VALUE ->
-                    cmd.add("capture_orientation=@${captureOrientation.string}")
+                OrientationLock.LOCKED_VALUE -> cmd.add("capture_orientation=@${captureOrientation.string}")
 
-                OrientationLock.UNLOCKED ->
-                    cmd.add("capture_orientation=${captureOrientation.string}")
+                OrientationLock.UNLOCKED -> cmd.add("capture_orientation=${captureOrientation.string}")
             }
         }
         // always true cause we are using adb wireless

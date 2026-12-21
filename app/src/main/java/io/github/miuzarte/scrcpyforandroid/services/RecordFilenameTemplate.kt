@@ -92,8 +92,7 @@ object RecordFilenameTemplate {
             "D" -> now.dayOfMonth.toString()
             "HH" -> now.hour.toString().padStart(2, '0')
             "H" -> now.hour.toString()
-            "hh" ->
-                (now.hour % 12).let { h -> ((if (h == 0) 12 else h).toString().padStart(2, '0')) }
+            "hh" -> (now.hour % 12).let { h -> ((if (h == 0) 12 else h).toString().padStart(2, '0')) }
             "h" -> (now.hour % 12).let { h -> (if (h == 0) 12 else h).toString() }
             "mm" -> now.minute.toString().padStart(2, '0')
             "m" -> now.minute.toString()

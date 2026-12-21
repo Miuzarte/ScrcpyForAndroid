@@ -171,8 +171,7 @@ fun FullscreenControlRoute(
                     fullscreenRequestedOrientation(
                         width = width,
                         height = height,
-                        ignoreSystemRotationLock =
-                            asBundle.fullscreenControlIgnoreSystemRotationLock,
+                        ignoreSystemRotationLock = asBundle.fullscreenControlIgnoreSystemRotationLock,
                     )
             }
         },
@@ -186,9 +185,7 @@ private fun fullscreenRequestedOrientation(
     ignoreSystemRotationLock: Boolean,
 ) =
     if (width >= height) {
-        if (ignoreSystemRotationLock) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        else ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+        if (ignoreSystemRotationLock) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
     } else {
-        if (ignoreSystemRotationLock) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-        else ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+        if (ignoreSystemRotationLock) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
     }

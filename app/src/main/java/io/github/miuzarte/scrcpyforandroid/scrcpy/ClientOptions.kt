@@ -224,8 +224,7 @@ data class ClientOptions(
         RAW("raw");
 
         companion object {
-            fun fromString(value: String) =
-                entries.find { it.string.equals(value, ignoreCase = true) } ?: MIXED
+            fun fromString(value: String) = entries.find { it.string.equals(value, ignoreCase = true) } ?: MIXED
         }
     }
 
@@ -252,8 +251,7 @@ data class ClientOptions(
             }
 
         companion object {
-            fun fromString(value: String) =
-                entries.find { it.string.equals(value, ignoreCase = true) } ?: AUTO
+            fun fromString(value: String) = entries.find { it.string.equals(value, ignoreCase = true) } ?: AUTO
 
             fun guessFromFilename(filename: String): RecordFormat {
                 val extension = filename.substringAfterLast('.', "").trim()
@@ -312,9 +310,7 @@ data class ClientOptions(
 
         if (newDisplay.isNotBlank()) {
             if (videoSource != VideoSource.DISPLAY) {
-                throw IllegalArgumentException(
-                    "--new-display is only available with --video-source=display"
-                )
+                throw IllegalArgumentException("--new-display is only available with --video-source=display")
             }
 
             if (!video) {
@@ -324,41 +320,29 @@ data class ClientOptions(
 
         if (videoSource == VideoSource.CAMERA) {
             if (displayId > 0) {
-                throw IllegalArgumentException(
-                    "--display-id is only available with --video-source=display"
-                )
+                throw IllegalArgumentException("--display-id is only available with --video-source=display")
             }
 
             if (displayImePolicy != DisplayImePolicy.UNDEFINED) {
-                throw IllegalArgumentException(
-                    "--display-ime-policy is only available with --video-source=display"
-                )
+                throw IllegalArgumentException("--display-ime-policy is only available with --video-source=display")
             }
 
             if (cameraId.isNotBlank() && cameraFacing != CameraFacing.ANY) {
-                throw IllegalArgumentException(
-                    "Cannot specify both --camera-id and --camera-facing"
-                )
+                throw IllegalArgumentException("Cannot specify both --camera-id and --camera-facing")
             }
 
             if (cameraSize.isNotBlank()) {
                 if (maxSize > 0u) {
-                    throw IllegalArgumentException(
-                        "Cannot specify both --camera-size and -m/--max-size"
-                    )
+                    throw IllegalArgumentException("Cannot specify both --camera-size and -m/--max-size")
                 }
 
                 if (cameraAr.isNotBlank()) {
-                    throw IllegalArgumentException(
-                        "--camera-high-speed requires an explicit --camera-fps value"
-                    )
+                    throw IllegalArgumentException("--camera-high-speed requires an explicit --camera-fps value")
                 }
             }
 
             if (cameraHighSpeed && cameraFps <= 0u) {
-                throw IllegalArgumentException(
-                    "--camera-high-speed requires an explicit --camera-fps value"
-                )
+                throw IllegalArgumentException("--camera-high-speed requires an explicit --camera-fps value")
             }
 
             if (control) {
@@ -372,9 +356,7 @@ data class ClientOptions(
                 cameraHighSpeed ||
                 cameraSize.isNotBlank()
         ) {
-            throw IllegalArgumentException(
-                "Camera options are only available with --video-source=camera"
-            )
+            throw IllegalArgumentException("Camera options are only available with --video-source=camera")
         }
 
         if (displayId > 0 && newDisplay.isNotBlank()) {
@@ -383,16 +365,11 @@ data class ClientOptions(
 
         if (flexDisplay) {
             if (videoSource != VideoSource.DISPLAY || newDisplay.isBlank()) {
-                throw IllegalArgumentException(
-                    "-x/--flex-display can only be applied to displays created " +
-                        "with --new-display"
-                )
+                throw IllegalArgumentException("-x/--flex-display can only be applied to displays created " + "with --new-display")
             }
 
             if (!control) {
-                throw IllegalArgumentException(
-                    "-n/--no-control is not compatible with -x/--flex-display"
-                )
+                throw IllegalArgumentException("-n/--no-control is not compatible with -x/--flex-display")
             }
 
             if (crop.isNotBlank()) {
@@ -400,12 +377,8 @@ data class ClientOptions(
             }
         }
 
-        if (
-            displayImePolicy != DisplayImePolicy.UNDEFINED && displayId == 0 && newDisplay.isBlank()
-        ) {
-            throw IllegalArgumentException(
-                "--display-ime-policy is only supported on a secondary display"
-            )
+        if (displayImePolicy != DisplayImePolicy.UNDEFINED && displayId == 0 && newDisplay.isBlank()) {
+            throw IllegalArgumentException("--display-ime-policy is only supported on a secondary display")
         }
 
         if (audio && audioSource == AudioSource.AUTO) {
@@ -444,23 +417,18 @@ data class ClientOptions(
             if (recordFormat == RecordFormat.AUTO) {
                 recordFormat = RecordFormat.guessFromFilename(recordFilename)
                 if (recordFormat == RecordFormat.AUTO) {
-                    throw IllegalArgumentException(
-                        "No format specified for recording file " + "(try with --record-format=mp4)"
-                    )
+                    throw IllegalArgumentException("No format specified for recording file " + "(try with --record-format=mp4)")
                 }
             }
 
             if (!NativeRecordingSupport.isSupported(recordFormat)) {
-                throw IllegalArgumentException(
-                    "Android native recording currently supports only MP4/M4A"
-                )
+                throw IllegalArgumentException("Android native recording currently supports only MP4/M4A")
             }
 
             if (recordOrientation != Orientation.ORIENT_0) {
                 if (recordOrientation.isMirror()) {
                     throw IllegalArgumentException(
-                        "Record orientation only supports rotation, " +
-                            "not flipping: ${recordOrientation.string}"
+                        "Record orientation only supports rotation, " + "not flipping: ${recordOrientation.string}"
                     )
                 }
             }
@@ -537,24 +505,16 @@ data class ClientOptions(
             gamepad = false
 
             if (turnScreenOff) {
-                throw IllegalArgumentException(
-                    "Cannot request to turn screen off if control is disabled"
-                )
+                throw IllegalArgumentException("Cannot request to turn screen off if control is disabled")
             }
             if (stayAwake) {
-                throw IllegalArgumentException(
-                    "Cannot request to stay awake if control is disabled"
-                )
+                throw IllegalArgumentException("Cannot request to stay awake if control is disabled")
             }
             if (showTouches) {
-                throw IllegalArgumentException(
-                    "Cannot request to show touches if control is disabled"
-                )
+                throw IllegalArgumentException("Cannot request to show touches if control is disabled")
             }
             if (powerOffOnClose) {
-                throw IllegalArgumentException(
-                    "Cannot request power off on close if control is disabled"
-                )
+                throw IllegalArgumentException("Cannot request power off on close if control is disabled")
             }
             if (startApp.isNotBlank()) {
                 throw IllegalArgumentException("Cannot start an Android app if control is disabled")

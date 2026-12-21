@@ -14,12 +14,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Higher-level ADB service that wraps `DirectAdbTransport` and provides coroutine-based
- * connect/disconnect/shell helpers for callers.
+ * Higher-level ADB service that wraps `DirectAdbTransport` and provides coroutine-based connect/disconnect/shell helpers for callers.
  *
- * The mutex protects connection replacement and lifecycle transitions. Once a live connection
- * reference is obtained, stream I/O is performed outside the mutex so long-running operations do
- * not block disconnect or other calls.
+ * The mutex protects connection replacement and lifecycle transitions. Once a live connection reference is obtained, stream I/O is
+ * performed outside the mutex so long-running operations do not block disconnect or other calls.
  *
  * All network operations are executed on Dispatchers.IO.
  */
@@ -46,21 +44,20 @@ object NativeAdbService {
             transport.keyName = value
         }
 
-    suspend fun pair(host: String, port: Int, pairingCode: String): AdbPairingResult =
-        mutex.withLock {
-            val h = host.trim()
-            val code = pairingCode.trim()
-            require(h.isNotBlank()) { "host is blank" }
-            require(code.isNotBlank()) { "pairing code is blank" }
-            Log.i(TAG, "pair(): host=$h port=$port")
-            return@withLock try {
-                transport.pair(h, port, code)
-            } catch (e: Exception) {
-                Log.e(TAG, "pair(): failed host=$h port=$port", e)
-                val detail = e.message ?: "${e.javaClass.simpleName} (no message)"
-                throw IllegalStateException("ADB pair failed for $h:$port -> $detail", e)
-            }
+    suspend fun pair(host: String, port: Int, pairingCode: String): AdbPairingResult = mutex.withLock {
+        val h = host.trim()
+        val code = pairingCode.trim()
+        require(h.isNotBlank()) { "host is blank" }
+        require(code.isNotBlank()) { "pairing code is blank" }
+        Log.i(TAG, "pair(): host=$h port=$port")
+        return@withLock try {
+            transport.pair(h, port, code)
+        } catch (e: Exception) {
+            Log.e(TAG, "pair(): failed host=$h port=$port", e)
+            val detail = e.message ?: "${e.javaClass.simpleName} (no message)"
+            throw IllegalStateException("ADB pair failed for $h:$port -> $detail", e)
         }
+    }
 
     // 服务发现不触碰 ADB 连接, 故不取连接锁 (否则长时间发现会阻塞连接与心跳);
     // 同类服务的并发发现由 AdbMdnsDiscoverer 内部串行化
@@ -99,11 +96,10 @@ object NativeAdbService {
         }
 
     /**
-     * Connect to a remote ADB endpoint. If an existing connection points to the same host:port it
-     * is reused; otherwise the previous connection is closed before attempting the new connect.
+     * Connect to a remote ADB endpoint. If an existing connection points to the same host:port it is reused; otherwise the previous
+     * connection is closed before attempting the new connect.
      *
-     * @param timeout 连接超时时间, 默认 10 秒, 传入 Duration.INFINITE 表示不超时 (此时握手读阶段仍保留 60s soTimeout 兜底,
-     *   避免无响应设备永久锁死连接锁)
+     * @param timeout 连接超时时间, 默认 10 秒, 传入 Duration.INFINITE 表示不超时 (此时握手读阶段仍保留 60s soTimeout 兜底, 避免无响应设备永久锁死连接锁)
      */
     suspend fun connect(
         host: String,
@@ -114,28 +110,19 @@ object NativeAdbService {
             mutex.withLock {
                 Log.i(TAG, "connect(): host=$host port=$port timeout=$timeout")
 
-                if (
-                    connection != null &&
-                        connection!!.isAlive() &&
-                        connectedHost == host &&
-                        connectedPort == port
-                ) {
+                if (connection != null && connection!!.isAlive() && connectedHost == host && connectedPort == port) {
                     return@withLock
                 }
 
                 // 保护现有 USB 连接不被 TCP 连接请求断开
                 if (
-                    connection != null &&
-                        connection!!.isAlive() &&
-                        connection!!.connectionType == DirectAdbConnection.ConnectionType.STREAM
+                    connection != null && connection!!.isAlive() && connection!!.connectionType == DirectAdbConnection.ConnectionType.STREAM
                 ) {
                     Log.w(
                         TAG,
                         "connect(): refusing to disconnect active USB connection for TCP request to $host:$port",
                     )
-                    throw IllegalStateException(
-                        "Cannot establish TCP connection while USB is connected. Disconnect USB first."
-                    )
+                    throw IllegalStateException("Cannot establish TCP connection while USB is connected. Disconnect USB first.")
                 }
 
                 disconnectInternal()
@@ -143,9 +130,7 @@ object NativeAdbService {
                 try {
                     // timeoutMs 为 0 表示不超时 (Duration.INFINITE), 交由底层 connect/soTimeout 使用无限等待
                     val timeoutMs =
-                        if (timeout.isInfinite()) 0
-                        else
-                            timeout.inWholeMilliseconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                        if (timeout.isInfinite()) 0 else timeout.inWholeMilliseconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                     // 先创建连接对象获取 socket 引用, 用于后续取消时强制关闭
                     val conn =
                         DirectAdbConnection(
@@ -302,8 +287,7 @@ object NativeAdbService {
         markers.forEach { marker ->
             val token = "\n$marker\n"
             val markerIndex =
-                remaining.indexOf(token).takeIf { it >= 0 }
-                    ?: throw IllegalStateException("Shell batch marker missing: $marker")
+                remaining.indexOf(token).takeIf { it >= 0 } ?: throw IllegalStateException("Shell batch marker missing: $marker")
             outputs += remaining.substring(0, markerIndex).trimEnd('\r', '\n')
             remaining = remaining.substring(markerIndex + token.length)
         }
@@ -317,8 +301,7 @@ object NativeAdbService {
     ): String {
         val normalizedPackageName = packageName.trim()
         require(normalizedPackageName.isNotBlank()) { "package name is blank" }
-        val resolveCommand =
-            "cmd package resolve-activity --brief ${quoteShellArg(normalizedPackageName)}"
+        val resolveCommand = "cmd package resolve-activity --brief ${quoteShellArg(normalizedPackageName)}"
         val resolveOutputIndex = if (forceStop) 1 else 0
         val batchResult = shellBatch {
             if (forceStop) command("am force-stop ${quoteShellArg(normalizedPackageName)}")
@@ -327,9 +310,7 @@ object NativeAdbService {
         val resolveOutput = batchResult.getOrElse(resolveOutputIndex) { "" }
         val componentName =
             resolveOutput.lineSequence().map(String::trim).lastOrNull { '/' in it }
-                ?: throw IllegalStateException(
-                    "Cannot resolve launch activity for $normalizedPackageName"
-                )
+                ?: throw IllegalStateException("Cannot resolve launch activity for $normalizedPackageName")
 
         val displayArg = displayId?.takeIf { it >= 0 }?.let { " --display $it" }.orEmpty()
         val command = "am start-activity$displayArg -n ${quoteShellArg(componentName)}"
@@ -386,8 +367,7 @@ object NativeAdbService {
     }
 
     private fun requireConnection(): DirectAdbConnection {
-        return connection?.takeIf { it.isAlive() }
-            ?: throw IllegalStateException("ADB not connected")
+        return connection?.takeIf { it.isAlive() } ?: throw IllegalStateException("ADB not connected")
     }
 
     private suspend fun snapshotConnection(): DirectAdbConnection = mutex.withLock {

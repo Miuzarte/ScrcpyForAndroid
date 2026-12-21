@@ -31,9 +31,7 @@ internal data class DeviceAdbSessionState(
     val cameraMirroringSupported: Boolean = true,
 ) : Parcelable
 
-internal class DeviceAdbConnectionCoordinator(
-    private val adbService: NativeAdbService = NativeAdbService
-) {
+internal class DeviceAdbConnectionCoordinator(private val adbService: NativeAdbService = NativeAdbService) {
     suspend fun connectWithTimeout(host: String, port: Int, timeoutMs: Long) {
         withContext(Dispatchers.IO) {
             val resolved = resolveHost(host)
@@ -120,9 +118,7 @@ internal class DeviceAdbConnectionCoordinator(
     }
 
     private fun resolveHost(host: String): String {
-        val bareHost =
-            if (host.startsWith('[') && host.endsWith(']')) host.substring(1, host.length - 1)
-            else host
+        val bareHost = if (host.startsWith('[') && host.endsWith(']')) host.substring(1, host.length - 1) else host
         return runCatching { InetAddress.getByName(bareHost).hostAddress }.getOrDefault(host)
     }
 
@@ -134,10 +130,7 @@ internal class DeviceAdbConnectionCoordinator(
         }
     }
 
-    /**
-     * 真实链路探测: 限时执行一次 no-op shell 往返 标志位查询无法发现 TCP 半开 (对端掉电不发 FIN) 导致的假死连接; 探测超时/失败即判定断开, 由
-     * keepAlive 循环走既有断开+自动重连链路
-     */
+    /** 真实链路探测: 限时执行一次 no-op shell 往返 标志位查询无法发现 TCP 半开 (对端掉电不发 FIN) 导致的假死连接; 探测超时/失败即判定断开, 由 keepAlive 循环走既有断开+自动重连链路 */
     suspend fun probeConnection(timeoutMs: Long): Boolean {
         return withContext(Dispatchers.IO) {
             withTimeoutOrNull(timeoutMs.milliseconds) {

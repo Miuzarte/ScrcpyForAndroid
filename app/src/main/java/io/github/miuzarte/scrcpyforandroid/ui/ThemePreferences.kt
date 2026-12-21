@@ -25,8 +25,8 @@ val LocalPageBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 /**
  * 当前设备是否支持模糊
  *
- * miuix 的模糊整条管线由 RuntimeShader 与 RenderEffect 构成: 前者是 android.graphics.RuntimeShader (AGSL, API 33+
- * 引入), 后者是 android.graphics.RenderEffect (API 31+ 引入), 低版本只会画出底色而没有任何模糊, 所以两者都要判断
+ * miuix 的模糊整条管线由 RuntimeShader 与 RenderEffect 构成: 前者是 android.graphics.RuntimeShader (AGSL, API 33+ 引入), 后者是 android.graphics.RenderEffect
+ * (API 31+ 引入), 低版本只会画出底色而没有任何模糊, 所以两者都要判断
  */
 fun isBlurEffectSupported(): Boolean = isRenderEffectSupported() && isRuntimeShaderSupported()
 
@@ -42,8 +42,7 @@ fun BlurredBar(
     blurTexture: Boolean? = null,
     content: @Composable () -> Unit,
 ) {
-    val useTextureBlur =
-        blurTexture ?: (LocalTopAppBarStyle.current == AppSettings.TopAppBarStyle.ORIGINAL)
+    val useTextureBlur = blurTexture ?: (LocalTopAppBarStyle.current == AppSettings.TopAppBarStyle.ORIGINAL)
     val blurActive = backdrop != null && useTextureBlur
     Box {
         if (blurActive) {
@@ -66,6 +65,4 @@ fun BlurredBar(
 
 @Composable
 private fun barBlurColors(): BlurColors =
-    BlurDefaults.blurColors(
-        blendColors = listOf(BlendColorEntry(color = colorScheme.surface.copy(0.8f)))
-    )
+    BlurDefaults.blurColors(blendColors = listOf(BlendColorEntry(color = colorScheme.surface.copy(0.8f))))

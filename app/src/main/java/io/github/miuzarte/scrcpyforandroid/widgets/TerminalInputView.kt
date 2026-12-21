@@ -70,8 +70,7 @@ constructor(
             }
 
             override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
-                if (inputCallbacks?.handleDeleteSurroundingText(beforeLength, afterLength) == true)
-                    return true
+                if (inputCallbacks?.handleDeleteSurroundingText(beforeLength, afterLength) == true) return true
 
                 return super.deleteSurroundingText(beforeLength, afterLength)
             }

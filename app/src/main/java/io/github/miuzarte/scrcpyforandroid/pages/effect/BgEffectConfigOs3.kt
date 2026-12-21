@@ -2,8 +2,7 @@ package io.github.miuzarte.scrcpyforandroid.pages.effect
 
 private val OS3_PHONE_LIGHT =
     BgEffectConfig.Config(
-        points =
-            floatArrayOf(0.8f, 0.2f, 1.0f, 0.8f, 0.9f, 1.0f, 0.2f, 0.9f, 1.0f, 0.2f, 0.2f, 1.0f),
+        points = floatArrayOf(0.8f, 0.2f, 1.0f, 0.8f, 0.9f, 1.0f, 0.2f, 0.9f, 1.0f, 0.2f, 0.2f, 1.0f),
         colors1 =
             floatArrayOf(
                 1.0f,
@@ -69,8 +68,7 @@ private val OS3_PHONE_LIGHT =
 
 private val OS3_PHONE_DARK =
     BgEffectConfig.Config(
-        points =
-            floatArrayOf(0.8f, 0.2f, 1.0f, 0.8f, 0.9f, 1.0f, 0.2f, 0.9f, 1.0f, 0.2f, 0.2f, 1.0f),
+        points = floatArrayOf(0.8f, 0.2f, 1.0f, 0.8f, 0.9f, 1.0f, 0.2f, 0.9f, 1.0f, 0.2f, 0.2f, 1.0f),
         colors1 =
             floatArrayOf(
                 0.2f,
@@ -136,8 +134,7 @@ private val OS3_PHONE_DARK =
 
 private val OS3_PAD_LIGHT =
     BgEffectConfig.Config(
-        points =
-            floatArrayOf(0.8f, 0.2f, 1.0f, 0.8f, 0.9f, 1.0f, 0.2f, 0.9f, 1.0f, 0.2f, 0.2f, 1.0f),
+        points = floatArrayOf(0.8f, 0.2f, 1.0f, 0.8f, 0.9f, 1.0f, 0.2f, 0.9f, 1.0f, 0.2f, 0.2f, 1.0f),
         colors1 =
             floatArrayOf(
                 0.99f,
@@ -203,8 +200,7 @@ private val OS3_PAD_LIGHT =
 
 private val OS3_PAD_DARK =
     BgEffectConfig.Config(
-        points =
-            floatArrayOf(0.8f, 0.2f, 1.0f, 0.8f, 0.9f, 1.0f, 0.2f, 0.9f, 1.0f, 0.2f, 0.2f, 1.0f),
+        points = floatArrayOf(0.8f, 0.2f, 1.0f, 0.8f, 0.9f, 1.0f, 0.2f, 0.9f, 1.0f, 0.2f, 0.2f, 1.0f),
         colors1 =
             floatArrayOf(
                 0.66f,

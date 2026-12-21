@@ -84,10 +84,7 @@ class MainActivity : LocalizedActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) return
 
         val permission = Manifest.permission.ACCESS_LOCAL_NETWORK
-        if (
-            ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
-        )
-            return
+        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) return
 
         localNetworkPermissionLauncher.launch(permission)
     }
@@ -95,15 +92,13 @@ class MainActivity : LocalizedActivity() {
     private fun applyMainOrientationPolicy() {
         val aspectRatio = currentDisplayAspectRatio()
         requestedOrientation =
-            if (aspectRatio > PHONE_LANDSCAPE_LOCK_ASPECT_RATIO)
-                ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+            if (aspectRatio > PHONE_LANDSCAPE_LOCK_ASPECT_RATIO) ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
             else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
     private fun currentDisplayAspectRatio(): Float {
         val bounds =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-                windowManager.maximumWindowMetrics.bounds
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) windowManager.maximumWindowMetrics.bounds
             else
                 resources.displayMetrics.let { metrics ->
                     Rect(0, 0, metrics.widthPixels, metrics.heightPixels)

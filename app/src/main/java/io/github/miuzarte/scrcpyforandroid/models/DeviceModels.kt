@@ -26,12 +26,9 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
             if (trimmed.startsWith("[")) {
                 return runCatching {
                         val list =
-                            DeviceShortcut.json
-                                .decodeFromString<List<DeviceShortcut>>(trimmed)
-                                .map {
-                                    if (it.addresses.isEmpty()) it.copy(addresses = listOf(""))
-                                    else it
-                                }
+                            DeviceShortcut.json.decodeFromString<List<DeviceShortcut>>(trimmed).map {
+                                if (it.addresses.isEmpty()) it.copy(addresses = listOf("")) else it
+                            }
                         DeviceShortcuts(list)
                     }
                     .getOrDefault(DeviceShortcuts(emptyList()))
@@ -72,11 +69,8 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
                     val host = parts[2].trim()
                     val port = parts[3].trim().toIntOrNull() ?: Defaults.ADB_PORT
                     val startScrcpyOnConnect = parts.getOrNull(4)?.trim() == "1"
-                    val openFullscreenOnStart =
-                        startScrcpyOnConnect && parts.getOrNull(5)?.trim() == "1"
-                    val scrcpyProfileId =
-                        parts.getOrNull(6)?.trim()?.takeUnless { it.isNullOrBlank() }
-                            ?: ScrcpyOptions.GLOBAL_PROFILE_ID
+                    val openFullscreenOnStart = startScrcpyOnConnect && parts.getOrNull(5)?.trim() == "1"
+                    val scrcpyProfileId = parts.getOrNull(6)?.trim()?.takeUnless { it.isNullOrBlank() } ?: ScrcpyOptions.GLOBAL_PROFILE_ID
 
                     if (host.isNotBlank())
                         DeviceShortcut(
@@ -94,11 +88,8 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
                 val host = parts[1].trim()
                 val port = parts[2].trim().toIntOrNull() ?: Defaults.ADB_PORT
                 val startScrcpyOnConnect = parts.getOrNull(3)?.trim() == "1"
-                val openFullscreenOnStart =
-                    startScrcpyOnConnect && parts.getOrNull(4)?.trim() == "1"
-                val scrcpyProfileId =
-                    parts.getOrNull(5)?.trim()?.takeUnless { it.isNullOrBlank() }
-                        ?: ScrcpyOptions.GLOBAL_PROFILE_ID
+                val openFullscreenOnStart = startScrcpyOnConnect && parts.getOrNull(4)?.trim() == "1"
+                val scrcpyProfileId = parts.getOrNull(5)?.trim()?.takeUnless { it.isNullOrBlank() } ?: ScrcpyOptions.GLOBAL_PROFILE_ID
 
                 if (host.isNotBlank())
                     DeviceShortcut(
@@ -138,9 +129,7 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
         updateNameOnlyWhenEmpty: Boolean = false,
         addresses: List<String>? = null,
     ): DeviceShortcuts {
-        val idx =
-            if (id != null) getIndex(id)
-            else if (host != null && port != null) getIndex(host, port) else -1
+        val idx = if (id != null) getIndex(id) else if (host != null && port != null) getIndex(host, port) else -1
 
         if (idx < 0) return this
         val old = devices[idx]
@@ -149,14 +138,12 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
         val updatedAddresses =
             when {
                 // 地址列表是编辑器的完整快照, 必须整体写入 (备选地址不能在这里被丢掉)
-                addresses != null ->
-                    addresses.map { it.trim() }.filter { it.isNotBlank() }.ifEmpty { listOf("") }
+                addresses != null -> addresses.map { it.trim() }.filter { it.isNotBlank() }.ifEmpty { listOf("") }
 
                 updateById && host != null -> {
                     // 只换主地址, 其余备选地址原样保留
                     val p = port ?: old.port
-                    if (old.addresses.isEmpty()) listOf("$host:$p")
-                    else old.addresses.toMutableList().apply { this[0] = "$host:$p" }
+                    if (old.addresses.isEmpty()) listOf("$host:$p") else old.addresses.toMutableList().apply { this[0] = "$host:$p" }
                 }
 
                 updateById -> old.addresses
@@ -199,10 +186,7 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
                 this[idx] = updated
             }
         return DeviceShortcuts(
-            if (
-                (updateById && (updated.addresses != old.addresses)) ||
-                    (newPort != null && newPort != old.port)
-            )
+            if ((updateById && (updated.addresses != old.addresses)) || (newPort != null && newPort != old.port))
                 newList.distinctBy { it.id }
             else newList
         )
@@ -225,8 +209,7 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
             val existingId = devices[existingIdx].id
             newList[existingIdx] = normalizedShortcut.copy(id = existingId)
         } else {
-            if (index != null) newList.add(index, normalizedShortcut)
-            else newList.add(normalizedShortcut)
+            if (index != null) newList.add(index, normalizedShortcut) else newList.add(normalizedShortcut)
         }
         return DeviceShortcuts(newList)
     }
@@ -244,11 +227,7 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
         val updatedAddresses =
             old.addresses.map { addr ->
                 val parsed = ConnectionTarget.unmarshalFrom(addr)
-                if (
-                    parsed != null &&
-                        parsed.host == host &&
-                        parsed.connectionType == DeviceConnectionType.LAN
-                ) {
+                if (parsed != null && parsed.host == host && parsed.connectionType == DeviceConnectionType.LAN) {
                     ConnectionTarget(host = host, port = port).toString()
                 } else {
                     addr
@@ -308,8 +287,7 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
 
     fun clear() = DeviceShortcuts(emptyList())
 
-    fun copy(devices: List<DeviceShortcut> = this.devices): DeviceShortcuts =
-        DeviceShortcuts(devices)
+    fun copy(devices: List<DeviceShortcut> = this.devices): DeviceShortcuts = DeviceShortcuts(devices)
 }
 
 @Serializable
@@ -439,9 +417,7 @@ data class ConnectionTarget(
                 } else {
                     val parts = input.split(":", limit = 2)
                     host = parts[0].trim()
-                    port =
-                        if (parts.size >= 2) parts[1].trim().toIntOrNull() ?: Defaults.ADB_PORT
-                        else Defaults.ADB_PORT
+                    port = if (parts.size >= 2) parts[1].trim().toIntOrNull() ?: Defaults.ADB_PORT else Defaults.ADB_PORT
                 }
             }
 

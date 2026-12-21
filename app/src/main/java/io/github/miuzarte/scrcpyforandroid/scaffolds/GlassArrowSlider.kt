@@ -82,8 +82,7 @@ fun GlassArrowSlider(
         holdDownState = holdArrow,
         endActions = {
             val isZeroState = value == 0f && zeroStateText != null
-            val valueText =
-                if (isZeroState) zeroStateText else (displayText ?: displayFormatter(value))
+            val valueText = if (isZeroState) zeroStateText else (displayText ?: displayFormatter(value))
             val shouldShowUnit = unit.isNotBlank() && (!isZeroState || showUnitWhenZeroState)
             val text = if (shouldShowUnit) "$valueText $unit" else valueText
             Text(
@@ -148,8 +147,7 @@ fun GlassArrowSlider(
     inputSummary: String? = summary,
     inputLabel: String = unit,
     useLabelAsPlaceholder: Boolean = false,
-    inputInitialValues: Pair<String, String> =
-        displayFormatter(value.start) to displayFormatter(value.endInclusive),
+    inputInitialValues: Pair<String, String> = displayFormatter(value.start) to displayFormatter(value.endInclusive),
     inputFilter: (String) -> String = { text -> text.filter { it.isDigit() || it == '.' } },
     inputValueRange: ClosedFloatingPointRange<Float>? = null,
     onInputConfirm: (String, String) -> Unit,
@@ -318,15 +316,11 @@ private fun SliderInputDialog(
                 onClick = {
                     haptic.confirm()
                     val inputValue = text.toFloatOrNull() ?: 0f
-                    val firstValid =
-                        inputValue >= inputValueRange.start &&
-                            inputValue <= inputValueRange.endInclusive
+                    val firstValid = inputValue >= inputValueRange.start && inputValue <= inputValueRange.endInclusive
                     val secondValue = secondText.toFloatOrNull()
                     val secondValid =
                         !hasSecondInput ||
-                            (secondValue != null &&
-                                secondValue >= inputValueRange.start &&
-                                secondValue <= inputValueRange.endInclusive)
+                            (secondValue != null && secondValue >= inputValueRange.start && secondValue <= inputValueRange.endInclusive)
                     if (firstValid && secondValid) {
                         onConfirm(text.trim(), if (hasSecondInput) secondText.trim() else null)
                     }

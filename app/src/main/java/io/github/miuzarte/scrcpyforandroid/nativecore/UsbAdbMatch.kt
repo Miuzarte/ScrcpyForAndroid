@@ -6,9 +6,8 @@ import android.hardware.usb.UsbInterface
 /**
  * ADB 接口识别
  *
- * ADB 接口的描述符是一个三元组: class 0xFF (Vendor Specific) / subclass 0x42 (ADB) / protocol 0x01 (ADB), 只看
- * class 会把同样带厂商自定义接口的设备 (手柄的私有配置接口, 无线接收器, 打印机等) 也当成 ADB 设备, 表现为插入手柄也弹 USB 权限申请 / 出现在设备列表里;
- * 设备级描述符与接口级共用一个匹配逻辑
+ * ADB 接口的描述符是一个三元组: class 0xFF (Vendor Specific) / subclass 0x42 (ADB) / protocol 0x01 (ADB), 只看 class 会把同样带厂商自定义接口的设备 (手柄的私有配置接口, 无线接收器,
+ * 打印机等) 也当成 ADB 设备, 表现为插入手柄也弹 USB 权限申请 / 出现在设备列表里; 设备级描述符与接口级共用一个匹配逻辑
  */
 internal object UsbAdbMatch {
     const val ADB_INTERFACE_CLASS = 0xFF

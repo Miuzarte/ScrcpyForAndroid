@@ -280,16 +280,11 @@ private fun RecordPreferencesPage(
                             ) {
                                 Text(
                                     text = entry.value,
-                                    color =
-                                        if (entry.isTemplate) colorScheme.primary
-                                        else colorScheme.onSurface,
+                                    color = if (entry.isTemplate) colorScheme.primary else colorScheme.onSurface,
                                     fontSize = textStyles.body1.fontSize,
                                 )
                                 Text(
-                                    text =
-                                        stringResource(
-                                            entry.descriptionResId ?: R.string.record_plain_text
-                                        ),
+                                    text = stringResource(entry.descriptionResId ?: R.string.record_plain_text),
                                     color = colorScheme.onSurfaceVariantSummary,
                                     fontSize = textStyles.body2.fontSize,
                                 )

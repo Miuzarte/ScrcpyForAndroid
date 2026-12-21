@@ -68,8 +68,8 @@ class Scrcpy(
     /**
      * 当前会话配置
      *
-     * 实例由 [AppRuntime] 持有并跨 Activity 重建复用, 配置变化只整体替换本属性, 不重建实例 新值在下一次 start() / executeList() /
-     * executeServer() 生效 只应单点写入, 读取方一律先取局部快照, 避免读到半套配置
+     * 实例由 [AppRuntime] 持有并跨 Activity 重建复用, 配置变化只整体替换本属性, 不重建实例 新值在下一次 start() / executeList() / executeServer() 生效 只应单点写入, 读取方一律先取局部快照,
+     * 避免读到半套配置
      */
     @Volatile var sessionConfig: SessionConfig = initialSessionConfig
 
@@ -135,19 +135,13 @@ class Scrcpy(
 
         // Regex patterns for parsing server output
         private val VIDEO_ENCODER_INFO_REGEX =
-            Regex(
-                """--video-codec=(\S+)\s+--video-encoder=(\S+)\s+\((hw|sw)\)(\s+\[vendor])?(?:\s+\(alias for (\S+)\))?"""
-            )
+            Regex("""--video-codec=(\S+)\s+--video-encoder=(\S+)\s+\((hw|sw)\)(\s+\[vendor])?(?:\s+\(alias for (\S+)\))?""")
         private val AUDIO_ENCODER_INFO_REGEX =
-            Regex(
-                """--audio-codec=(\S+)\s+--audio-encoder=(\S+)\s+\((hw|sw)\)(\s+\[vendor])?(?:\s+\(alias for (\S+)\))?"""
-            )
+            Regex("""--audio-codec=(\S+)\s+--audio-encoder=(\S+)\s+\((hw|sw)\)(\s+\[vendor])?(?:\s+\(alias for (\S+)\))?""")
         private val DISPLAY_REGEX = Regex("""--display-id=(\d+)\s+\((\d+)x(\d+)\)""")
         private val CAMERA_SIZE_REGEX = Regex("""\b([1-9][0-9]{1,4}x[1-9][0-9]{1,4})\b""")
-        private val CAMERA_INFO_REGEX =
-            Regex("""--camera-id=(\S+)\s+\(([^,]+),\s*([0-9]+x[0-9]+),\s*fps=\[([0-9,\s]+)\]\)""")
-        private val APP_REGEX =
-            Regex("""^\s*([*-])\s+(.+?)\s{2,}([A-Za-z0-9._]+)\s*$""", RegexOption.MULTILINE)
+        private val CAMERA_INFO_REGEX = Regex("""--camera-id=(\S+)\s+\(([^,]+),\s*([0-9]+x[0-9]+),\s*fps=\[([0-9,\s]+)\]\)""")
+        private val APP_REGEX = Regex("""^\s*([*-])\s+(.+?)\s{2,}([A-Za-z0-9._]+)\s*$""", RegexOption.MULTILINE)
         private val RECENT_TASK_PACKAGE_REGEX = Regex("""\bcmp=([A-Za-z0-9._]+)/""")
 
         fun generateScid(): UInt {
@@ -159,8 +153,8 @@ class Scrcpy(
     /**
      * 录制需要真实视频尺寸
      *
-     * scrcpy v4+ 的视频尺寸在首个 session packet 中, start() 返回时 [Session.SessionInfo.width] 还是 0. 直接拿 0x0
-     * 配置 MediaCodec 会抛 IllegalArgumentException, 因此等首个 session packet.
+     * scrcpy v4+ 的视频尺寸在首个 session packet 中, start() 返回时 [Session.SessionInfo.width] 还是 0. 直接拿 0x0 配置 MediaCodec 会抛
+     * IllegalArgumentException, 因此等首个 session packet.
      */
     private suspend fun awaitRecordingInfo(
         options: ClientOptions,
@@ -279,8 +273,7 @@ class Scrcpy(
                                     NativeMp4Recorder(
                                         output = target,
                                         includeVideo = options.video,
-                                        includeAudio =
-                                            options.audio && recordingInfo.audioCodec != null,
+                                        includeAudio = options.audio && recordingInfo.audioCodec != null,
                                         inputAudioCodec = recordingInfo.audioCodec,
                                         width = recordingInfo.width,
                                         height = recordingInfo.height,
@@ -302,10 +295,7 @@ class Scrcpy(
 
                             ClientOptions.RecordFormat.WAV -> {
                                 val codec =
-                                    recordingInfo.audioCodec
-                                        ?: throw IllegalStateException(
-                                            "WAV recording requires an audio stream"
-                                        )
+                                    recordingInfo.audioCodec ?: throw IllegalStateException("WAV recording requires an audio stream")
                                 val recorder =
                                     NativeWavRecorder(
                                         output = target,
@@ -319,10 +309,7 @@ class Scrcpy(
 
                             ClientOptions.RecordFormat.AAC -> {
                                 val codec =
-                                    recordingInfo.audioCodec
-                                        ?: throw IllegalStateException(
-                                            "AAC recording requires an audio stream"
-                                        )
+                                    recordingInfo.audioCodec ?: throw IllegalStateException("AAC recording requires an audio stream")
                                 val recorder =
                                     NativeAacRecorder(
                                         target = target,
@@ -567,8 +554,7 @@ class Scrcpy(
             }
             Log.d(
                 CLIPBOARD_LOG_TAG,
-                "startClipboardSync: listener=$clipboardListenerRegistered " +
-                    "initial=${summarizeTextForLog(initialText)}",
+                "startClipboardSync: listener=$clipboardListenerRegistered " + "initial=${summarizeTextForLog(initialText)}",
             )
         }
     }
@@ -640,8 +626,7 @@ class Scrcpy(
             val restoreEnabled = appSettings.bundleState.value.autoRestoreOverwrittenClipboard
             Log.d(
                 CLIPBOARD_LOG_TAG,
-                "$prefix decision=skip reason=$skipReason restoringPrevious=${previous != text} " +
-                    "restoreEnabled=$restoreEnabled",
+                "$prefix decision=skip reason=$skipReason restoringPrevious=${previous != text} " + "restoreEnabled=$restoreEnabled",
             )
             if (restoreEnabled && previous != text) {
                 runCatching {
@@ -829,9 +814,7 @@ class Scrcpy(
             return getEncoders(forceRefresh).second
         }
 
-        suspend fun getEncoders(
-            forceRefresh: Boolean = false
-        ): Pair<List<EncoderInfo>, List<EncoderInfo>> {
+        suspend fun getEncoders(forceRefresh: Boolean = false): Pair<List<EncoderInfo>, List<EncoderInfo>> {
             if (!forceRefresh && cachedVideoEncoders != null && cachedAudioEncoders != null)
                 return cachedVideoEncoders.orEmpty() to cachedAudioEncoders.orEmpty()
 
@@ -973,9 +956,7 @@ class Scrcpy(
                             val output = NativeAdbService.shell("dumpsys activity recents")
                             val parsed =
                                 parseRecentTasks(output).map { task ->
-                                    task.copy(
-                                        appLabel = cachedAppsByPackage[task.packageName]?.label
-                                    )
+                                    task.copy(appLabel = cachedAppsByPackage[task.packageName]?.label)
                                 }
                             cachedRecentTasks = parsed
                             Log.i(TAG, "recentTasks(): parsed count=${parsed.size}")
@@ -1163,8 +1144,7 @@ class Scrcpy(
                     )
             }
         }
-        val firstToken =
-            tokens.firstOrNull { it.value.any(Char::isLetterOrDigit) } ?: tokens.firstOrNull()
+        val firstToken = tokens.firstOrNull { it.value.any(Char::isLetterOrDigit) } ?: tokens.firstOrNull()
         val firstLetter = firstToken?.value?.firstOrNull(Char::isLetterOrDigit) ?: Char.MAX_VALUE
 
         return buildString {
@@ -1288,10 +1268,7 @@ class Scrcpy(
         return outputFile
     }
 
-    /**
-     * Session manager for scrcpy protocol. Handles socket communication, video/audio streaming, and
-     * control input.
-     */
+    /** Session manager for scrcpy protocol. Handles socket communication, video/audio streaming, and control input. */
     class Session(
         private val onRemoteClipboardText: (String) -> Unit,
         private val onVideoSessionSize: (Int, Int) -> Unit,
@@ -1364,9 +1341,7 @@ class Scrcpy(
                     }
 
                     else -> {
-                        throw IllegalArgumentException(
-                            "At least one of video/audio/control must be enabled"
-                        )
+                        throw IllegalArgumentException("At least one of video/audio/control must be enabled")
                     }
                 }
 
@@ -1394,9 +1369,7 @@ class Scrcpy(
                             AUDIO_DISABLED -> {
                                 Log.w(TAG, "audio disabled by server")
                                 if (options.requireAudio) {
-                                    throw IllegalStateException(
-                                        "Audio is required but was disabled by the server"
-                                    )
+                                    throw IllegalStateException("Audio is required but was disabled by the server")
                                 }
                                 0
                             }
@@ -1404,9 +1377,7 @@ class Scrcpy(
                             AUDIO_ERROR -> {
                                 Log.e(TAG, "audio stream configuration error from server")
                                 if (options.requireAudio) {
-                                    throw IllegalStateException(
-                                        "Audio is required but the server failed to configure audio capture"
-                                    )
+                                    throw IllegalStateException("Audio is required but the server failed to configure audio capture")
                                 }
                                 0
                             }
@@ -1450,8 +1421,7 @@ class Scrcpy(
                     ControlWriter(DataOutputStream(stream.outputStream))
                 }
                 val controlInput = controlStream?.let { stream ->
-                    if (stream === firstStream) firstInput
-                    else DataInputStream(BufferedInputStream(stream.inputStream))
+                    if (stream === firstStream) firstInput else DataInputStream(BufferedInputStream(stream.inputStream))
                 }
 
                 val newSession =
@@ -1470,8 +1440,7 @@ class Scrcpy(
                     )
                 activeSession = newSession
                 controlChannelAlive = options.control
-                if (options.control && options.clipboardAutosync)
-                    startControlReaderThread(newSession)
+                if (options.control && options.clipboardAutosync) startControlReaderThread(newSession)
 
                 return sessionInfo
             } catch (t: Throwable) {
@@ -1644,8 +1613,7 @@ class Scrcpy(
         suspend fun setClipboard(text: String, paste: Boolean) = mutex.withLock {
             Log.d(
                 CLIPBOARD_LOG_TAG,
-                "setClipboard request: paste=$paste ${summarizeTextForLog(text)} " +
-                    "controlAlive=$controlChannelAlive",
+                "setClipboard request: paste=$paste ${summarizeTextForLog(text)} " + "controlAlive=$controlChannelAlive",
             )
             withControlWriter("setClipboard") { setClipboard(text, paste) }
             Log.d(
@@ -1777,10 +1745,8 @@ class Scrcpy(
         fun isStarted(): Boolean = activeSession != null
 
         private fun requireControlWriter(): ControlWriter {
-            val session =
-                activeSession ?: throw IllegalStateException("scrcpy control channel not available")
-            return session.controlWriter
-                ?: throw IllegalStateException("scrcpy control channel not available")
+            val session = activeSession ?: throw IllegalStateException("scrcpy control channel not available")
+            return session.controlWriter ?: throw IllegalStateException("scrcpy control channel not available")
         }
 
         private inline fun withControlWriter(tag: String, block: ControlWriter.() -> Unit) {
@@ -1814,9 +1780,7 @@ class Scrcpy(
                                     DEVICE_MSG_TYPE_CLIPBOARD -> {
                                         val size = controlInput.readInt()
                                         if (size !in 0..DEVICE_MSG_MAX_SIZE) {
-                                            throw IllegalStateException(
-                                                "Invalid clipboard size: $size"
-                                            )
+                                            throw IllegalStateException("Invalid clipboard size: $size")
                                         }
                                         val payload = ByteArray(size)
                                         controlInput.readFully(payload)
@@ -2219,9 +2183,7 @@ class Scrcpy(
 
             private fun encodeSignedFixedPoint16(value: Float) =
                 value.coerceIn(-1f, 1f).let {
-                    if (it >= 1f) 0x7fff
-                    else if (it <= -1f) -0x8000
-                    else (it * 32768f).roundToInt().coerceIn(-0x8000, 0x7ffe)
+                    if (it >= 1f) 0x7fff else if (it <= -1f) -0x8000 else (it * 32768f).roundToInt().coerceIn(-0x8000, 0x7ffe)
                 }
         }
 

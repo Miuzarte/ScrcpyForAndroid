@@ -121,8 +121,7 @@ internal fun filterScrcpyOptionSearchEntries(
     val keyword = query.trim()
     if (keyword.isEmpty()) return emptyList()
     return entries.filter { entry ->
-        entry.title.contains(keyword, ignoreCase = true) ||
-            entry.summary.contains(keyword, ignoreCase = true)
+        entry.title.contains(keyword, ignoreCase = true) || entry.summary.contains(keyword, ignoreCase = true)
     }
 }
 
@@ -150,8 +149,7 @@ internal fun ScrcpyOptionSearchOverlay(
         onDismissRequest = onDismissRequest,
         label = label,
         scrollOffset = {
-            if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE
-            else listState.firstVisibleItemScrollOffset.toFloat()
+            if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE else listState.firstVisibleItemScrollOffset.toFloat()
         },
         searchTopPadding = { UiSpacing.MediumLarge },
         blurEnabled = blurEnabled,

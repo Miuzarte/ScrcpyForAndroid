@@ -78,8 +78,7 @@ internal class DeviceAdbAutoReconnectManager(
         discoverConnectService: suspend () -> Pair<String, Int>?,
         onMdnsPortChanged: suspend (host: String, oldPort: Int, newPort: Int) -> Unit,
         onKnownDeviceReconnected: suspend (DeviceShortcut) -> Unit,
-        onDiscoveredDeviceReconnected:
-            suspend (host: String, port: Int, knownDevice: DeviceShortcut) -> Unit,
+        onDiscoveredDeviceReconnected: suspend (host: String, port: Int, knownDevice: DeviceShortcut) -> Unit,
         retryIntervalMs: Long,
     ) {
         backgroundRunner.runAutoReconnectLoop(

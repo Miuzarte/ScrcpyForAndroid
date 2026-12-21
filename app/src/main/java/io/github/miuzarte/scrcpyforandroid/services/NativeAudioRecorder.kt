@@ -220,14 +220,8 @@ class NativeAudioRecorder(
                 else -> {
                     if (index < 0) continue
                     val outputBuffer = currentEncoder.getOutputBuffer(index)
-                    val codecConfig =
-                        encoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
-                    if (
-                        outputBuffer != null &&
-                            encoderBufferInfo.size > 0 &&
-                            muxerStarted &&
-                            !codecConfig
-                    ) {
+                    val codecConfig = encoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+                    if (outputBuffer != null && encoderBufferInfo.size > 0 && muxerStarted && !codecConfig) {
                         outputBuffer.position(encoderBufferInfo.offset)
                         outputBuffer.limit(encoderBufferInfo.offset + encoderBufferInfo.size)
                         muxer.writeSampleData(trackIndex, outputBuffer, encoderBufferInfo)
@@ -287,8 +281,7 @@ class NativeAudioRecorder(
             .apply {
                 setByteBuffer("csd-0", ByteBuffer.wrap(opusHead))
                 if (opusHead.size >= 12) {
-                    val preSkip =
-                        ((opusHead[11].toInt() and 0xFF) shl 8) or (opusHead[10].toInt() and 0xFF)
+                    val preSkip = ((opusHead[11].toInt() and 0xFF) shl 8) or (opusHead[10].toInt() and 0xFF)
                     val codecDelayNs = preSkip.toLong() * 1_000_000_000L / SAMPLE_RATE
                     setByteBuffer("csd-1", longBuffer(codecDelayNs))
                     setByteBuffer("csd-2", longBuffer(OPUS_SEEK_PREROLL_NS))

@@ -127,11 +127,7 @@ internal class DeviceAdbBackgroundRunner : Closeable {
                 val recordedPort =
                     knownDevice.addresses.firstNotNullOfOrNull { addr ->
                         val target = ConnectionTarget.unmarshalFrom(addr)
-                        if (
-                            target != null &&
-                                target.host == discoveredHost &&
-                                target.connectionType == DeviceConnectionType.LAN
-                        )
+                        if (target != null && target.host == discoveredHost && target.connectionType == DeviceConnectionType.LAN)
                             target.port
                         else null
                     }

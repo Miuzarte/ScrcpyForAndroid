@@ -12,8 +12,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Decoder always renders into a persistent SurfaceTexture-backed Surface. UI surfaces are
- * display-only targets fed from that persistent texture via EGL.
+ * Decoder always renders into a persistent SurfaceTexture-backed Surface. UI surfaces are display-only targets fed from that persistent
+ * texture via EGL.
  */
 class PersistentVideoRenderer {
     private val tag = "PersistentVideoRenderer"
@@ -69,16 +69,14 @@ class PersistentVideoRenderer {
      * Atomically tear down and recreate the decoder-side surface (SurfaceTexture + OES texture
      * + Surface), returning a fresh [Surface] for a new MediaCodec to render into.
      *
-     * This is needed because some OMX decoders (notably MTK) fail when a new codec is configured
-     * against a surface that still has pending buffers from a previously released codec. By
-     * recreating the underlying SurfaceTexture + texture, the new codec gets a clean buffer queue
-     * with no leftover state.
+     * This is needed because some OMX decoders (notably MTK) fail when a new codec is configured against a surface that still has pending
+     * buffers from a previously released codec. By recreating the underlying SurfaceTexture + texture, the new codec gets a clean buffer
+     * queue with no leftover state.
      *
-     * - Must be called after the old decoder has been released, so no producer is writing to the
-     *   old surface at the same time.
+     * - Must be called after the old decoder has been released, so no producer is writing to the old surface at the same time.
      * - Runs on the renderer HandlerThread (via [handler]) so it is serialized with [drawFrame].
-     * - EGL context, display/record EGL surfaces, and the shader program are preserved; only
-     *   `oesTextureId` / `decoderSurfaceTexture` / `decoderSurface` are recreated.
+     * - EGL context, display/record EGL surfaces, and the shader program are preserved; only `oesTextureId` / `decoderSurfaceTexture` /
+     *   `decoderSurface` are recreated.
      */
     fun recreateDecoderSurface(): Surface {
         ensureInitialized()
@@ -153,25 +151,17 @@ class PersistentVideoRenderer {
         val requestedHeight = height.coerceAtLeast(1)
         Log.i(
             tag,
-            "attachDisplaySurface(): request surfaceId=$newId " +
-                "size=${requestedWidth}x$requestedHeight old=${displaySurfaceId}",
+            "attachDisplaySurface(): request surfaceId=$newId " + "size=${requestedWidth}x$requestedHeight old=${displaySurfaceId}",
         )
         handler.post {
             if (released || !surface.isValid) return@post
-            if (
-                displaySurfaceId == newId &&
-                    displaySurface === surface &&
-                    displayEglSurface !== EGL14.EGL_NO_SURFACE
-            ) {
-                if (
-                    displaySurfaceWidth != requestedWidth || displaySurfaceHeight != requestedHeight
-                ) {
+            if (displaySurfaceId == newId && displaySurface === surface && displayEglSurface !== EGL14.EGL_NO_SURFACE) {
+                if (displaySurfaceWidth != requestedWidth || displaySurfaceHeight != requestedHeight) {
                     displaySurfaceWidth = requestedWidth
                     displaySurfaceHeight = requestedHeight
                     Log.i(
                         tag,
-                        "attachDisplaySurface(): update viewport surfaceId=$newId " +
-                            "size=${requestedWidth}x$requestedHeight",
+                        "attachDisplaySurface(): update viewport surfaceId=$newId " + "size=${requestedWidth}x$requestedHeight",
                     )
                     drawFrame()
                 }
@@ -192,8 +182,7 @@ class PersistentVideoRenderer {
                 )
             Log.i(
                 tag,
-                "attachDisplaySurface(): attached surfaceId=$newId " +
-                    "size=${requestedWidth}x$requestedHeight",
+                "attachDisplaySurface(): attached surfaceId=$newId " + "size=${requestedWidth}x$requestedHeight",
             )
             drawFrame()
         }
@@ -549,32 +538,29 @@ class PersistentVideoRenderer {
 
     companion object {
         private val VERTICES =
-            ByteBuffer.allocateDirect(4 * 4 * 4)
-                .order(ByteOrder.nativeOrder())
-                .asFloatBuffer()
-                .apply {
-                    put(
-                        floatArrayOf(
-                            -1f,
-                            -1f,
-                            0f,
-                            1f,
-                            1f,
-                            -1f,
-                            1f,
-                            1f,
-                            -1f,
-                            1f,
-                            0f,
-                            0f,
-                            1f,
-                            1f,
-                            1f,
-                            0f,
-                        )
+            ByteBuffer.allocateDirect(4 * 4 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
+                put(
+                    floatArrayOf(
+                        -1f,
+                        -1f,
+                        0f,
+                        1f,
+                        1f,
+                        -1f,
+                        1f,
+                        1f,
+                        -1f,
+                        1f,
+                        0f,
+                        0f,
+                        1f,
+                        1f,
+                        1f,
+                        0f,
                     )
-                    position(0)
-                }
+                )
+                position(0)
+            }
 
         private const val VERTEX_SHADER =
             """

@@ -75,8 +75,7 @@ constructor(
 
                 else -> false
             }
-        val inputMethodManager =
-            context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        val inputMethodManager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         if (enabled) {
             // 手柄捕获可能已提前聚焦 View, 此时必须重启输入才会重新创建 InputConnection
             inputMethodManager?.restartInput(this)
@@ -89,10 +88,7 @@ constructor(
         )
     }
 
-    /**
-     * Enable/disable gamepad event capture, requesting focus so SOURCE_GAMEPAD events reach this
-     * view.
-     */
+    /** Enable/disable gamepad event capture, requesting focus so SOURCE_GAMEPAD events reach this view. */
     fun setGamepadCaptureEnabled(enabled: Boolean) {
         gamepadCaptureEnabled = enabled
         updateFocusability()
@@ -109,16 +105,15 @@ constructor(
     }
 
     /**
-     * Whether the event came from a game controller. We key off the INPUT DEVICE's capabilities
-     * rather than the event source, because Android emits gamepad d-pad/axes/key events with
-     * varying sources (SOURCE_GAMEPAD, SOURCE_JOYSTICK, or KEYCODE_DPAD_* as plain key events).
+     * Whether the event came from a game controller. We key off the INPUT DEVICE's capabilities rather than the event source, because
+     * Android emits gamepad d-pad/axes/key events with varying sources (SOURCE_GAMEPAD, SOURCE_JOYSTICK, or KEYCODE_DPAD_* as plain key
+     * events).
      */
     private fun isGameController(deviceId: Int): Boolean {
         val device = InputDevice.getDevice(deviceId) ?: return false
         // SOURCE_* 是"类别位 + 类型位"的复合常量 (KEYBOARD 0x101 / DPAD 0x201 / GAMEPAD 0x401
         // 共用低位 0x01), 所以只能整体比较; 用 `and != 0` 会把键盘/方向键类设备也判成手柄
-        return device.supportsSource(InputDevice.SOURCE_GAMEPAD) ||
-            device.supportsSource(InputDevice.SOURCE_JOYSTICK)
+        return device.supportsSource(InputDevice.SOURCE_GAMEPAD) || device.supportsSource(InputDevice.SOURCE_JOYSTICK)
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
@@ -170,8 +165,7 @@ constructor(
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
         Log.d(
             IME_LOG_TAG,
-            "onCreateInputConnection: returning custom connection " +
-                "inputType=${outAttrs.inputType} imeOptions=${outAttrs.imeOptions}",
+            "onCreateInputConnection: returning custom connection " + "inputType=${outAttrs.inputType} imeOptions=${outAttrs.imeOptions}",
         )
         val composer = ImeTextComposer()
         return object : BaseInputConnection(this, false) {
@@ -180,8 +174,7 @@ constructor(
                 val committed = composer.commitText(text)
                 Log.d(
                     IME_LOG_TAG,
-                    "commitText: ${summarizeTextForLog(text)} pendingBefore=$pendingBefore " +
-                        "commit=${summarizeTextForLog(committed)}",
+                    "commitText: ${summarizeTextForLog(text)} pendingBefore=$pendingBefore " + "commit=${summarizeTextForLog(committed)}",
                 )
                 if (committed == null) return true
                 val handled = inputCallbacks?.handleCommitText(committed) == true
@@ -220,19 +213,16 @@ constructor(
             override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
                 Log.d(
                     IME_LOG_TAG,
-                    "deleteSurroundingText: beforeLength=$beforeLength afterLength=$afterLength " +
-                        "pending=${composer.pendingLength}",
+                    "deleteSurroundingText: beforeLength=$beforeLength afterLength=$afterLength " + "pending=${composer.pendingLength}",
                 )
-                if (inputCallbacks?.handleDeleteSurroundingText(beforeLength, afterLength) == true)
-                    return true
+                if (inputCallbacks?.handleDeleteSurroundingText(beforeLength, afterLength) == true) return true
                 return super.deleteSurroundingText(beforeLength, afterLength)
             }
 
             override fun sendKeyEvent(event: KeyEvent): Boolean {
                 Log.d(
                     IME_LOG_TAG,
-                    "sendKeyEvent: action=${event.action} keyCode=${event.keyCode} " +
-                        "repeat=${event.repeatCount}",
+                    "sendKeyEvent: action=${event.action} keyCode=${event.keyCode} " + "repeat=${event.repeatCount}",
                 )
                 if (isGameController(event.deviceId)) {
                     onGamepadKeyEvent?.invoke(event)

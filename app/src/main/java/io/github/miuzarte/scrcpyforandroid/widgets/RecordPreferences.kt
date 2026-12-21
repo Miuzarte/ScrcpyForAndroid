@@ -42,9 +42,7 @@ fun RecordPreferences(
         DropdownEntry(
             supportedFormats.mapIndexed { index, format ->
                 DropdownItem(
-                    text =
-                        if (format == RecordFormat.AUTO) stringResource(R.string.text_auto)
-                        else format.string,
+                    text = if (format == RecordFormat.AUTO) stringResource(R.string.text_auto) else format.string,
                     selected = index == formatIndex,
                     onClick = { onRecordFormatChange(format.string) },
                 )

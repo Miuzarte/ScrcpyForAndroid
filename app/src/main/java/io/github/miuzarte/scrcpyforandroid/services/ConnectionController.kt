@@ -80,9 +80,7 @@ internal class ConnectionController(
         return adbCoordinator.connectFirstReachable(addresses, timeoutMs, probeTimeoutMs)
     }
 
-    suspend fun disconnectCurrentTargetBeforeConnectingAny(
-        addresses: List<String>
-    ): ConnectionTarget? {
+    suspend fun disconnectCurrentTargetBeforeConnectingAny(addresses: List<String>): ConnectionTarget? {
         val current = state.adbSession.currentTarget ?: return null
         if (!state.adbSession.isConnected) return null
         if (

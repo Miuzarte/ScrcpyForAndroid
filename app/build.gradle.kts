@@ -11,11 +11,8 @@ plugins {
 
 val defaultAbiList = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 val configuredAbiList =
-    (project.findProperty("abiList") as String?)
-        ?.split(",")
-        ?.map { it.trim() }
-        ?.filter { it.isNotEmpty() }
-        ?.ifEmpty { null } ?: defaultAbiList
+    (project.findProperty("abiList") as String?)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.ifEmpty { null }
+        ?: defaultAbiList
 val buildUniversalApk = configuredAbiList.size > 1
 val singleAbi = configuredAbiList.singleOrNull()
 
@@ -35,8 +32,7 @@ android {
                     (envProps.getProperty(key)?.trim()?.takeIf { it.isNotEmpty() }
                             ?: System.getenv(key)?.trim()?.takeIf { it.isNotEmpty() })
                         ?.trim('"', '\'')
-                if (value != null && value.startsWith("~"))
-                    value = System.getProperty("user.home") + value.substring(1)
+                if (value != null && value.startsWith("~")) value = System.getProperty("user.home") + value.substring(1)
                 return value
             }
 
@@ -187,13 +183,11 @@ val scrcpyServerAssetDir = "${project.projectDir}/src/main/assets/bin"
 val scrcpyServerVersion = "5.0"
 val scrcpyServerAssetName = "scrcpy-server-v$scrcpyServerVersion"
 val scrcpyServerAssetFile = "$scrcpyServerAssetDir/$scrcpyServerAssetName"
-val scrcpyServerDownloadUrl =
-    "https://github.com/Genymobile/scrcpy/releases/download/v$scrcpyServerVersion/$scrcpyServerAssetName"
+val scrcpyServerDownloadUrl = "https://github.com/Genymobile/scrcpy/releases/download/v$scrcpyServerVersion/$scrcpyServerAssetName"
 val scrcpyServerSha256 = "26cbc9ad0aced6c2282455bef4fb43462605c1f8758c74b4ab1dbf818c229daa"
 
 val downloadScrcpyServer by tasks.registering {
-    description =
-        "Download $scrcpyServerAssetName from GitHub releases if absent or SHA256 mismatch, and delete stale versions"
+    description = "Download $scrcpyServerAssetName from GitHub releases if absent or SHA256 mismatch, and delete stale versions"
     group = "build setup"
 
     inputs.property("downloadUrl", scrcpyServerDownloadUrl)
@@ -279,8 +273,7 @@ tasks.named("preBuild") {
 
 // 语言接线校验: 保证新加的 Activity 不会绕过 LocalizedActivity, 且多语言配置三处一致
 val verifyAppLocaleWiring by tasks.registering {
-    description =
-        "Fail the build when an Activity bypasses LocalizedActivity or app locales are inconsistent"
+    description = "Fail the build when an Activity bypasses LocalizedActivity or app locales are inconsistent"
     group = "verification"
 
     val javaDir = layout.projectDirectory.dir("src/main/java")
@@ -291,18 +284,13 @@ val verifyAppLocaleWiring by tasks.registering {
     doLast {
         // 1. 任何 Activity 子类都必须继承 LocalizedActivity
         // \b 保证 LocalizedActivity( / MainActivity( 不会被误判
-        val forbiddenBases =
-            listOf("Activity", "FragmentActivity", "ComponentActivity", "AppCompatActivity")
+        val forbiddenBases = listOf("Activity", "FragmentActivity", "ComponentActivity", "AppCompatActivity")
         val offenders = mutableListOf<String>()
         javaDir.asFile
             .walkTopDown()
             .filter { it.isFile && it.extension == "kt" && it.name != "LocalizedActivity.kt" }
             .forEach { file ->
-                val source =
-                    file
-                        .readText()
-                        .replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
-                        .replace(Regex("//[^\n]*"), "")
+                val source = file.readText().replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("//[^\n]*"), "")
                 forbiddenBases.forEach { base ->
                     if (Regex("\\b$base\\s*[(<]").containsMatchIn(source)) {
                         offenders.add("${file.relativeTo(javaDir.asFile)} -> $base")
@@ -318,37 +306,26 @@ val verifyAppLocaleWiring by tasks.registering {
         }
 
         // 2. AppLocale.SUPPORTED_TAGS / locales_config.xml / values-xx 资源目录三者必须一致
-        val appLocaleFile =
-            javaDir.file("io/github/miuzarte/scrcpyforandroid/i18n/AppLocale.kt").asFile
+        val appLocaleFile = javaDir.file("io/github/miuzarte/scrcpyforandroid/i18n/AppLocale.kt").asFile
         if (!appLocaleFile.isFile) throw GradleException("缺少 ${appLocaleFile.path}")
 
         val supportedTags =
-            Regex("SUPPORTED_TAGS\\s*=\\s*listOf\\(([^)]*)\\)")
-                .find(appLocaleFile.readText())
-                ?.groupValues
-                ?.get(1)
-                ?.let { inner ->
-                    Regex("\"([^\"]*)\"").findAll(inner).map { it.groupValues[1] }.toSet()
-                } ?: throw GradleException("无法从 AppLocale.kt 解析 SUPPORTED_TAGS")
+            Regex("SUPPORTED_TAGS\\s*=\\s*listOf\\(([^)]*)\\)").find(appLocaleFile.readText())?.groupValues?.get(1)?.let { inner ->
+                Regex("\"([^\"]*)\"").findAll(inner).map { it.groupValues[1] }.toSet()
+            } ?: throw GradleException("无法从 AppLocale.kt 解析 SUPPORTED_TAGS")
 
         val localeConfigFile = resDir.file("xml/locales_config.xml").asFile
         if (!localeConfigFile.isFile) throw GradleException("缺少 ${localeConfigFile.path}")
 
         val declaredTags =
-            Regex("<locale\\s+android:name=\"([^\"]+)\"")
-                .findAll(localeConfigFile.readText())
-                .map { it.groupValues[1] }
-                .toSet()
+            Regex("<locale\\s+android:name=\"([^\"]+)\"").findAll(localeConfigFile.readText()).map { it.groupValues[1] }.toSet()
 
         if (declaredTags != supportedTags) {
-            throw GradleException(
-                "locales_config.xml $declaredTags 与 AppLocale.SUPPORTED_TAGS $supportedTags 不一致"
-            )
+            throw GradleException("locales_config.xml $declaredTags 与 AppLocale.SUPPORTED_TAGS $supportedTags 不一致")
         }
         supportedTags.forEach { tag ->
             // 默认语言 (en) 放在 values/, 其余语言放在 values-<tag>/
-            val dir =
-                if (tag == "en") resDir.dir("values").asFile else resDir.dir("values-$tag").asFile
+            val dir = if (tag == "en") resDir.dir("values").asFile else resDir.dir("values-$tag").asFile
             if (!dir.isDirectory) {
                 throw GradleException("语言 $tag 缺少资源目录 ${dir.relativeTo(resDir.asFile)}")
             }

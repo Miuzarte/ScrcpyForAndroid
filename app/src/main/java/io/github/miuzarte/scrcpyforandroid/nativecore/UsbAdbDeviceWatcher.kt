@@ -31,8 +31,7 @@ class UsbAdbDeviceWatcher(private val context: Context) {
         private const val TAG = "UsbAdbDeviceWatcher"
 
         // USB 权限 Action
-        private const val ACTION_USB_PERMISSION =
-            "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
+        private const val ACTION_USB_PERMISSION = "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
     }
 
     // USB 管理器
@@ -77,16 +76,14 @@ class UsbAdbDeviceWatcher(private val context: Context) {
                 override fun onReceive(context: Context, intent: Intent) {
                     when (intent.action) {
                         UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
-                            val device =
-                                intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+                            val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
                             if (device != null) {
                                 handleDeviceAttached(device)
                             }
                         }
 
                         UsbManager.ACTION_USB_DEVICE_DETACHED -> {
-                            val device =
-                                intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+                            val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
                             if (device != null) {
                                 handleDeviceDetached(device)
                             }
@@ -204,8 +201,7 @@ class UsbAdbDeviceWatcher(private val context: Context) {
     private fun handlePermissionResult(device: UsbDevice, granted: Boolean) {
         Log.i(
             TAG,
-            "handlePermissionResult(): device ${device.deviceName} " +
-                "permission ${if (granted) "granted" else "denied"}",
+            "handlePermissionResult(): device ${device.deviceName} " + "permission ${if (granted) "granted" else "denied"}",
         )
 
         // 发送权限事件
@@ -227,8 +223,7 @@ class UsbAdbDeviceWatcher(private val context: Context) {
         // 使用显式 Intent 避免 Android 14+ FLAG_MUTABLE 限制
         val intent =
             Intent(ACTION_USB_PERMISSION).apply {
-                component =
-                    ComponentName(context.packageName, UsbPermissionReceiver::class.java.name)
+                component = ComponentName(context.packageName, UsbPermissionReceiver::class.java.name)
             }
         val flags =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -307,8 +302,7 @@ class UsbPermissionReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "UsbPermissionReceiver"
-        private const val ACTION_USB_PERMISSION =
-            "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
+        private const val ACTION_USB_PERMISSION = "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
     }
 }
 

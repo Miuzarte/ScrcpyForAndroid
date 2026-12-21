@@ -29,8 +29,7 @@ object PasswordRepository {
 
     private val prefs: SharedPreferences by lazy {
         val context = AppRuntime.context
-        val masterKey =
-            MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
+        val masterKey = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
         EncryptedSharedPreferences.create(
             context,
             PREFS_NAME,
@@ -52,12 +51,7 @@ object PasswordRepository {
                     .filter { it.startsWith(ENTRY_PREFIX) && it.endsWith(NAME_SUFFIX) }
                     .map { it.removePrefix(ENTRY_PREFIX).removeSuffix(NAME_SUFFIX) }
                     .distinct()
-            val storedOrder =
-                (all[KEY_ORDER] as? String)
-                    .orEmpty()
-                    .split(',')
-                    .map(String::trim)
-                    .filter(String::isNotBlank)
+            val storedOrder = (all[KEY_ORDER] as? String).orEmpty().split(',').map(String::trim).filter(String::isNotBlank)
             val orderedIds = (storedOrder + nameIds).distinct()
             orderedIds.mapNotNull { id ->
                 val name = all[nameKey(id)] as? String ?: return@mapNotNull null
@@ -159,12 +153,7 @@ object PasswordRepository {
     }
 
     private fun getOrderedIds(): List<String> {
-        return (prefs
-                .getString(KEY_ORDER, "")
-                .orEmpty()
-                .split(',')
-                .map(String::trim)
-                .filter(String::isNotBlank) + getAll().map { it.id })
+        return (prefs.getString(KEY_ORDER, "").orEmpty().split(',').map(String::trim).filter(String::isNotBlank) + getAll().map { it.id })
             .distinct()
     }
 

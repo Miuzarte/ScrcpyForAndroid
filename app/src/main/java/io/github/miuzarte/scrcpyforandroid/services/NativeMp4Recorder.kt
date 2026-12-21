@@ -42,8 +42,7 @@ class NativeMp4Recorder(
         )
     private val audioBitRate = audioBitRate.takeIf { it > 0 } ?: DEFAULT_AAC_BIT_RATE
     private val resolvedVideoBitRate =
-        videoBitRate.takeIf { it > 0 }
-            ?: (width * height * DEFAULT_VIDEO_BITS_PER_PIXEL).coerceAtLeast(MIN_VIDEO_BIT_RATE)
+        videoBitRate.takeIf { it > 0 } ?: (width * height * DEFAULT_VIDEO_BITS_PER_PIXEL).coerceAtLeast(MIN_VIDEO_BIT_RATE)
 
     private val audioDecoderBufferInfo = MediaCodec.BufferInfo()
     private val audioEncoderBufferInfo = MediaCodec.BufferInfo()
@@ -266,17 +265,14 @@ class NativeMp4Recorder(
                     if (outputBuffer != null && audioDecoderBufferInfo.size > 0) {
                         ensurePcmBufferCapacity(audioDecoderBufferInfo.size)
                         outputBuffer.position(audioDecoderBufferInfo.offset)
-                        outputBuffer.limit(
-                            audioDecoderBufferInfo.offset + audioDecoderBufferInfo.size
-                        )
+                        outputBuffer.limit(audioDecoderBufferInfo.offset + audioDecoderBufferInfo.size)
                         outputBuffer.get(reusablePcmBuffer, 0, audioDecoderBufferInfo.size)
                         queuePcmToAudioEncoder(
                             reusablePcmBuffer,
                             audioDecoderBufferInfo.size,
                         )
                     }
-                    val eos =
-                        audioDecoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                    val eos = audioDecoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     currentDecoder.releaseOutputBuffer(index, false)
                     if (eos) {
                         audioDecoderInputEnded = true
@@ -325,8 +321,7 @@ class NativeMp4Recorder(
                 else -> {
                     if (index < 0) continue
                     val outputBuffer = currentEncoder.getOutputBuffer(index)
-                    val codecConfig =
-                        audioEncoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+                    val codecConfig = audioEncoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                     if (outputBuffer != null && audioEncoderBufferInfo.size > 0 && !codecConfig) {
                         writeSampleLocked(
                             TrackType.AUDIO,
@@ -334,8 +329,7 @@ class NativeMp4Recorder(
                             audioEncoderBufferInfo,
                         )
                     }
-                    val eos =
-                        audioEncoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                    val eos = audioEncoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     currentEncoder.releaseOutputBuffer(index, false)
                     if (eos) {
                         audioEncoderOutputEnded = true
@@ -358,12 +352,9 @@ class NativeMp4Recorder(
                 else -> {
                     if (index < 0) continue
                     val outputBuffer = currentEncoder.getOutputBuffer(index)
-                    val codecConfig =
-                        videoEncoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+                    val codecConfig = videoEncoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                     if (outputBuffer != null && videoEncoderBufferInfo.size > 0 && !codecConfig) {
-                        val framePtsUs =
-                            videoFramePtsUs.pollFirst()
-                                ?: (lastVideoFramePtsUs + DEFAULT_FRAME_DURATION_US)
+                        val framePtsUs = videoFramePtsUs.pollFirst() ?: (lastVideoFramePtsUs + DEFAULT_FRAME_DURATION_US)
                         val writeInfo =
                             MediaCodec.BufferInfo().apply {
                                 set(
@@ -379,8 +370,7 @@ class NativeMp4Recorder(
                             writeInfo,
                         )
                     }
-                    val eos =
-                        videoEncoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                    val eos = videoEncoderBufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     currentEncoder.releaseOutputBuffer(index, false)
                     if (eos) {
                         videoEncoderOutputEnded = true
@@ -564,8 +554,7 @@ class NativeMp4Recorder(
             .apply {
                 setByteBuffer("csd-0", ByteBuffer.wrap(opusHead))
                 if (opusHead.size >= 12) {
-                    val preSkip =
-                        ((opusHead[11].toInt() and 0xFF) shl 8) or (opusHead[10].toInt() and 0xFF)
+                    val preSkip = ((opusHead[11].toInt() and 0xFF) shl 8) or (opusHead[10].toInt() and 0xFF)
                     val codecDelayNs = preSkip.toLong() * 1_000_000_000L / SAMPLE_RATE
                     setByteBuffer("csd-1", longBuffer(codecDelayNs))
                     setByteBuffer("csd-2", longBuffer(OPUS_SEEK_PREROLL_NS))

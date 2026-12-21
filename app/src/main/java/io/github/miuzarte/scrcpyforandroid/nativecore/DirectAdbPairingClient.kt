@@ -36,15 +36,9 @@ private class PeerInfo(val type: Byte, rawData: ByteArray) {
     }
 
     /**
-     * Reads the payload as a NUL-terminated ASCII/UTF-8 string, which is how the device encodes its
-     * GUID in [ADB_DEVICE_GUID] peer info.
+     * Reads the payload as a NUL-terminated ASCII/UTF-8 string, which is how the device encodes its GUID in [ADB_DEVICE_GUID] peer info.
      */
-    fun stringOrNull(): String? =
-        data
-            .takeWhile { it != 0.toByte() }
-            .toByteArray()
-            .toString(Charsets.UTF_8)
-            .takeIf { it.isNotBlank() }
+    fun stringOrNull(): String? = data.takeWhile { it != 0.toByte() }.toByteArray().toString(Charsets.UTF_8).takeIf { it.isNotBlank() }
 
     companion object {
         const val ADB_RSA_PUB_KEY: Byte = 0
@@ -96,8 +90,8 @@ private class PairingPacketHeader(val version: Byte, val type: Byte, val payload
 }
 
 /**
- * Wrapper around native SPAKE2 pairing context used to perform the cryptographic exchanges. The
- * native implementation is provided by the `adbpairing` library.
+ * Wrapper around native SPAKE2 pairing context used to perform the cryptographic exchanges. The native implementation is provided by the
+ * `adbpairing` library.
  */
 private class PairingContext private constructor(private val nativePtr: Long) {
 
@@ -129,16 +123,15 @@ private class PairingContext private constructor(private val nativePtr: Long) {
             return if (ptr != 0L) PairingContext(ptr) else null
         }
 
-        @JvmStatic
-        private external fun nativeConstructor(isClient: Boolean, password: ByteArray): Long
+        @JvmStatic private external fun nativeConstructor(isClient: Boolean, password: ByteArray): Long
     }
 }
 
 /**
  * Client-side implementation of the ADB pairing protocol.
  *
- * Connects to the device's pairing port, performs the TLS handshake, derives keying material using
- * the user-supplied pairing code, and exchanges peer information to complete pairing.
+ * Connects to the device's pairing port, performs the TLS handshake, derives keying material using the user-supplied pairing code, and
+ * exchanges peer information to complete pairing.
  */
 internal class DirectAdbPairingClient(
     private val host: String,
@@ -163,8 +156,8 @@ internal class DirectAdbPairingClient(
     private var state: State = State.READY
 
     /**
-     * GUID reported by the device during the peer info exchange, when available. The device
-     * advertises its `_adb-tls-connect._tcp` service under this name.
+     * GUID reported by the device during the peer info exchange, when available. The device advertises its `_adb-tls-connect._tcp` service
+     * under this name.
      */
     var deviceGuid: String? = null
         private set
@@ -193,8 +186,7 @@ internal class DirectAdbPairingClient(
         socket = Socket(host, port)
         socket.tcpNoDelay = true
 
-        val sslSocket =
-            key.sslContext.socketFactory.createSocket(socket, host, port, true) as SSLSocket
+        val sslSocket = key.sslContext.socketFactory.createSocket(socket, host, port, true) as SSLSocket
         sslSocket.startHandshake()
 
         inputStream = DataInputStream(sslSocket.inputStream)
@@ -222,9 +214,7 @@ internal class DirectAdbPairingClient(
             )
         }
 
-        throw IllegalStateException(
-            "TLS socket is not backed by bundled Conscrypt: ${sslSocket.javaClass.name}"
-        )
+        throw IllegalStateException("TLS socket is not backed by bundled Conscrypt: ${sslSocket.javaClass.name}")
     }
 
     private fun createHeader(type: Byte, payloadSize: Int): PairingPacketHeader {
@@ -270,8 +260,7 @@ internal class DirectAdbPairingClient(
         val peerMessage = ByteArray(theirHeader.payload)
         inputStream.readFully(peerMessage)
 
-        val decrypted =
-            pairingContext.decrypt(peerMessage) ?: throw AdbInvalidPairingCodeException()
+        val decrypted = pairingContext.decrypt(peerMessage) ?: throw AdbInvalidPairingCodeException()
         if (decrypted.size != MAX_PEER_INFO_SIZE) {
             Log.e(TAG, "invalid peer info size: ${decrypted.size}")
             return false

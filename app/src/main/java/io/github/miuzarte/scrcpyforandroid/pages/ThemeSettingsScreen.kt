@@ -183,10 +183,7 @@ internal fun ThemeSettingsScreen() {
                                 title = stringResource(R.string.theme_follow_system),
                                 checked = asBundle.themeBaseIndex == 0,
                                 onCheckedChange = { follow ->
-                                    asBundle =
-                                        asBundle.copy(
-                                            themeBaseIndex = if (follow) 0 else if (isDark) 2 else 1
-                                        )
+                                    asBundle = asBundle.copy(themeBaseIndex = if (follow) 0 else if (isDark) 2 else 1)
                                 },
                             )
                         }
@@ -241,20 +238,15 @@ internal fun ThemeSettingsScreen() {
                                                     text = style.name,
                                                     selected = index == paletteStyleIndex,
                                                     onClick = {
-                                                        asBundle =
-                                                            asBundle.copy(monetPaletteStyle = index)
+                                                        asBundle = asBundle.copy(monetPaletteStyle = index)
                                                     },
                                                 )
                                             }
                                         )
                                     GlassDropdownPreference(
                                         backdrop = blurBackdrop,
-                                        title =
-                                            stringResource(R.string.pref_title_monet_palette_style),
-                                        summary =
-                                            stringResource(
-                                                R.string.pref_summary_monet_palette_style
-                                            ),
+                                        title = stringResource(R.string.pref_title_monet_palette_style),
+                                        summary = stringResource(R.string.pref_summary_monet_palette_style),
                                         entry = monetPaletteStyleEntry,
                                     )
                                     val colorSpecIndex =
@@ -269,18 +261,15 @@ internal fun ThemeSettingsScreen() {
                                                     text = spec.name,
                                                     selected = index == colorSpecIndex,
                                                     onClick = {
-                                                        asBundle =
-                                                            asBundle.copy(monetColorSpec = index)
+                                                        asBundle = asBundle.copy(monetColorSpec = index)
                                                     },
                                                 )
                                             }
                                         )
                                     GlassDropdownPreference(
                                         backdrop = blurBackdrop,
-                                        title =
-                                            stringResource(R.string.pref_title_monet_color_spec),
-                                        summary =
-                                            stringResource(R.string.pref_summary_monet_color_spec),
+                                        title = stringResource(R.string.pref_title_monet_color_spec),
+                                        summary = stringResource(R.string.pref_summary_monet_color_spec),
                                         entry = monetColorSpecEntry,
                                     )
                                 }
@@ -437,14 +426,10 @@ private fun ThemeModeIllustration(
     Spacer(
         modifier =
             modifier.fillMaxWidth().aspectRatio(1f).squircleClip(20.dp).drawWithCache {
-                val bgBrush =
-                    if (monetColors == null) Brush.verticalGradient(themeIllustrationGradientColors)
-                    else null
+                val bgBrush = if (monetColors == null) Brush.verticalGradient(themeIllustrationGradientColors) else null
                 val bgColor = monetColors?.background ?: Color.Unspecified
-                val defaultPanelColor =
-                    if (dark) themeIllustrationDarkPanelColor else themeIllustrationLightPanelColor
-                val defaultLineColor =
-                    if (dark) themeIllustrationDarkLineColor else themeIllustrationLightLineColor
+                val defaultPanelColor = if (dark) themeIllustrationDarkPanelColor else themeIllustrationLightPanelColor
+                val defaultLineColor = if (dark) themeIllustrationDarkLineColor else themeIllustrationLightLineColor
                 val accentPanelColor = monetColors?.secondaryContainerVariant ?: defaultPanelColor
                 val accentLineColor = monetColors?.onSecondaryContainerVariant ?: defaultLineColor
                 val panelColor = monetColors?.surfaceContainer ?: defaultPanelColor
@@ -471,8 +456,7 @@ private fun ThemeModeIllustration(
                         for (j in themeIllustrationLineOffsets.indices) {
                             drawRoundRect(
                                 color = rowLineColor,
-                                topLeft =
-                                    Offset(lineX, (top + themeIllustrationLineOffsets[j]) * unitY),
+                                topLeft = Offset(lineX, (top + themeIllustrationLineOffsets[j]) * unitY),
                                 size = Size(themeIllustrationLineWidths[j] * unitX, lineH),
                                 cornerRadius = lineCorner,
                             )
@@ -496,8 +480,7 @@ private fun rememberMonetPreviewColors(
     val controller =
         remember(keyColor, spec, style, dark) {
             ThemeController(
-                colorSchemeMode =
-                    if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
+                colorSchemeMode = if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
                 keyColor = keyColor,
                 colorSpec = spec,
                 paletteStyle = style,

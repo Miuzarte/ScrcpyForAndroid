@@ -109,8 +109,7 @@ internal class FileManagerViewModel : ViewModel() {
             )
 
     private val _directoryCache = MutableStateFlow<Map<String, List<RemoteFileEntry>>>(emptyMap())
-    val directoryCache: StateFlow<Map<String, List<RemoteFileEntry>>> =
-        _directoryCache.asStateFlow()
+    val directoryCache: StateFlow<Map<String, List<RemoteFileEntry>>> = _directoryCache.asStateFlow()
 
     val cachedEntries: StateFlow<List<RemoteFileEntry>?> =
         combine(
@@ -128,8 +127,7 @@ internal class FileManagerViewModel : ViewModel() {
     val sortField: StateFlow<FileManagerSortField> =
         asBundle
             .map {
-                runCatching { FileManagerSortField.valueOf(it.fileManagerSortBy) }
-                    .getOrDefault(FileManagerSortField.NAME)
+                runCatching { FileManagerSortField.valueOf(it.fileManagerSortBy) }.getOrDefault(FileManagerSortField.NAME)
             }
             .stateIn(
                 viewModelScope,
@@ -159,10 +157,8 @@ internal class FileManagerViewModel : ViewModel() {
                 emptyList(),
             )
 
-    private val _directoryScrollCache =
-        MutableStateFlow(emptyMap<String, FileManagerScrollPosition>())
-    val directoryScrollCache: StateFlow<Map<String, FileManagerScrollPosition>> =
-        _directoryScrollCache.asStateFlow()
+    private val _directoryScrollCache = MutableStateFlow(emptyMap<String, FileManagerScrollPosition>())
+    val directoryScrollCache: StateFlow<Map<String, FileManagerScrollPosition>> = _directoryScrollCache.asStateFlow()
 
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
@@ -247,8 +243,7 @@ internal class FileManagerViewModel : ViewModel() {
                     withContext(Dispatchers.Main) {
                         result
                             .onSuccess { targetStat ->
-                                if (isDirectoryStat(targetStat)) jumpToPath(targetPath)
-                                else AppRuntime.snackbar(R.string.fm_snack_not_dir)
+                                if (isDirectoryStat(targetStat)) jumpToPath(targetPath) else AppRuntime.snackbar(R.string.fm_snack_not_dir)
                             }
                             .onFailure { error ->
                                 AppRuntime.snackbar(
@@ -420,15 +415,11 @@ internal class FileManagerViewModel : ViewModel() {
                 if (directSaved) AppRuntime.snackbar(R.string.fm_snack_downloaded)
                 else _pendingTreeDownload.value = PendingTreeDownload.Directory(snapshot)
             } else {
-                val directSaved =
-                    FileManagerService.downloadFileToPublicDownloads(entry.fullPath, entry.name)
+                val directSaved = FileManagerService.downloadFileToPublicDownloads(entry.fullPath, entry.name)
                 if (directSaved) AppRuntime.snackbar(R.string.fm_snack_downloaded)
-                else
-                    _pendingTreeDownload.value =
-                        PendingTreeDownload.File(entry.fullPath, entry.name)
+                else _pendingTreeDownload.value = PendingTreeDownload.File(entry.fullPath, entry.name)
             }
-            if (_pendingTreeDownload.value != null)
-                AppRuntime.snackbar(R.string.fm_snack_cannot_save)
+            if (_pendingTreeDownload.value != null) AppRuntime.snackbar(R.string.fm_snack_cannot_save)
         }
     }
 
@@ -521,13 +512,7 @@ internal fun buildPathStack(path: String): List<String> {
 internal fun normalizePath(path: String): String {
     val trimmed = path.trim()
     if (trimmed.isBlank()) return ROOT_REMOTE_PATH
-    return "/" +
-        trimmed
-            .trim('/')
-            .split('/')
-            .filter { it.isNotBlank() }
-            .joinToString("/")
-            .ifBlank { ROOT_REMOTE_PATH.removePrefix("/") }
+    return "/" + trimmed.trim('/').split('/').filter { it.isNotBlank() }.joinToString("/").ifBlank { ROOT_REMOTE_PATH.removePrefix("/") }
 }
 
 internal fun sortEntries(
@@ -544,31 +529,23 @@ internal fun sortEntries(
                     }
                     .thenBy { it.name.lowercase() }
 
-            FileManagerSortField.TIME ->
-                compareBy<RemoteFileEntry> { it.modifiedAt }.thenBy { it.name.lowercase() }
+            FileManagerSortField.TIME -> compareBy<RemoteFileEntry> { it.modifiedAt }.thenBy { it.name.lowercase() }
             FileManagerSortField.EXTENSION ->
-                compareBy<RemoteFileEntry>(::extensionSortBucket)
-                    .thenBy(::extensionSortKey)
-                    .thenBy { it.name.lowercase() }
+                compareBy<RemoteFileEntry>(::extensionSortBucket).thenBy(::extensionSortKey).thenBy { it.name.lowercase() }
         }
     return entries.sortedWith(
-        compareByDescending<RemoteFileEntry> { it.isDirectory }
-            .then(if (descending) comparator.reversed() else comparator)
+        compareByDescending<RemoteFileEntry> { it.isDirectory }.then(if (descending) comparator.reversed() else comparator)
     )
 }
 
 internal fun resolveLinkTarget(entry: RemoteFileEntry): String? {
     val target = entry.symlinkTarget?.trim()?.takeIf { it.isNotBlank() } ?: return null
-    return if (target.startsWith("/")) normalizePath(target)
-    else normalizePath(entry.fullPath.substringBeforeLast('/', "") + "/" + target)
+    return if (target.startsWith("/")) normalizePath(target) else normalizePath(entry.fullPath.substringBeforeLast('/', "") + "/" + target)
 }
 
 internal fun isDirectoryStat(stat: RemoteFileStat): Boolean =
-    stat.permissions?.startsWith("d") == true ||
-        stat.typeLabel?.contains("directory", ignoreCase = true) == true
+    stat.permissions?.startsWith("d") == true || stat.typeLabel?.contains("directory", ignoreCase = true) == true
 
-private fun extensionSortBucket(entry: RemoteFileEntry) =
-    if (entry.isDirectory || extensionSortKey(entry).isEmpty()) 0 else 1
+private fun extensionSortBucket(entry: RemoteFileEntry) = if (entry.isDirectory || extensionSortKey(entry).isEmpty()) 0 else 1
 
-private fun extensionSortKey(entry: RemoteFileEntry) =
-    if (entry.isDirectory) "" else entry.name.substringAfterLast('.', "").lowercase()
+private fun extensionSortKey(entry: RemoteFileEntry) = if (entry.isDirectory) "" else entry.name.substringAfterLast('.', "").lowercase()

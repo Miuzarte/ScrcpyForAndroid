@@ -22,10 +22,9 @@ import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 /**
  * A [GlassDropdownPreference] wrapper with fallback value display and loading state.
  *
- * When [dataLoaded] is false and [overrideEndActionValue] is set, the saved value is appended as a
- * synthetic item so it remains visible before the list is fetched. When [dataLoading] is true, a
- * stringResource(R.string.text_loading) entry with an [InfiniteProgressIndicator] icon is appended
- * at the end.
+ * When [dataLoaded] is false and [overrideEndActionValue] is set, the saved value is appended as a synthetic item so it remains visible
+ * before the list is fetched. When [dataLoading] is true, a stringResource(R.string.text_loading) entry with an [InfiniteProgressIndicator]
+ * icon is appended at the end.
  */
 @Composable
 fun GlassDropdownWithFallback(
@@ -74,9 +73,7 @@ fun GlassDropdownWithFallback(
     LaunchedEffect(effectiveItems) { resizeTick = !resizeTick }
     val popupSizing =
         remember(resizeTick) {
-            GlassPopupSizing(
-                maxHeight = GlassPopupDefaults.MaxHeight + if (resizeTick) 1.dp else 0.dp
-            )
+            GlassPopupSizing(maxHeight = GlassPopupDefaults.MaxHeight + if (resizeTick) 1.dp else 0.dp)
         }
 
     val currentOnSelectedIndexChange by rememberUpdatedState(onSelectedIndexChange)

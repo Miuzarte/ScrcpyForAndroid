@@ -85,16 +85,14 @@ private fun copyTerminalFontToPrivate(context: Context, uri: Uri) {
 }
 
 private fun queryDisplayName(context: Context, uri: Uri): String? {
-    return context.contentResolver
-        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-        ?.use { cursor ->
-            val columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (columnIndex >= 0 && cursor.moveToFirst()) {
-                cursor.getString(columnIndex)
-            } else {
-                null
-            }
+    return context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        val columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (columnIndex >= 0 && cursor.moveToFirst()) {
+            cursor.getString(columnIndex)
+        } else {
+            null
         }
+    }
 }
 
 private enum class MainBottomTabDestination(
@@ -187,12 +185,9 @@ fun MainScreen() {
     var devicePreviewGestureLock by remember { mutableStateOf(false) }
 
     // Scroll behaviors
-    val devicesPageScrollBehavior =
-        MiuixScrollBehavior(canScroll = { currentTab == MainBottomTabDestination.Devices })
-    val terminalPageScrollBehavior =
-        MiuixScrollBehavior(canScroll = { currentTab == MainBottomTabDestination.Terminal })
-    val settingsPageScrollBehavior =
-        MiuixScrollBehavior(canScroll = { currentTab == MainBottomTabDestination.Settings })
+    val devicesPageScrollBehavior = MiuixScrollBehavior(canScroll = { currentTab == MainBottomTabDestination.Devices })
+    val terminalPageScrollBehavior = MiuixScrollBehavior(canScroll = { currentTab == MainBottomTabDestination.Terminal })
+    val settingsPageScrollBehavior = MiuixScrollBehavior(canScroll = { currentTab == MainBottomTabDestination.Settings })
     val advancedPageScrollBehavior =
         MiuixScrollBehavior(
             canScroll = {
@@ -267,8 +262,7 @@ fun MainScreen() {
     // 配置变化只回写 sessionConfig, 重建实例会丢掉正在投屏的会话与连接状态
     val customServerUri = asBundle.customServerUri.ifBlank { null }
     val customServerVersion = asBundle.customServerVersion.ifBlank { Scrcpy.DEFAULT_SERVER_VERSION }
-    val serverRemotePath =
-        asBundle.serverRemotePath.ifBlank { AppSettings.SERVER_REMOTE_PATH.defaultValue }
+    val serverRemotePath = asBundle.serverRemotePath.ifBlank { AppSettings.SERVER_REMOTE_PATH.defaultValue }
     val lowLatency = asBundle.lowLatency
     val sessionConfig =
         Scrcpy.SessionConfig(
@@ -320,8 +314,7 @@ fun MainScreen() {
             if (uri == null) return@rememberLauncherForActivityResult
             taskScope.launch {
                 val result = runCatching {
-                    val displayName =
-                        queryDisplayName(context, uri)?.takeIf { it.isNotBlank() } ?: "font.ttf"
+                    val displayName = queryDisplayName(context, uri)?.takeIf { it.isNotBlank() } ?: "font.ttf"
                     copyTerminalFontToPrivate(context, uri)
                     displayName
                 }
@@ -358,8 +351,7 @@ fun MainScreen() {
     // Derived flags
     val isFullscreenControlRoute = currentRootScreen is RootScreen.FullscreenControl
     val canNavigateBack =
-        !isFullscreenControlRoute &&
-            (rootBackStack.size > 1 || selectedTabIndex != MainBottomTabDestination.Devices.ordinal)
+        !isFullscreenControlRoute && (rootBackStack.size > 1 || selectedTabIndex != MainBottomTabDestination.Devices.ordinal)
 
     fun navigateToTab(tab: MainBottomTabDestination) {
         val targetIndex = tab.ordinal
@@ -395,8 +387,7 @@ fun MainScreen() {
 
     LaunchedEffect(asBundle.lastUpdateCheckAt) {
         val now = System.currentTimeMillis()
-        if (now - asBundle.lastUpdateCheckAt < AppUpdateChecker.CHECK_INTERVAL_MS)
-            return@LaunchedEffect
+        if (now - asBundle.lastUpdateCheckAt < AppUpdateChecker.CHECK_INTERVAL_MS) return@LaunchedEffect
         taskScope.launch {
             appSettings.updateBundle { it.copy(lastUpdateCheckAt = now) }
             AppUpdateChecker.ensureChecked(BuildConfig.VERSION_NAME)
@@ -408,12 +399,10 @@ fun MainScreen() {
         when {
             rootBackStack.size > 1 -> rootNavigator.pop()
 
-            selectedTabIndex == MainBottomTabDestination.Files.ordinal &&
-                fileTabCanNavigateUp &&
-                fileTabNavigateUp?.invoke() == true -> return
+            selectedTabIndex == MainBottomTabDestination.Files.ordinal && fileTabCanNavigateUp && fileTabNavigateUp?.invoke() == true ->
+                return
 
-            selectedTabIndex != MainBottomTabDestination.Devices.ordinal ->
-                navigateToTab(MainBottomTabDestination.Devices)
+            selectedTabIndex != MainBottomTabDestination.Devices.ordinal -> navigateToTab(MainBottomTabDestination.Devices)
 
             else -> {
                 val now = SystemClock.elapsedRealtime()
@@ -476,8 +465,7 @@ fun MainScreen() {
     }
 
     LaunchedEffect(asBundle.adbKeyName) {
-        NativeAdbService.keyName =
-            asBundle.adbKeyName.ifBlank { AppSettings.ADB_KEY_NAME.defaultValue }
+        NativeAdbService.keyName = asBundle.adbKeyName.ifBlank { AppSettings.ADB_KEY_NAME.defaultValue }
     }
 
     LaunchedEffect(pagerState.currentPage) {
@@ -493,8 +481,7 @@ fun MainScreen() {
             LocalLayoutDirection.current == LayoutDirection.Rtl -> NavSwipeDirection.RightToLeft
             else -> NavSwipeDirection.LeftToRight
         }
-    val navTransition: NavTransition =
-        if (isCrossActivityStyle) CrossActivityTransition else NavTransitions.MiuixDefault
+    val navTransition: NavTransition = if (isCrossActivityStyle) CrossActivityTransition else NavTransitions.MiuixDefault
     val navCornerRadius = rememberNavSystemCornerRadius()
     val navBackdropColor = colorScheme.surface
     val navEffects =
@@ -507,8 +494,7 @@ fun MainScreen() {
             NavDisplayEffects(
                 enableCornerClip = true,
                 cornerClipRadius = navCornerRadius,
-                cornerClipMode =
-                    if (isCrossActivityStyle) NavCornerClipMode.All else NavCornerClipMode.Leading,
+                cornerClipMode = if (isCrossActivityStyle) NavCornerClipMode.All else NavCornerClipMode.Leading,
                 dimAmount = 0.5f,
                 blockInputDuringTransition = true,
                 backdropColor = navBackdropColor,
@@ -533,11 +519,7 @@ fun MainScreen() {
                 bottomBar = {
                     if (!asBundle.floatingBottomBar) {
                         BlurredBar(backdrop = blurBackdrop, blurTexture = true) {
-                            NavigationBar(
-                                color =
-                                    if (blurBackdrop != null) Color.Transparent
-                                    else colorScheme.surface
-                            ) {
+                            NavigationBar(color = if (blurBackdrop != null) Color.Transparent else colorScheme.surface) {
                                 tabs.forEach { tab ->
                                     NavigationBarItem(
                                         selected = currentTab == tab,
@@ -566,25 +548,17 @@ fun MainScreen() {
                 },
             ) { contentPadding ->
                 val bottomInnerPadding =
-                    if (asBundle.floatingBottomBar)
-                        12.dp + 64.dp + contentPadding.calculateBottomPadding()
+                    if (asBundle.floatingBottomBar) 12.dp + 64.dp + contentPadding.calculateBottomPadding()
                     else contentPadding.calculateBottomPadding()
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     Box(
                         modifier =
-                            Modifier.fillMaxSize()
-                                .then(
-                                    if (blurBackdrop != null)
-                                        Modifier.miuixLayerBackdrop(blurBackdrop)
-                                    else Modifier
-                                )
+                            Modifier.fillMaxSize().then(if (blurBackdrop != null) Modifier.miuixLayerBackdrop(blurBackdrop) else Modifier)
                     ) {
                         val pagerGestureLocked =
-                            selectedTabIndex == MainBottomTabDestination.Terminal.ordinal &&
-                                terminalGestureLock ||
-                                selectedTabIndex == MainBottomTabDestination.Devices.ordinal &&
-                                    devicePreviewGestureLock
+                            selectedTabIndex == MainBottomTabDestination.Terminal.ordinal && terminalGestureLock ||
+                                selectedTabIndex == MainBottomTabDestination.Devices.ordinal && devicePreviewGestureLock
 
                         HorizontalPager(
                             modifier = Modifier.fillMaxSize(),
@@ -612,9 +586,7 @@ fun MainScreen() {
                                     MainBottomTabDestination.Terminal ->
                                         TerminalScreen(
                                             bottomInnerPadding = bottomInnerPadding,
-                                            isActive =
-                                                selectedTabIndex ==
-                                                    MainBottomTabDestination.Terminal.ordinal,
+                                            isActive = selectedTabIndex == MainBottomTabDestination.Terminal.ordinal,
                                             onTerminalGestureLockChanged = { locked ->
                                                 terminalGestureLock = locked
                                             },
@@ -650,9 +622,7 @@ fun MainScreen() {
                                 Modifier.align(Alignment.BottomCenter)
                                     .fillMaxWidth()
                                     .padding(horizontal = 24.dp)
-                                    .padding(
-                                        bottom = 12.dp + contentPadding.calculateBottomPadding()
-                                    ),
+                                    .padding(bottom = 12.dp + contentPadding.calculateBottomPadding()),
                             defaultWindowInsetsPadding = false,
                         )
                     }

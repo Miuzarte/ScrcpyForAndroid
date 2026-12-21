@@ -117,19 +117,15 @@ internal fun passwordDropdownItems(
             summary =
                 when {
                     !usable -> texts.invalidated
-                    entry.createdWithAuth == PasswordCreatedState.AuthenticatedCreated ->
-                        texts.authenticated
-                    entry.createdWithAuth == PasswordCreatedState.UnauthenticatedCreated ->
-                        texts.unauthenticated
+                    entry.createdWithAuth == PasswordCreatedState.AuthenticatedCreated -> texts.authenticated
+                    entry.createdWithAuth == PasswordCreatedState.UnauthenticatedCreated -> texts.unauthenticated
                     else -> texts.burned
                 },
             // 失效密码不给回调: 界面上本来就点不动, 不给回调可以避免别处误触发填充
             onClick = if (usable) ({ onFill(index) }) else null,
             icon = { iconModifier ->
                 Icon(
-                    imageVector =
-                        if (usable) MiuixIcons.Symbol.Key.toImageVector()
-                        else MiuixIcons.Symbol.Blocklist.toImageVector(),
+                    imageVector = if (usable) MiuixIcons.Symbol.Key.toImageVector() else MiuixIcons.Symbol.Blocklist.toImageVector(),
                     contentDescription = entry.name,
                     modifier = iconModifier,
                     tint = colorScheme.onSurfaceVariantSummary,

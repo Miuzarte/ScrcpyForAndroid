@@ -7,11 +7,9 @@ plugins {
     alias(libs.plugins.spotless)
 }
 
-val stagedKotlinFiles =
-    providers.environmentVariable("SPOTLESS_STAGED_KT").orNull?.lines()?.filter(String::isNotBlank)
+val stagedKotlinFiles = providers.environmentVariable("SPOTLESS_STAGED_KT").orNull?.lines()?.filter(String::isNotBlank)
 
-val stagedKotlinGradleFiles =
-    providers.environmentVariable("SPOTLESS_STAGED_KTS").orNull?.lines()?.filter(String::isNotBlank)
+val stagedKotlinGradleFiles = providers.environmentVariable("SPOTLESS_STAGED_KTS").orNull?.lines()?.filter(String::isNotBlank)
 
 spotless {
     kotlin {
@@ -22,13 +20,11 @@ spotless {
                 "app/src/androidTest/java/io/github/miuzarte/**/*.kt",
             )
         target(*(stagedKotlinFiles?.takeIf { it.isNotEmpty() } ?: defaultTargets).toTypedArray())
-        ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
+        ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle().configure { it.setMaxWidth(140) }
     }
     kotlinGradle {
         val defaultTargets = listOf("*.gradle.kts", "app/*.gradle.kts")
-        target(
-            *(stagedKotlinGradleFiles?.takeIf { it.isNotEmpty() } ?: defaultTargets).toTypedArray()
-        )
-        ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
+        target(*(stagedKotlinGradleFiles?.takeIf { it.isNotEmpty() } ?: defaultTargets).toTypedArray())
+        ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle().configure { it.setMaxWidth(140) }
     }
 }

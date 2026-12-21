@@ -133,21 +133,11 @@ private fun SystemGestureExclusionEffectApi29(
                 view.setSystemGestureExclusionRects(rects)
             }
 
-            val layoutListener =
-                View.OnLayoutChangeListener {
-                    _,
-                    left,
-                    top,
-                    right,
-                    bottom,
-                    oldLeft,
-                    oldTop,
-                    oldRight,
-                    oldBottom ->
-                    if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
-                        updateExclusionRects()
-                    }
+            val layoutListener = View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                    updateExclusionRects()
                 }
+            }
             view.addOnLayoutChangeListener(layoutListener)
             updateExclusionRects()
 

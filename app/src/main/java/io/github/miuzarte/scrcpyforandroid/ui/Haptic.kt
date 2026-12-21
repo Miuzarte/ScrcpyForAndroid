@@ -9,8 +9,7 @@ fun HapticFeedback.contextClick() = performHapticFeedback(HapticFeedbackType.Con
 
 fun HapticFeedback.gestureEnd() = performHapticFeedback(HapticFeedbackType.GestureEnd)
 
-fun HapticFeedback.gestureThresholdActivate() =
-    performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+fun HapticFeedback.gestureThresholdActivate() = performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
 
 fun HapticFeedback.keyboardTap() = performHapticFeedback(HapticFeedbackType.KeyboardTap)
 
@@ -18,8 +17,7 @@ fun HapticFeedback.longPress() = performHapticFeedback(HapticFeedbackType.LongPr
 
 fun HapticFeedback.reject() = performHapticFeedback(HapticFeedbackType.Reject)
 
-fun HapticFeedback.segmentFrequentTick() =
-    performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+fun HapticFeedback.segmentFrequentTick() = performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
 
 fun HapticFeedback.segmentTick() = performHapticFeedback(HapticFeedbackType.SegmentTick)
 

@@ -122,8 +122,7 @@ internal fun DeviceTabScreen(
             Scaffold(
                 topBar = {
                     BlurredBar(backdrop = blurBackdrop) {
-                        val topAppBarColor =
-                            if (blurActive) Color.Transparent else colorScheme.surface
+                        val topAppBarColor = if (blurActive) Color.Transparent else colorScheme.surface
                         val topAppBarActions: @Composable RowScope.() -> Unit = {
                             if (showTwoPaneSideAction) {
                                 AdaptiveTopAppBarIconButton(
@@ -131,12 +130,10 @@ internal fun DeviceTabScreen(
                                         haptic.contextClick()
                                         twoPaneSideToggleRequest++
                                     },
-                                    imageVector =
-                                        MiuixIcons.Symbol.SwapSmallWindows.toImageVector(),
+                                    imageVector = MiuixIcons.Symbol.SwapSmallWindows.toImageVector(),
                                     contentDescription =
                                         stringResource(
-                                            if (configPanelOnLeft) R.string.device_cd_config_right
-                                            else R.string.device_cd_config_left
+                                            if (configPanelOnLeft) R.string.device_cd_config_right else R.string.device_cd_config_left
                                         ),
                                 )
                             }
@@ -286,8 +283,7 @@ internal fun DeviceTabPage(
     LaunchedEffect(Unit) { viewModel.startConnectionHealthCheckLoop() }
 
     fun openFullscreenControl() {
-        if (viewModel.shouldOpenFullscreenCompat()) onOpenFullscreenCompat()
-        else viewModel.openStreamActivity(context)
+        if (viewModel.shouldOpenFullscreenCompat()) onOpenFullscreenCompat() else viewModel.openStreamActivity(context)
     }
 
     DisposableEffect(Unit) {
@@ -299,9 +295,7 @@ internal fun DeviceTabPage(
     }
 
     DisposableEffect(lifecycleOwner) {
-        viewModel.setAppInForeground(
-            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-        )
+        viewModel.setAppInForeground(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> viewModel.setAppInForeground(true)
@@ -330,10 +324,7 @@ internal fun DeviceTabPage(
             object : VirtualButtonHost {
                 override fun handleShowRecentTasks() {
                     viewModel.showRecentTasks()
-                    if (
-                        viewModel.scrcpyListings.recentTasks.isEmpty() &&
-                            !viewModel.listingsRefreshBusy.value
-                    ) {
+                    if (viewModel.scrcpyListings.recentTasks.isEmpty() && !viewModel.listingsRefreshBusy.value) {
                         scope.launch(Dispatchers.IO) {
                             viewModel.refreshApps()
                         }
@@ -345,10 +336,7 @@ internal fun DeviceTabPage(
 
                 override fun handleShowAllApps() {
                     viewModel.showAllApps()
-                    if (
-                        viewModel.scrcpyListings.apps.isEmpty() &&
-                            !viewModel.listingsRefreshBusy.value
-                    ) {
+                    if (viewModel.scrcpyListings.apps.isEmpty() && !viewModel.listingsRefreshBusy.value) {
                         scope.launch(Dispatchers.IO) {
                             viewModel.refreshApps()
                         }
@@ -401,19 +389,14 @@ internal fun DeviceTabPage(
                 deviceInfo.device.vendorId,
                 deviceInfo.device.productId,
             )
-        val connectedToThis =
-            adbConnected &&
-                currentTarget?.connectionType == DeviceConnectionType.USB &&
-                currentTarget?.host == vidPid
+        val connectedToThis = adbConnected && currentTarget?.connectionType == DeviceConnectionType.USB && currentTarget?.host == vidPid
         val actionInProgress = adbConnecting && activeDeviceActionId == vidPid
 
         // 卡片样式需与 DeviceTile 保持一致 (灰白系底色 + Sink 反馈), 改无线样式时同步此处
         Card(
             colors =
                 CardDefaults.defaultColors(
-                    color =
-                        if (connectedToThis) colorScheme.surfaceContainer
-                        else colorScheme.surfaceContainer.copy(alpha = 0.6f)
+                    color = if (connectedToThis) colorScheme.surfaceContainer else colorScheme.surfaceContainer.copy(alpha = 0.6f)
                 ),
             pressFeedbackType = PressFeedbackType.Sink,
         ) {
@@ -446,9 +429,7 @@ internal fun DeviceTabPage(
                         modifier =
                             Modifier.size(8.dp)
                                 .background(
-                                    color =
-                                        if (connectedToThis) Color(0xFF44C74F)
-                                        else colorScheme.outline,
+                                    color = if (connectedToThis) Color(0xFF44C74F) else colorScheme.outline,
                                     shape = CircleShape,
                                 )
                     )
@@ -546,18 +527,14 @@ internal fun DeviceTabPage(
             actionInProgress = { device -> adbConnecting && activeDeviceActionId == device.id },
             editingDeviceId = editingDeviceId,
             onClick = { device ->
-                if (editingDeviceId != device.id)
-                    AppRuntime.snackbar(R.string.device_hint_long_press_edit)
+                if (editingDeviceId != device.id) AppRuntime.snackbar(R.string.device_hint_long_press_edit)
             },
             onLongClick = { device ->
-                val connected =
-                    adbConnected && currentTarget?.let { device.matchesAddress(it) } == true
+                val connected = adbConnected && currentTarget?.let { device.matchesAddress(it) } == true
                 if (connected) {
                     AppRuntime.snackbar(R.string.device_cannot_modify_connected)
                 } else {
-                    viewModel.setEditingDeviceId(
-                        if (editingDeviceId != device.id) device.id else null
-                    )
+                    viewModel.setEditingDeviceId(if (editingDeviceId != device.id) device.id else null)
                 }
             },
             onAction = { device ->
@@ -597,14 +574,12 @@ internal fun DeviceTabPage(
             enabled = !adbConnecting,
             connecting = adbConnecting,
             onAddDevice = {
-                val target =
-                    ConnectionTarget.unmarshalFrom(quickConnectInputTemp) ?: return@QuickConnectCard
+                val target = ConnectionTarget.unmarshalFrom(quickConnectInputTemp) ?: return@QuickConnectCard
                 viewModel.upsertShortcut(DeviceShortcut(addresses = listOf(target.toString())))
                 AppRuntime.snackbar(R.string.device_added, target.host, target.port)
             },
             onConnect = {
-                val target =
-                    ConnectionTarget.unmarshalFrom(quickConnectInputTemp) ?: return@QuickConnectCard
+                val target = ConnectionTarget.unmarshalFrom(quickConnectInputTemp) ?: return@QuickConnectCard
                 viewModel.onQuickConnect(target)
             },
             onCancelConnect = {
@@ -637,9 +612,7 @@ internal fun DeviceTabPage(
             audioForwardingSupported = connectionState.adbSession.audioForwardingSupported,
             cameraMirroringSupported = connectionState.adbSession.cameraMirroringSupported,
             adbConnecting = adbConnecting,
-            isQuickConnected =
-                isQuickConnected ||
-                    (adbConnected && currentTarget?.connectionType == DeviceConnectionType.USB),
+            isQuickConnected = isQuickConnected || (adbConnected && currentTarget?.connectionType == DeviceConnectionType.USB),
             advancedEndActionText = connectedScrcpyProfileName,
             allAppsEndActionText =
                 when {
@@ -737,8 +710,7 @@ internal fun DeviceTabPage(
                     forwardKeyRepeat = sessionInfo?.forwardKeyRepeat ?: true,
                 )
             },
-            autoBringIntoView =
-                pendingScrollToPreview && !directControlEnabled && !asBundle.previewCardOnTop,
+            autoBringIntoView = pendingScrollToPreview && !directControlEnabled && !asBundle.previewCardOnTop,
             onAutoBringIntoViewConsumed = { viewModel.clearPendingScrollToPreview() },
             onTouchActiveChanged = {
                 if (directControlEnabled) onPreviewGestureLockChanged(it)
@@ -756,9 +728,7 @@ internal fun DeviceTabPage(
             audioForwardingSupported = connectionState.adbSession.audioForwardingSupported,
             cameraMirroringSupported = connectionState.adbSession.cameraMirroringSupported,
             adbConnecting = adbConnecting,
-            isQuickConnected =
-                isQuickConnected ||
-                    (adbConnected && currentTarget?.connectionType == DeviceConnectionType.USB),
+            isQuickConnected = isQuickConnected || (adbConnected && currentTarget?.connectionType == DeviceConnectionType.USB),
             advancedEndActionText = connectedScrcpyProfileName,
             allAppsEndActionText =
                 when {
@@ -912,11 +882,7 @@ internal fun DeviceTabPage(
             }
 
             if (adbConnected) {
-                if (
-                    includeInlinePreviewControls &&
-                        canShowPreviewControls &&
-                        asBundle.previewCardOnTop
-                ) {
+                if (includeInlinePreviewControls && canShowPreviewControls && asBundle.previewCardOnTop) {
                     item(key = PREVIEW_CARD_ITEM_KEY) {
                         SectionSmallTitle(stringResource(R.string.device_section_scrcpy))
                         PreviewSection()
@@ -924,15 +890,13 @@ internal fun DeviceTabPage(
                     item { VirtualButtonsSection() }
                     item {
                         if (sessionInfo == null) ProfilesTabRow()
-                        if (useTwoPaneConfigPanel) ScrcpyConfigSectionForTwoPane()
-                        else ScrcpyConfigSection()
+                        if (useTwoPaneConfigPanel) ScrcpyConfigSectionForTwoPane() else ScrcpyConfigSection()
                     }
                 } else {
                     item {
                         SectionSmallTitle(stringResource(R.string.device_section_scrcpy))
                         if (sessionInfo == null) ProfilesTabRow()
-                        if (useTwoPaneConfigPanel) ScrcpyConfigSectionForTwoPane()
-                        else ScrcpyConfigSection()
+                        if (useTwoPaneConfigPanel) ScrcpyConfigSectionForTwoPane() else ScrcpyConfigSection()
                     }
                     if (includeInlinePreviewControls && canShowPreviewControls) {
                         item(key = PREVIEW_CARD_ITEM_KEY) { PreviewSection() }
@@ -986,13 +950,9 @@ internal fun DeviceTabPage(
                 horizontalArrangement = Arrangement.spacedBy(UiSpacing.PageItem),
             ) {
                 val currentSession = sessionInfo!!
-                val twoPaneContentWidth =
-                    (availableMaxWidth - UiSpacing.PageHorizontal * 2 - UiSpacing.PageItem)
-                        .coerceAtLeast(0.dp)
+                val twoPaneContentWidth = (availableMaxWidth - UiSpacing.PageHorizontal * 2 - UiSpacing.PageItem).coerceAtLeast(0.dp)
                 val desiredPreviewWidth =
-                    (asBundle.devicePreviewCardHeightDp.coerceAtLeast(120).toFloat() *
-                            currentSession.width / currentSession.height)
-                        .dp
+                    (asBundle.devicePreviewCardHeightDp.coerceAtLeast(120).toFloat() * currentSession.width / currentSession.height).dp
                 val previewWidth = desiredPreviewWidth.coerceAtMost(twoPaneContentWidth * 2f / 3f)
                 val configColumnWidth =
                     (twoPaneContentWidth - previewWidth).coerceIn(
@@ -1016,10 +976,7 @@ internal fun DeviceTabPage(
                 @Composable
                 fun PreviewColumn() {
                     Box(
-                        modifier =
-                            Modifier.width(previewPaneWidth)
-                                .fillMaxHeight()
-                                .padding(bottom = bottomInnerPadding),
+                        modifier = Modifier.width(previewPaneWidth).fillMaxHeight().padding(bottom = bottomInnerPadding),
                         contentAlignment = Alignment.TopCenter,
                     ) {
                         Column(

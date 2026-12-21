@@ -384,10 +384,7 @@ internal fun PreviewCard(
             }
 
             if (sessionInfo != null) {
-                Box(
-                    modifier =
-                        Modifier.align(Alignment.BottomEnd).padding(UiSpacing.ContentVertical)
-                ) {
+                Box(modifier = Modifier.align(Alignment.BottomEnd).padding(UiSpacing.ContentVertical)) {
                     Button(
                         onClick = {
                             if (alpha > 0.1f) {
@@ -480,16 +477,14 @@ internal fun ConfigPanel(
     LaunchedEffect(soBundle) {
         delay(Settings.BUNDLE_SAVE_DELAY)
         if (soBundle != activeBundleLatest) {
-            if (activeProfileIdLatest == ScrcpyOptions.GLOBAL_PROFILE_ID)
-                scrcpyOptions.saveBundle(soBundle)
+            if (activeProfileIdLatest == ScrcpyOptions.GLOBAL_PROFILE_ID) scrcpyOptions.saveBundle(soBundle)
             else Storage.scrcpyProfiles.updateBundle(activeProfileIdLatest, soBundle)
         }
     }
     DisposableEffect(Unit) {
         onDispose {
             taskScope.launch {
-                if (activeProfileIdLatest == ScrcpyOptions.GLOBAL_PROFILE_ID)
-                    scrcpyOptions.saveBundle(soBundleLatest)
+                if (activeProfileIdLatest == ScrcpyOptions.GLOBAL_PROFILE_ID) scrcpyOptions.saveBundle(soBundleLatest)
                 else Storage.scrcpyProfiles.updateBundle(activeProfileIdLatest, soBundleLatest)
             }
         }
@@ -513,8 +508,7 @@ internal fun ConfigPanel(
                         selected = index == audioCodecIndex,
                         onClick = {
                             soBundle = soBundle.copy(audioCodec = codec.string)
-                            if (codec == Codec.FLAC)
-                                AppRuntime.snackbar(R.string.device_config_audio_codec_note)
+                            if (codec == Codec.FLAC) AppRuntime.snackbar(R.string.device_config_audio_codec_note)
                         },
                     )
                 }
@@ -534,8 +528,7 @@ internal fun ConfigPanel(
                         selected = index == videoCodecIndex,
                         onClick = {
                             soBundle = soBundle.copy(videoCodec = codec.string)
-                            if (codec == Codec.AV1)
-                                AppRuntime.snackbar(R.string.device_config_video_codec_note)
+                            if (codec == Codec.AV1) AppRuntime.snackbar(R.string.device_config_video_codec_note)
                         },
                     )
                 }
@@ -565,29 +558,21 @@ internal fun ConfigPanel(
                 GlassArrowSlider(
                     title = stringResource(R.string.device_config_audio_bitrate),
                     summary = "--audio-bit-rate",
-                    value =
-                        ScrcpyPresets.AudioBitRate.indexOfOrNearest(soBundle.audioBitRate / 1000)
-                            .toFloat(),
+                    value = ScrcpyPresets.AudioBitRate.indexOfOrNearest(soBundle.audioBitRate / 1000).toFloat(),
                     onValueChange = { value ->
-                        val idx =
-                            value.roundToInt().coerceIn(0, ScrcpyPresets.AudioBitRate.lastIndex)
-                        soBundle =
-                            soBundle.copy(audioBitRate = ScrcpyPresets.AudioBitRate[idx] * 1000)
+                        val idx = value.roundToInt().coerceIn(0, ScrcpyPresets.AudioBitRate.lastIndex)
+                        soBundle = soBundle.copy(audioBitRate = ScrcpyPresets.AudioBitRate[idx] * 1000)
                     },
                     valueRange = 0f..ScrcpyPresets.AudioBitRate.lastIndex.toFloat(),
                     steps = (ScrcpyPresets.AudioBitRate.size - 2).coerceAtLeast(0),
                     unit = "Kbps",
                     zeroStateText = stringResource(R.string.text_default),
                     displayText = (soBundle.audioBitRate / 1_000).toString(),
-                    inputInitialValue =
-                        if (soBundle.audioBitRate <= 0) ""
-                        else (soBundle.audioBitRate / 1_000).toString(),
+                    inputInitialValue = if (soBundle.audioBitRate <= 0) "" else (soBundle.audioBitRate / 1_000).toString(),
                     inputFilter = { it.filter(Char::isDigit) },
                     inputValueRange = 0f..UShort.MAX_VALUE.toFloat(),
                     onInputConfirm = { raw ->
-                        raw.toIntOrNull()
-                            ?.takeIf { it >= 0 }
-                            ?.let { soBundle = soBundle.copy(audioBitRate = it * 1000) }
+                        raw.toIntOrNull()?.takeIf { it >= 0 }?.let { soBundle = soBundle.copy(audioBitRate = it * 1000) }
                     },
                     enabled = !sessionStarted,
                 )
@@ -605,17 +590,14 @@ internal fun ConfigPanel(
                 summary = "--video-bit-rate",
                 value = soBundle.videoBitRate / 1_000_000f,
                 onValueChange = { mbps ->
-                    soBundle =
-                        soBundle.copy(videoBitRate = (mbps * 10).roundToInt() * (1_000_000 / 10))
+                    soBundle = soBundle.copy(videoBitRate = (mbps * 10).roundToInt() * (1_000_000 / 10))
                 },
                 valueRange = 0f..40f,
                 steps = 400 - 0 - 1,
                 unit = "Mbps",
                 zeroStateText = stringResource(R.string.text_default),
                 displayFormatter = { "%.1f".format(it) },
-                inputInitialValue =
-                    if (soBundle.videoBitRate <= 0) ""
-                    else "%.1f".format(soBundle.videoBitRate / 1_000_000f),
+                inputInitialValue = if (soBundle.videoBitRate <= 0) "" else "%.1f".format(soBundle.videoBitRate / 1_000_000f),
                 inputFilter = { text ->
                     var dotUsed = false
                     text.filter { ch ->
@@ -634,8 +616,7 @@ internal fun ConfigPanel(
                 onInputConfirm = { raw ->
                     raw.toFloatOrNull()?.let { parsed ->
                         if (parsed >= 0f) {
-                            soBundle =
-                                soBundle.copy(videoBitRate = (parsed * 1_000_000f).roundToInt())
+                            soBundle = soBundle.copy(videoBitRate = (parsed * 1_000_000f).roundToInt())
                         }
                     }
                 },
@@ -644,11 +625,7 @@ internal fun ConfigPanel(
         }
 
         ArrowPreference(
-            title =
-                stringResource(
-                    if (!hideSimpleConfigItems) R.string.device_config_more_params
-                    else R.string.device_config_all_params
-                ),
+            title = stringResource(if (!hideSimpleConfigItems) R.string.device_config_more_params else R.string.device_config_all_params),
             summary = stringResource(R.string.device_config_all_scrcpy_params),
             endActions = {
                 Text(
@@ -703,8 +680,7 @@ internal fun ConfigPanel(
             val mainButtonWeight =
                 1f -
                     if (isQuickConnected || showFullscreenAction)
-                        sideButtonWeight *
-                            listOf(isQuickConnected, showFullscreenAction).count { it }
+                        sideButtonWeight * listOf(isQuickConnected, showFullscreenAction).count { it }
                     else 0f
 
             @Composable
@@ -777,14 +753,11 @@ internal fun ConfigPanel(
  * PairingDialog
  *
  * Purpose:
- * - A small helper dialog UI that optionally performs an asynchronous discovery step
- *   (`onDiscoverTarget`) to pre-fill host/port fields.
+ * - A small helper dialog UI that optionally performs an asynchronous discovery step (`onDiscoverTarget`) to pre-fill host/port fields.
  *
  * Behavior:
- * - Discovery runs on [Dispatchers.IO] to avoid blocking the UI and updates local `host`/`port`
- *   state on success.
- * - Input validation is simple (non-empty checks) and the final `onConfirm` callback receives
- *   trimmed values.
+ * - Discovery runs on [Dispatchers.IO] to avoid blocking the UI and updates local `host`/`port` state on success.
+ * - Input validation is simple (non-empty checks) and the final `onConfirm` callback receives trimmed values.
  */
 @Composable
 private fun PairingDialog(
@@ -817,9 +790,7 @@ private fun PairingDialog(
     }
 
     LaunchedEffect(showDialog, autoDiscoverOnDialogOpen, onDiscoverTarget, enabled) {
-        if (
-            showDialog && autoDiscoverOnDialogOpen && onDiscoverTarget != null && !discoveringPort
-        ) {
+        if (showDialog && autoDiscoverOnDialogOpen && onDiscoverTarget != null && !discoveringPort) {
             doDiscover()
         }
     }
@@ -847,8 +818,7 @@ private fun PairingDialog(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
                     ),
-                keyboardActions =
-                    KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
                 modifier = Modifier.fillMaxWidth(),
             )
             GlassTextField(
@@ -861,8 +831,7 @@ private fun PairingDialog(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
                     ),
-                keyboardActions =
-                    KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
                 modifier = Modifier.fillMaxWidth(),
             )
             GlassTextField(
@@ -886,18 +855,13 @@ private fun PairingDialog(
             GlassDialogButton(
                 onClick = {
                     haptic.contextClick()
-                    if (enabled && onDiscoverTarget != null && !discoveringPort)
-                        scope.launch { doDiscover() }
+                    if (enabled && onDiscoverTarget != null && !discoveringPort) scope.launch { doDiscover() }
                 },
                 enabled = enabled && onDiscoverTarget != null && !discoveringPort,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text =
-                        stringResource(
-                            if (!discoveringPort) R.string.button_auto_discover
-                            else R.string.button_discovering
-                        ),
+                    text = stringResource(if (!discoveringPort) R.string.button_auto_discover else R.string.button_discovering),
                     style = textStyles.button,
                 )
             }
@@ -923,11 +887,7 @@ private fun PairingDialog(
                         onConfirm(host.trim(), port.trim(), code.trim())
                         onDismissRequest()
                     },
-                    enabled =
-                        enabled &&
-                            host.trim().isNotBlank() &&
-                            port.trim().isNotBlank() &&
-                            code.trim().isNotBlank(),
+                    enabled = enabled && host.trim().isNotBlank() && port.trim().isNotBlank() && code.trim().isNotBlank(),
                     modifier = Modifier.weight(1f),
                     role = GlassDialogButtonRole.Primary,
                 ) {
@@ -946,19 +906,17 @@ private fun PairingDialog(
  *
  * Purpose:
  * - Hosts a `SurfaceView` and bridges its `Surface` to `nativeCore` for video rendering.
- * - Ensures only a single `Surface` instance is registered at any time under the stable
- *   `surfaceTag` ("video-main"). This reduces surface recreation bugs seen when preview/fullscreen
- *   used separate tags.
+ * - Ensures only a single `Surface` instance is registered at any time under the stable `surfaceTag` ("video-main"). This reduces surface
+ *   recreation bugs seen when preview/fullscreen used separate tags.
  *
  * Concurrency / lifecycle:
  * - `currentSurface` is only mutated on the UI thread via SurfaceHolder callbacks.
- * - Registration to `nativeCore` is triggered from a [LaunchedEffect] when both `session` and
- *   `currentSurface` are available. Unregistration happens in `surfaceDestroyed` and
- *   `DisposableEffect.onDispose` to guarantee cleanup even if the composable leaves composition.
+ * - Registration to `nativeCore` is triggered from a [LaunchedEffect] when both `session` and `currentSurface` are available.
+ *   Unregistration happens in `surfaceDestroyed` and `DisposableEffect.onDispose` to guarantee cleanup even if the composable leaves
+ *   composition.
  *
  * Reliability notes:
- * - Always release old surfaces before assigning new ones to avoid native renderer referencing
- *   stale surfaces.
+ * - Always release old surfaces before assigning new ones to avoid native renderer referencing stale surfaces.
  */
 @Composable
 fun ScrcpyVideoSurface(
@@ -1092,11 +1050,7 @@ fun ScrcpyVideoSurface(
                             val newSurface = holder.surface
                             if (!newSurface.isValid) return
                             val activeSession = latestSession
-                            if (
-                                activeSession != null &&
-                                    activeSession.width > 0 &&
-                                    activeSession.height > 0
-                            ) {
+                            if (activeSession != null && activeSession.width > 0 && activeSession.height > 0) {
                                 holder.setFixedSize(activeSession.width, activeSession.height)
                             }
                         }
@@ -1190,9 +1144,7 @@ internal fun DeviceTile(
     val currentOriginalDraft = originalDraft ?: device
     val profileDropdownIndex =
         remember(currentDraft.scrcpyProfileId, scrcpyProfilesState.profiles) {
-            scrcpyProfilesState.profiles
-                .indexOfFirst { it.id == currentDraft.scrcpyProfileId }
-                .coerceAtLeast(0)
+            scrcpyProfilesState.profiles.indexOfFirst { it.id == currentDraft.scrcpyProfileId }.coerceAtLeast(0)
         }
     val profileEntry =
         DropdownEntry(
@@ -1216,9 +1168,7 @@ internal fun DeviceTile(
     Card(
         colors =
             CardDefaults.defaultColors(
-                color =
-                    if (isConnected) colorScheme.surfaceContainer
-                    else colorScheme.surfaceContainer.copy(alpha = 0.6f)
+                color = if (isConnected) colorScheme.surfaceContainer else colorScheme.surfaceContainer.copy(alpha = 0.6f)
             ),
         pressFeedbackType = if (!editing) PressFeedbackType.Sink else PressFeedbackType.None,
     ) {
@@ -1283,16 +1233,11 @@ internal fun DeviceTile(
                     )
                 } else {
                     TextButton(
-                        text =
-                            stringResource(
-                                if (!isConnected) R.string.button_connect
-                                else R.string.button_disconnect
-                            ),
+                        text = stringResource(if (!isConnected) R.string.button_connect else R.string.button_disconnect),
                         onClick = onAction,
                         enabled = actionEnabled,
                         colors =
-                            if (!isConnected && device.startScrcpyOnConnect)
-                                ButtonDefaults.textButtonColorsPrimary()
+                            if (!isConnected && device.startScrcpyOnConnect) ButtonDefaults.textButtonColorsPrimary()
                             else ButtonDefaults.textButtonColors(),
                     )
                 }
@@ -1334,17 +1279,12 @@ internal fun DeviceTile(
                                         onClick = {
                                             haptic.contextClick()
                                             draftAddresses.add(index + 1, "")
-                                            draft =
-                                                (draft ?: device).copy(
-                                                    addresses = draftAddresses.toList()
-                                                )
+                                            draft = (draft ?: device).copy(addresses = draftAddresses.toList())
                                         }
                                     ) {
                                         Icon(
-                                            imageVector =
-                                                MiuixIcons.Symbol.AddCircle.toImageVector(),
-                                            contentDescription =
-                                                stringResource(R.string.cd_add_address),
+                                            imageVector = MiuixIcons.Symbol.AddCircle.toImageVector(),
+                                            contentDescription = stringResource(R.string.cd_add_address),
                                         )
                                     }
                                     if (draftAddresses.size > 1) {
@@ -1352,17 +1292,12 @@ internal fun DeviceTile(
                                             onClick = {
                                                 haptic.contextClick()
                                                 draftAddresses.removeAt(index)
-                                                draft =
-                                                    (draft ?: device).copy(
-                                                        addresses = draftAddresses.toList()
-                                                    )
+                                                draft = (draft ?: device).copy(addresses = draftAddresses.toList())
                                             }
                                         ) {
                                             Icon(
-                                                imageVector =
-                                                    MiuixIcons.Symbol.Delete.toImageVector(),
-                                                contentDescription =
-                                                    stringResource(R.string.cd_delete_address),
+                                                imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                                                contentDescription = stringResource(R.string.cd_delete_address),
                                             )
                                         }
                                     }
@@ -1382,9 +1317,7 @@ internal fun DeviceTile(
                         CheckboxPreference(
                             title = stringResource(R.string.device_config_direct_fullscreen),
                             checkboxLocation = CheckboxLocation.End,
-                            checked =
-                                currentDraft.startScrcpyOnConnect &&
-                                    currentDraft.openFullscreenOnStart,
+                            checked = currentDraft.startScrcpyOnConnect && currentDraft.openFullscreenOnStart,
                             enabled = currentDraft.startScrcpyOnConnect,
                             onCheckedChange = {
                                 draft = currentDraft.copy(openFullscreenOnStart = it)
@@ -1535,8 +1468,7 @@ internal fun QuickConnectCard(
                                 ) {
                                     Icon(
                                         imageVector = MiuixIcons.Symbol.Scan.toImageVector(),
-                                        contentDescription =
-                                            stringResource(R.string.cd_show_qr_pairing),
+                                        contentDescription = stringResource(R.string.cd_show_qr_pairing),
                                     )
                                 }
                             }

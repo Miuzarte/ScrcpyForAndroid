@@ -16,8 +16,7 @@ import org.json.JSONArray
 
 object AppUpdateChecker {
     private const val TAG = "AppUpdateChecker"
-    const val RELEASES_API_URL =
-        "https://api.github.com/repos/Miuzarte/ScrcpyForAndroid/releases?per_page=10"
+    const val RELEASES_API_URL = "https://api.github.com/repos/Miuzarte/ScrcpyForAndroid/releases?per_page=10"
     const val RELEASES_URL = "https://github.com/Miuzarte/ScrcpyForAndroid/releases"
     const val REPO_URL = "https://github.com/Miuzarte/ScrcpyForAndroid"
     const val CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000L
@@ -132,12 +131,7 @@ object AppUpdateChecker {
         val cleaned = value.trim().removePrefix("v").removePrefix("V")
         val preMatch = Regex("_(?:pre|rc|beta|alpha)(\\d*)$", RegexOption.IGNORE_CASE).find(cleaned)
         val mainPart = preMatch?.range?.let { cleaned.substring(0, it.first) } ?: cleaned
-        val parts =
-            mainPart
-                .split(Regex("[^0-9]+"))
-                .filter { it.isNotBlank() }
-                .mapNotNull { it.toIntOrNull() }
-                .ifEmpty { listOf(0) }
+        val parts = mainPart.split(Regex("[^0-9]+")).filter { it.isNotBlank() }.mapNotNull { it.toIntOrNull() }.ifEmpty { listOf(0) }
         val isPre = preMatch != null
         val preNum = preMatch?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
         return Version(parts, isPre, preNum)

@@ -57,8 +57,8 @@ class BundleSyncDelegate<T>(
 }
 
 /**
- * Composable equivalent of [BundleSyncDelegate] for files not yet migrated to ViewModel. Returns a
- * mutable state backed by [sharedFlow] with debounced save.
+ * Composable equivalent of [BundleSyncDelegate] for files not yet migrated to ViewModel. Returns a mutable state backed by [sharedFlow]
+ * with debounced save.
  *
  * Usage:
  * ```

@@ -25,22 +25,19 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
 import org.conscrypt.Conscrypt
 
 /**
- * Helper that wraps a generated/private RSA key and exposes ADB-compatible public key bytes and an
- * `SSLContext` configured for the pairing handshake.
+ * Helper that wraps a generated/private RSA key and exposes ADB-compatible public key bytes and an `SSLContext` configured for the pairing
+ * handshake.
  */
 internal class AdbPairingKey(
     private val privateKey: PrivateKey,
     private val alias: String,
 ) {
 
-    private val rsaPrivateKey: RSAPrivateKey =
-        privateKey as? RSAPrivateKey ?: throw IllegalStateException("Expected RSA private key")
+    private val rsaPrivateKey: RSAPrivateKey = privateKey as? RSAPrivateKey ?: throw IllegalStateException("Expected RSA private key")
 
     private val rsaPublicKey: RSAPublicKey by lazy {
         val keyFactory = KeyFactory.getInstance("RSA")
-        keyFactory.generatePublic(
-            RSAPublicKeySpec(rsaPrivateKey.modulus, BigInteger.valueOf(65537L))
-        ) as RSAPublicKey
+        keyFactory.generatePublic(RSAPublicKeySpec(rsaPrivateKey.modulus, BigInteger.valueOf(65537L))) as RSAPublicKey
     }
 
     private val certificate: X509Certificate by lazy {
@@ -55,8 +52,7 @@ internal class AdbPairingKey(
                 SubjectPublicKeyInfo.getInstance(rsaPublicKey.encoded),
             )
         val encoded = builder.build(signer).encoded
-        CertificateFactory.getInstance("X.509").generateCertificate(ByteArrayInputStream(encoded))
-            as X509Certificate
+        CertificateFactory.getInstance("X.509").generateCertificate(ByteArrayInputStream(encoded)) as X509Certificate
     }
 
     val adbPublicKey: ByteArray by lazy { rsaPublicKey.adbEncoded(alias) }
@@ -177,10 +173,7 @@ private const val ANDROID_PUBKEY_MODULUS_SIZE = 2048 / 8 // 256
 private const val ANDROID_PUBKEY_MODULUS_SIZE_WORDS = ANDROID_PUBKEY_MODULUS_SIZE / 4 // 64
 private const val RSA_PUBLIC_KEY_SIZE = 524
 
-/**
- * Convert a BigInteger modulus into the little-endian int-array encoding expected by the ADB public
- * key format.
- */
+/** Convert a BigInteger modulus into the little-endian int-array encoding expected by the ADB public key format. */
 private fun BigInteger.toAdbEncoded(): IntArray {
     val encoded = IntArray(ANDROID_PUBKEY_MODULUS_SIZE_WORDS)
     val r32 = BigInteger.ZERO.setBit(32)
@@ -219,9 +212,8 @@ private fun RSAPublicKey.adbEncoded(name: String): ByteArray {
 internal class AdbInvalidPairingCodeException : Exception()
 
 /**
- * Outcome of an ADB pairing attempt. [deviceGuid] is the GUID the device reported as its pairing
- * peer info, when it sent one; the device also advertises it as the mDNS instance name of its
- * `_adb-tls-connect._tcp` service.
+ * Outcome of an ADB pairing attempt. [deviceGuid] is the GUID the device reported as its pairing peer info, when it sent one; the device
+ * also advertises it as the mDNS instance name of its `_adb-tls-connect._tcp` service.
  */
 data class AdbPairingResult(
     val success: Boolean,

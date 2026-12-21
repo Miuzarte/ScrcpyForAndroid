@@ -91,9 +91,7 @@ internal fun ScrcpyAllOptionsScreen(
         rememberSaveable(selectedProfileId, soBundleShared, scrcpyProfilesState) {
             mutableStateOf(
                 if (selectedProfileId == ScrcpyOptions.GLOBAL_PROFILE_ID) soBundleShared
-                else
-                    scrcpyProfilesState.profiles.firstOrNull { it.id == selectedProfileId }?.bundle
-                        ?: soBundleShared
+                else scrcpyProfilesState.profiles.firstOrNull { it.id == selectedProfileId }?.bundle ?: soBundleShared
             )
         }
     val lastValidSoBundleState =
@@ -121,8 +119,7 @@ internal fun ScrcpyAllOptionsScreen(
                 val info = AppRuntime.currentConnectedDevice
                 info
                     ?.let {
-                        if (info.serial.isNotBlank()) "${info.model} (${info.serial})"
-                        else info.model
+                        if (info.serial.isNotBlank()) "${info.model} (${info.serial})" else info.model
                     }
                     ?.takeIf { it.isNotBlank() }
                     ?: DeviceShortcuts.unmarshalFrom(qdBundleShared.quickDevicesList)
@@ -148,9 +145,7 @@ internal fun ScrcpyAllOptionsScreen(
             shortcuts.copy(
                 devices =
                     shortcuts.map { device ->
-                        if (device.scrcpyProfileId == profileId)
-                            device.copy(scrcpyProfileId = ScrcpyOptions.GLOBAL_PROFILE_ID)
-                        else device
+                        if (device.scrcpyProfileId == profileId) device.copy(scrcpyProfileId = ScrcpyOptions.GLOBAL_PROFILE_ID) else device
                     }
             )
         if (updated != shortcuts) {
@@ -224,8 +219,7 @@ internal fun ScrcpyAllOptionsScreen(
                                         searchExpanded = true
                                     },
                                     imageVector = MiuixIcons.Symbol.Search.toImageVector(),
-                                    contentDescription =
-                                        stringResource(R.string.scrcpyopt_cd_search),
+                                    contentDescription = stringResource(R.string.scrcpyopt_cd_search),
                                 )
                                 AdaptiveTopAppBarIconButton(
                                     onClick = {
@@ -233,8 +227,7 @@ internal fun ScrcpyAllOptionsScreen(
                                         showManageProfilesSheet = true
                                     },
                                     imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
-                                    contentDescription =
-                                        stringResource(R.string.scrcpyopt_cd_profile_manage),
+                                    contentDescription = stringResource(R.string.scrcpyopt_cd_profile_manage),
                                 )
                             },
                             scrollBehavior = scrollBehavior,
@@ -245,8 +238,7 @@ internal fun ScrcpyAllOptionsScreen(
                                     onTabSelected = onProfileTabSelected,
                                     backdrop = LocalTopAppBarBackdrop.current,
                                     modifier =
-                                        Modifier.padding(bottom = UiSpacing.PageHorizontal)
-                                            .padding(horizontal = UiSpacing.PageVertical),
+                                        Modifier.padding(bottom = UiSpacing.PageHorizontal).padding(horizontal = UiSpacing.PageVertical),
                                     minTabWidth = 96.dp,
                                     maxTabWidth = 192.dp,
                                     itemSpacing = UiSpacing.Medium,
@@ -292,9 +284,8 @@ internal fun ScrcpyAllOptionsScreen(
                                         selectedProfileId -> soBundleState.value
                                         ScrcpyOptions.GLOBAL_PROFILE_ID -> soBundleShared
                                         else ->
-                                            scrcpyProfilesState.profiles
-                                                .firstOrNull { it.id == copySourceProfileId }
-                                                ?.bundle ?: soBundleShared
+                                            scrcpyProfilesState.profiles.firstOrNull { it.id == copySourceProfileId }?.bundle
+                                                ?: soBundleShared
                                     }
                                 val created =
                                     scrcpyProfiles.createProfile(
@@ -336,11 +327,7 @@ internal fun ScrcpyAllOptionsScreen(
                     },
                     onRenameProfile = { profileId ->
                         profileDialogTargetId = profileId
-                        profileDialogInput =
-                            scrcpyProfilesState.profiles
-                                .firstOrNull { it.id == profileId }
-                                ?.name
-                                .orEmpty()
+                        profileDialogInput = scrcpyProfilesState.profiles.firstOrNull { it.id == profileId }?.name.orEmpty()
                         activeProfileDialog = ProfileDialogMode.Rename
                     },
                     onDeleteProfile = { profileId ->
@@ -355,11 +342,7 @@ internal fun ScrcpyAllOptionsScreen(
 
                 DeleteProfileDialog(
                     show = deletingProfileId != null,
-                    profileName =
-                        scrcpyProfilesState.profiles
-                            .firstOrNull { it.id == deletingProfileId }
-                            ?.name
-                            .orEmpty(),
+                    profileName = scrcpyProfilesState.profiles.firstOrNull { it.id == deletingProfileId }?.name.orEmpty(),
                     onDismissRequest = { deletingProfileId = null },
                 ) {
                     scope.launch {
@@ -369,8 +352,7 @@ internal fun ScrcpyAllOptionsScreen(
                             rebindDeletedProfileReferences(profileId)
                             if (selectedProfileId == profileId) {
                                 selectedProfileId = ScrcpyOptions.GLOBAL_PROFILE_ID
-                                AppRuntime.currentConnectionProfileId.value =
-                                    ScrcpyOptions.GLOBAL_PROFILE_ID
+                                AppRuntime.currentConnectionProfileId.value = ScrcpyOptions.GLOBAL_PROFILE_ID
                             }
                         }
                         deletingProfileId = null
@@ -420,8 +402,7 @@ internal fun ScrcpyAllOptionsPage(
     val soBundleLatest by rememberUpdatedState(soBundle)
     fun resolveProfileBundle(profileId: String): ScrcpyOptions.Bundle {
         if (profileId == ScrcpyOptions.GLOBAL_PROFILE_ID) return soBundleShared
-        return scrcpyProfilesState.profiles.firstOrNull { it.id == profileId }?.bundle
-            ?: soBundleShared
+        return scrcpyProfilesState.profiles.firstOrNull { it.id == profileId }?.bundle ?: soBundleShared
     }
 
     LaunchedEffect(selectedProfileId, soBundleShared, scrcpyProfilesState) {
@@ -513,11 +494,7 @@ internal fun ScrcpyAllOptionsPage(
                 buildList {
                     add(DropdownItem(text = textDefault))
                     displays.forEach { display ->
-                        add(
-                            DropdownItem(
-                                text = "${display.id} (${display.width}x${display.height})"
-                            )
-                        )
+                        add(DropdownItem(text = "${display.id} (${display.width}x${display.height})"))
                     }
                 }
             )
@@ -536,8 +513,7 @@ internal fun ScrcpyAllOptionsPage(
             listRefreshVersion,
             soBundle.displayId,
         ) {
-            if (displays.isEmpty() && soBundle.displayId >= 0) soBundle.displayId.toString()
-            else null
+            if (displays.isEmpty() && soBundle.displayId >= 0) soBundle.displayId.toString() else null
         }
 
     val cameras = scrcpy.listings.cameras
@@ -586,10 +562,7 @@ internal fun ScrcpyAllOptionsPage(
     val cameraFacingIndex =
         rememberSaveable(soBundle.cameraFacing) {
             if (soBundle.cameraFacing.isEmpty()) 0
-            else
-                CameraFacing.entries
-                    .indexOfFirst { it.string == soBundle.cameraFacing }
-                    .takeIf { it > 0 } ?: 0
+            else CameraFacing.entries.indexOfFirst { it.string == soBundle.cameraFacing }.takeIf { it > 0 } ?: 0
         }
     val cameraFacingEntry =
         remember(cameraFacingIndex, textDefault) {
@@ -660,8 +633,7 @@ internal fun ScrcpyAllOptionsPage(
         ) {
             when {
                 cameraSizes.isNotEmpty() -> null
-                soBundle.cameraSizeUseCustom && soBundle.cameraSizeCustom.isNotBlank() ->
-                    soBundle.cameraSizeCustom
+                soBundle.cameraSizeUseCustom && soBundle.cameraSizeCustom.isNotBlank() -> soBundle.cameraSizeCustom
                 soBundle.cameraSize.isNotBlank() -> soBundle.cameraSize
                 else -> null
             }
@@ -683,9 +655,7 @@ internal fun ScrcpyAllOptionsPage(
 
     val screenOffTimeoutPresetIndex =
         rememberSaveable(soBundle.screenOffTimeout) {
-            ScrcpyPresets.ScreenOffTimeout.indexOfOrNearest(
-                Tick(soBundle.screenOffTimeout).sec.toInt().coerceAtLeast(0)
-            )
+            ScrcpyPresets.ScreenOffTimeout.indexOfOrNearest(Tick(soBundle.screenOffTimeout).sec.toInt().coerceAtLeast(0))
         }
 
     val audioSourceIndex =
@@ -808,8 +778,7 @@ internal fun ScrcpyAllOptionsPage(
             listRefreshVersion,
             soBundle.videoEncoder,
         ) {
-            if (videoEncoders.isEmpty() && soBundle.videoEncoder.isNotBlank()) soBundle.videoEncoder
-            else null
+            if (videoEncoders.isEmpty() && soBundle.videoEncoder.isNotBlank()) soBundle.videoEncoder else null
         }
 
     val audioEncoders = scrcpy.listings.audioEncoders
@@ -840,17 +809,13 @@ internal fun ScrcpyAllOptionsPage(
             listRefreshVersion,
             soBundle.audioEncoder,
         ) {
-            if (audioEncoders.isEmpty() && soBundle.audioEncoder.isNotBlank()) soBundle.audioEncoder
-            else null
+            if (audioEncoders.isEmpty() && soBundle.audioEncoder.isNotBlank()) soBundle.audioEncoder else null
         }
 
     val displayImePolicyIndex =
         rememberSaveable(soBundle.displayImePolicy) {
             if (soBundle.displayImePolicy.isEmpty()) 0
-            else
-                DisplayImePolicy.entries
-                    .indexOfFirst { it.string == soBundle.displayImePolicy }
-                    .takeIf { it > 0 } ?: 0
+            else DisplayImePolicy.entries.indexOfFirst { it.string == soBundle.displayImePolicy }.takeIf { it > 0 } ?: 0
         }
     val displayImePolicyEntry =
         remember(displayImePolicyIndex, textDefault) {
@@ -898,17 +863,10 @@ internal fun ScrcpyAllOptionsPage(
                                             {
                                                 Icon(
                                                     imageVector =
-                                                        if (system)
-                                                            MiuixIcons.Symbol.Security1
-                                                                .toImageVector()
-                                                        else
-                                                            MiuixIcons.Symbol.Store.toImageVector(),
-                                                    contentDescription =
-                                                        app.label ?: app.packageName,
-                                                    modifier =
-                                                        Modifier.padding(
-                                                            end = UiSpacing.ContentVertical
-                                                        ),
+                                                        if (system) MiuixIcons.Symbol.Security1.toImageVector()
+                                                        else MiuixIcons.Symbol.Store.toImageVector(),
+                                                    contentDescription = app.label ?: app.packageName,
+                                                    modifier = Modifier.padding(end = UiSpacing.ContentVertical),
                                                 )
                                             }
                                         },
@@ -932,8 +890,7 @@ internal fun ScrcpyAllOptionsPage(
             when {
                 soBundle.startAppUseCustom -> 1
                 soBundle.startApp.isEmpty() -> 0
-                apps.any { it.packageName == soBundle.startApp } ->
-                    apps.indexOfFirst { it.packageName == soBundle.startApp } + 2
+                apps.any { it.packageName == soBundle.startApp } -> apps.indexOfFirst { it.packageName == soBundle.startApp } + 2
 
                 else -> 0
             }
@@ -1507,9 +1464,7 @@ internal fun ScrcpyAllOptionsPage(
         val entryId = request.entry.id
         val itemIndex = visibleOptionSections.indexOf(request.entry.section)
         // 分区已可见时跳过整项滚动, 让 bringIntoView 只做必要调整
-        if (
-            itemIndex >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == itemIndex }
-        ) {
+        if (itemIndex >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == itemIndex }) {
             listState.animateScrollToItem(itemIndex)
         }
         searchRequesterById[entryId]?.bringIntoView()
@@ -1665,17 +1620,11 @@ internal fun ScrcpyAllOptionsPage(
                         summary = "--screen-off-timeout",
                         value = screenOffTimeoutPresetIndex.toFloat(),
                         onValueChange = { value ->
-                            val idx =
-                                value
-                                    .roundToInt()
-                                    .coerceIn(0, ScrcpyPresets.ScreenOffTimeout.lastIndex)
+                            val idx = value.roundToInt().coerceIn(0, ScrcpyPresets.ScreenOffTimeout.lastIndex)
                             soBundle =
                                 soBundle.copy(
                                     screenOffTimeout =
-                                        ScrcpyPresets.ScreenOffTimeout[idx].takeIf { it > 0 }
-                                            ?.toLong()
-                                            ?.let(Tick::fromSec)
-                                            ?.value ?: -1
+                                        ScrcpyPresets.ScreenOffTimeout[idx].takeIf { it > 0 }?.toLong()?.let(Tick::fromSec)?.value ?: -1
                                 )
                         },
                         valueRange = 0f..ScrcpyPresets.ScreenOffTimeout.lastIndex.toFloat(),
@@ -1685,19 +1634,13 @@ internal fun ScrcpyAllOptionsPage(
                         showKeyPoints = true,
                         keyPoints = ScrcpyPresets.ScreenOffTimeout.indices.map { it.toFloat() },
                         displayText = Tick(soBundle.screenOffTimeout).sec.toString(),
-                        inputInitialValue =
-                            if (soBundle.screenOffTimeout <= 0) ""
-                            else Tick(soBundle.screenOffTimeout).sec.toString(),
+                        inputInitialValue = if (soBundle.screenOffTimeout <= 0) "" else Tick(soBundle.screenOffTimeout).sec.toString(),
                         inputFilter = { it.filter(Char::isDigit) },
                         inputValueRange = 0f..86400f,
                         onInputConfirm = {
                             soBundle =
                                 soBundle.copy(
-                                    screenOffTimeout =
-                                        it.toLongOrNull()
-                                            ?.takeIf { value -> value > 0 }
-                                            ?.let(Tick::fromSec)
-                                            ?.value ?: -1
+                                    screenOffTimeout = it.toLongOrNull()?.takeIf { value -> value > 0 }?.let(Tick::fromSec)?.value ?: -1
                                 )
                         },
                     )
@@ -1800,8 +1743,7 @@ internal fun ScrcpyAllOptionsPage(
                                     searchAnchorModifier(
                                         requester = searchRequester("record"),
                                         highlighted =
-                                            searchState.highlightedEntryId == "record" ||
-                                                searchState.highlightedEntryId == "record_format",
+                                            searchState.highlightedEntryId == "record" || searchState.highlightedEntryId == "record_format",
                                     )
                                 )
                                 .bringIntoViewRequester(searchRequester("record_format"))
@@ -1853,25 +1795,17 @@ internal fun ScrcpyAllOptionsPage(
                                 searchState.highlightedEntryId == "audio_bitrate",
                             ),
                         summary = "--audio-bit-rate",
-                        value =
-                            ScrcpyPresets.AudioBitRate.indexOfOrNearest(
-                                    soBundle.audioBitRate / 1000
-                                )
-                                .toFloat(),
+                        value = ScrcpyPresets.AudioBitRate.indexOfOrNearest(soBundle.audioBitRate / 1000).toFloat(),
                         onValueChange = { value ->
-                            val idx =
-                                value.roundToInt().coerceIn(0, ScrcpyPresets.AudioBitRate.lastIndex)
-                            soBundle =
-                                soBundle.copy(audioBitRate = ScrcpyPresets.AudioBitRate[idx] * 1000)
+                            val idx = value.roundToInt().coerceIn(0, ScrcpyPresets.AudioBitRate.lastIndex)
+                            soBundle = soBundle.copy(audioBitRate = ScrcpyPresets.AudioBitRate[idx] * 1000)
                         },
                         valueRange = 0f..ScrcpyPresets.AudioBitRate.lastIndex.toFloat(),
                         steps = (ScrcpyPresets.AudioBitRate.size - 2).coerceAtLeast(0),
                         unit = "Kbps",
                         zeroStateText = stringResource(R.string.text_default),
                         displayText = (soBundle.audioBitRate / 1_000).toString(),
-                        inputInitialValue =
-                            if (soBundle.audioBitRate <= 0) ""
-                            else (soBundle.audioBitRate / 1_000).toString(),
+                        inputInitialValue = if (soBundle.audioBitRate <= 0) "" else (soBundle.audioBitRate / 1_000).toString(),
                         inputFilter = { it.filter(Char::isDigit) },
                         inputValueRange = 0f..UShort.MAX_VALUE.toFloat(),
                         onInputConfirm = { raw ->
@@ -1904,19 +1838,14 @@ internal fun ScrcpyAllOptionsPage(
                         summary = "--video-bit-rate",
                         value = soBundle.videoBitRate / 1_000_000f,
                         onValueChange = { mbps ->
-                            soBundle =
-                                soBundle.copy(
-                                    videoBitRate = (mbps * 10).roundToInt() * (1_000_000 / 10)
-                                )
+                            soBundle = soBundle.copy(videoBitRate = (mbps * 10).roundToInt() * (1_000_000 / 10))
                         },
                         valueRange = 0f..40f,
                         steps = 400 - 1,
                         unit = "Mbps",
                         zeroStateText = stringResource(R.string.text_default),
                         displayFormatter = { "%.1f".format(it) },
-                        inputInitialValue =
-                            if (soBundle.videoBitRate <= 0) ""
-                            else "%.1f".format(soBundle.videoBitRate / 1_000_000f),
+                        inputInitialValue = if (soBundle.videoBitRate <= 0) "" else "%.1f".format(soBundle.videoBitRate / 1_000_000f),
                         inputFilter = { text ->
                             var dotUsed = false
                             text.filter { ch ->
@@ -1935,10 +1864,7 @@ internal fun ScrcpyAllOptionsPage(
                         onInputConfirm = { raw ->
                             raw.toFloatOrNull()?.let { parsed ->
                                 if (parsed >= 0f) {
-                                    soBundle =
-                                        soBundle.copy(
-                                            videoBitRate = (parsed * 1_000_000f).roundToInt()
-                                        )
+                                    soBundle = soBundle.copy(videoBitRate = (parsed * 1_000_000f).roundToInt())
                                 }
                             }
                         },
@@ -1967,13 +1893,7 @@ internal fun ScrcpyAllOptionsPage(
                                         DropdownItem(
                                             text = captureFlipLabel,
                                             selected = captureOrientation.isMirror(),
-                                            onClick = {
-                                                soBundle =
-                                                    soBundle.copy(
-                                                        captureOrientation =
-                                                            captureOrientation.ordinal xor 4
-                                                    )
-                                            },
+                                            onClick = { soBundle = soBundle.copy(captureOrientation = captureOrientation.ordinal xor 4) },
                                         )
                                     )
                             ),
@@ -1982,16 +1902,10 @@ internal fun ScrcpyAllOptionsPage(
                                     Orientation.entries.take(4).map { direction ->
                                         DropdownItem(
                                             text = direction.string,
-                                            selected =
-                                                captureOrientation.getRotation() == direction,
+                                            selected = captureOrientation.getRotation() == direction,
                                             onClick = {
-                                                val mirrorBit =
-                                                    if (captureOrientation.isMirror()) 4 else 0
-                                                soBundle =
-                                                    soBundle.copy(
-                                                        captureOrientation =
-                                                            direction.ordinal or mirrorBit
-                                                    )
+                                                val mirrorBit = if (captureOrientation.isMirror()) 4 else 0
+                                                soBundle = soBundle.copy(captureOrientation = direction.ordinal or mirrorBit)
                                             },
                                         )
                                     }
@@ -2030,9 +1944,7 @@ internal fun ScrcpyAllOptionsPage(
                                             AppRuntime.snackbar(R.string.text_fetching)
                                             try {
                                                 withContext(Dispatchers.IO) {
-                                                    scrcpy.listings.getDisplays(
-                                                        forceRefresh = false
-                                                    )
+                                                    scrcpy.listings.getDisplays(forceRefresh = false)
                                                 }
                                                 AppRuntime.snackbar(R.string.text_fetch_success)
                                             } catch (e: Exception) {
@@ -2045,10 +1957,7 @@ internal fun ScrcpyAllOptionsPage(
                                     }
                                 },
                                 onSelectedIndexChange = {
-                                    soBundle =
-                                        soBundle.copy(
-                                            displayId = if (it == 0) -1 else displays[it - 1].id
-                                        )
+                                    soBundle = soBundle.copy(displayId = if (it == 0) -1 else displays[it - 1].id)
                                 },
                             )
                             GlassArrowSlider(
@@ -2061,30 +1970,21 @@ internal fun ScrcpyAllOptionsPage(
                                 summary = "--min-size-alignment",
                                 value = minSizeAlignmentPresetIndex.toFloat(),
                                 onValueChange = {
-                                    val idx =
-                                        it.roundToInt()
-                                            .coerceIn(0, ScrcpyPresets.MinSizeAlignment.lastIndex)
-                                    soBundle =
-                                        soBundle.copy(
-                                            minSizeAlignment = ScrcpyPresets.MinSizeAlignment[idx]
-                                        )
+                                    val idx = it.roundToInt().coerceIn(0, ScrcpyPresets.MinSizeAlignment.lastIndex)
+                                    soBundle = soBundle.copy(minSizeAlignment = ScrcpyPresets.MinSizeAlignment[idx])
                                 },
                                 valueRange = 0f..ScrcpyPresets.MinSizeAlignment.lastIndex.toFloat(),
                                 steps = (ScrcpyPresets.MinSizeAlignment.size - 2).coerceAtLeast(0),
                                 showKeyPoints = true,
-                                keyPoints =
-                                    ScrcpyPresets.MinSizeAlignment.indices.map { it.toFloat() },
+                                keyPoints = ScrcpyPresets.MinSizeAlignment.indices.map { it.toFloat() },
                                 displayText = soBundle.minSizeAlignment.toString(),
-                                inputInitialValue =
-                                    soBundle.minSizeAlignment.takeIf { it != 1 }?.toString() ?: "",
+                                inputInitialValue = soBundle.minSizeAlignment.takeIf { it != 1 }?.toString() ?: "",
                                 inputFilter = { it.filter(Char::isDigit) },
                                 inputValueRange = 1f..16f,
                                 onInputConfirm = { raw ->
                                     val parsed = raw.toIntOrNull() ?: return@GlassArrowSlider
                                     if (parsed and (parsed - 1) != 0) {
-                                        AppRuntime.snackbar(
-                                            R.string.scrcpyopt_min_size_alignment_invalid
-                                        )
+                                        AppRuntime.snackbar(R.string.scrcpyopt_min_size_alignment_invalid)
                                         return@GlassArrowSlider
                                     }
                                     soBundle = soBundle.copy(minSizeAlignment = parsed)
@@ -2100,8 +2000,7 @@ internal fun ScrcpyAllOptionsPage(
                                 summary = "--max-size",
                                 value = maxSizePresetIndex.toFloat(),
                                 onValueChange = {
-                                    val idx =
-                                        it.roundToInt().coerceIn(0, ScrcpyPresets.MaxSize.lastIndex)
+                                    val idx = it.roundToInt().coerceIn(0, ScrcpyPresets.MaxSize.lastIndex)
                                     soBundle = soBundle.copy(maxSize = ScrcpyPresets.MaxSize[idx])
                                 },
                                 valueRange = 0f..ScrcpyPresets.MaxSize.lastIndex.toFloat(),
@@ -2112,13 +2011,11 @@ internal fun ScrcpyAllOptionsPage(
                                 showKeyPoints = true,
                                 keyPoints = ScrcpyPresets.MaxSize.indices.map { it.toFloat() },
                                 displayText = soBundle.maxSize.toString(),
-                                inputInitialValue =
-                                    soBundle.maxSize.takeIf { it != 0 }?.toString() ?: "",
+                                inputInitialValue = soBundle.maxSize.takeIf { it != 0 }?.toString() ?: "",
                                 inputFilter = { it.filter(Char::isDigit) },
                                 inputValueRange = 0f..UInt.MAX_VALUE.toFloat(),
                                 onInputConfirm = {
-                                    soBundle =
-                                        soBundle.copy(maxSize = it.toIntOrNull() ?: run { 0 })
+                                    soBundle = soBundle.copy(maxSize = it.toIntOrNull() ?: run { 0 })
                                 },
                             )
                             GlassArrowSlider(
@@ -2131,16 +2028,8 @@ internal fun ScrcpyAllOptionsPage(
                                 summary = "--max-fps",
                                 value = maxFpsPresetIndex.toFloat(),
                                 onValueChange = { value ->
-                                    val idx =
-                                        value
-                                            .roundToInt()
-                                            .coerceIn(0, ScrcpyPresets.MaxFPS.lastIndex)
-                                    soBundle =
-                                        soBundle.copy(
-                                            maxFps =
-                                                if (idx == 0) ""
-                                                else ScrcpyPresets.MaxFPS[idx].toString()
-                                        )
+                                    val idx = value.roundToInt().coerceIn(0, ScrcpyPresets.MaxFPS.lastIndex)
+                                    soBundle = soBundle.copy(maxFps = if (idx == 0) "" else ScrcpyPresets.MaxFPS[idx].toString())
                                 },
                                 valueRange = 0f..ScrcpyPresets.MaxFPS.lastIndex.toFloat(),
                                 steps = (ScrcpyPresets.MaxFPS.size - 2).coerceAtLeast(0),
@@ -2193,10 +2082,7 @@ internal fun ScrcpyAllOptionsPage(
                                     }
                                 },
                                 onSelectedIndexChange = {
-                                    soBundle =
-                                        soBundle.copy(
-                                            cameraId = if (it == 0) "" else cameras[it - 1].id
-                                        )
+                                    soBundle = soBundle.copy(cameraId = if (it == 0) "" else cameras[it - 1].id)
                                 },
                             )
                             GlassDropdownPreference(
@@ -2229,9 +2115,7 @@ internal fun ScrcpyAllOptionsPage(
                                             AppRuntime.snackbar(R.string.text_fetching)
                                             try {
                                                 withContext(Dispatchers.IO) {
-                                                    scrcpy.listings.getCameraSizes(
-                                                        forceRefresh = false
-                                                    )
+                                                    scrcpy.listings.getCameraSizes(forceRefresh = false)
                                                 }
                                                 AppRuntime.snackbar(R.string.text_fetch_success)
                                             } catch (e: Exception) {
@@ -2288,16 +2172,13 @@ internal fun ScrcpyAllOptionsPage(
                                                     cameraSizeUseCustom = false,
                                                 )
                                             } else {
-                                                soBundle.copy(
-                                                    cameraSizeCustom = cameraSizeCustomInput
-                                                )
+                                                soBundle.copy(cameraSizeCustom = cameraSizeCustomInput)
                                             }
                                     },
                                     label = "--camera-size",
                                     useLabelAsPlaceholder = true,
                                     singleLine = true,
-                                    modifier =
-                                        Modifier.fillMaxWidth().padding(all = UiSpacing.Large),
+                                    modifier = Modifier.fillMaxWidth().padding(all = UiSpacing.Large),
                                 )
                             }
                             SuperTextField(
@@ -2330,12 +2211,8 @@ internal fun ScrcpyAllOptionsPage(
                                 summary = "--camera-fps",
                                 value = cameraFpsPresetIndex.toFloat(),
                                 onValueChange = { value ->
-                                    val idx =
-                                        value
-                                            .roundToInt()
-                                            .coerceIn(0, ScrcpyPresets.CameraFps.lastIndex)
-                                    soBundle =
-                                        soBundle.copy(cameraFps = ScrcpyPresets.CameraFps[idx])
+                                    val idx = value.roundToInt().coerceIn(0, ScrcpyPresets.CameraFps.lastIndex)
+                                    soBundle = soBundle.copy(cameraFps = ScrcpyPresets.CameraFps[idx])
                                 },
                                 valueRange = 0f..ScrcpyPresets.CameraFps.lastIndex.toFloat(),
                                 steps = (ScrcpyPresets.CameraFps.size - 2).coerceAtLeast(0),
@@ -2344,14 +2221,11 @@ internal fun ScrcpyAllOptionsPage(
                                 showKeyPoints = true,
                                 keyPoints = ScrcpyPresets.CameraFps.indices.map { it.toFloat() },
                                 displayText = soBundle.cameraFps.toString(),
-                                inputInitialValue =
-                                    if (soBundle.cameraFps <= 0) ""
-                                    else soBundle.cameraFps.toString(),
+                                inputInitialValue = if (soBundle.cameraFps <= 0) "" else soBundle.cameraFps.toString(),
                                 inputFilter = { it.filter(Char::isDigit) },
                                 inputValueRange = 0f..UShort.MAX_VALUE.toFloat(),
                                 onInputConfirm = {
-                                    soBundle =
-                                        soBundle.copy(cameraFps = it.toIntOrNull() ?: run { 0 })
+                                    soBundle = soBundle.copy(cameraFps = it.toIntOrNull() ?: run { 0 })
                                 },
                             )
                             SwitchPreference(
@@ -2461,10 +2335,7 @@ internal fun ScrcpyAllOptionsPage(
                             }
                         },
                         onSelectedIndexChange = {
-                            soBundle =
-                                soBundle.copy(
-                                    videoEncoder = if (it == 0) "" else videoEncoders[it - 1].id
-                                )
+                            soBundle = soBundle.copy(videoEncoder = if (it == 0) "" else videoEncoders[it - 1].id)
                         },
                     )
                     SuperTextField(
@@ -2509,10 +2380,7 @@ internal fun ScrcpyAllOptionsPage(
                             }
                         },
                         onSelectedIndexChange = {
-                            soBundle =
-                                soBundle.copy(
-                                    audioEncoder = if (it == 0) "" else audioEncoders[it - 1].id
-                                )
+                            soBundle = soBundle.copy(audioEncoder = if (it == 0) "" else audioEncoders[it - 1].id)
                         },
                     )
                     SuperTextField(
@@ -2579,10 +2447,7 @@ internal fun ScrcpyAllOptionsPage(
                             checked = !soBundle.downsizeOnError,
                             onCheckedChange = {
                                 soBundle = soBundle.copy(downsizeOnError = !it)
-                                if (it)
-                                    AppRuntime.snackbar(
-                                        R.string.scrcpyopt_no_downsize_on_error_desc
-                                    )
+                                if (it) AppRuntime.snackbar(R.string.scrcpyopt_no_downsize_on_error_desc)
                             },
                         )
                         SwitchPreference(
@@ -2621,9 +2486,7 @@ internal fun ScrcpyAllOptionsPage(
                             onCheckedChange = {
                                 soBundle = soBundle.copy(forwardKeyRepeat = !it)
                             },
-                            enabled =
-                                soBundle.keyInjectMode !=
-                                    ClientOptions.KeyInjectMode.PREFER_TEXT.string,
+                            enabled = soBundle.keyInjectMode != ClientOptions.KeyInjectMode.PREFER_TEXT.string,
                         )
                         SwitchPreference(
                             title = stringResource(R.string.scrcpyopt_no_clipboard_autosync),
@@ -2693,13 +2556,11 @@ internal fun ScrcpyAllOptionsPage(
                             },
                         )
                         SwitchPreference(
-                            title =
-                                stringResource(R.string.scrcpyopt_ignore_video_encoder_constraints),
+                            title = stringResource(R.string.scrcpyopt_ignore_video_encoder_constraints),
                             modifier =
                                 searchAnchorModifier(
                                     searchRequester("ignore_video_encoder_constraints"),
-                                    searchState.highlightedEntryId ==
-                                        "ignore_video_encoder_constraints",
+                                    searchState.highlightedEntryId == "ignore_video_encoder_constraints",
                                 ),
                             summary = "--ignore-video-encoder-constraints",
                             checked = soBundle.ignoreVideoEncoderConstraints,
@@ -2813,8 +2674,7 @@ internal fun ScrcpyAllOptionsPage(
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement =
-                                        Arrangement.spacedBy(UiSpacing.ContentHorizontal),
+                                    horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
                                 ) {
                                     SuperTextField(
                                         label = "width",
@@ -2898,16 +2758,12 @@ internal fun ScrcpyAllOptionsPage(
                                                 keyboardType = KeyboardType.Number,
                                                 imeAction = ImeAction.Done,
                                             ),
-                                        keyboardActions =
-                                            KeyboardActions(onDone = { focusManager.clearFocus() }),
+                                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
                             }
-                            BoxWithConstraints(
-                                modifier =
-                                    Modifier.fillMaxWidth().padding(horizontal = UiSpacing.Large)
-                            ) {
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = UiSpacing.Large)) {
                                 val gap = UiSpacing.ContentHorizontal
                                 val inputWidth = (maxWidth - gap * 2) / 3
                                 val trailingButtonWidth = inputWidth * 2 + gap
@@ -2929,22 +2785,15 @@ internal fun ScrcpyAllOptionsPage(
                                     TextButton(
                                         text =
                                             stringResource(
-                                                if (newDisplayWidthBlank || newDisplayHeightBlank)
-                                                    R.string.scrcpyopt_native
+                                                if (newDisplayWidthBlank || newDisplayHeightBlank) R.string.scrcpyopt_native
                                                 else R.string.button_swap
                                             ),
                                         onClick = {
                                             if (newDisplayWidthBlank || newDisplayHeightBlank) {
                                                 val metrics = resources.displayMetrics
-                                                newDisplayWidthInput =
-                                                    metrics.widthPixels.toString()
-                                                newDisplayHeightInput =
-                                                    metrics.heightPixels.toString()
-                                                newDisplayDpiInput =
-                                                    metrics.densityDpi
-                                                        .takeIf { it > 0 }
-                                                        ?.toString()
-                                                        .orEmpty()
+                                                newDisplayWidthInput = metrics.widthPixels.toString()
+                                                newDisplayHeightInput = metrics.heightPixels.toString()
+                                                newDisplayDpiInput = metrics.densityDpi.takeIf { it > 0 }?.toString().orEmpty()
                                             } else {
                                                 val currentWidth = newDisplayWidthInput.trim()
                                                 val currentHeight = newDisplayHeightInput.trim()
@@ -2986,14 +2835,10 @@ internal fun ScrcpyAllOptionsPage(
                                     text = "--crop",
                                     fontWeight = FontWeight.Medium,
                                 )
-                                Column(
-                                    verticalArrangement =
-                                        Arrangement.spacedBy(UiSpacing.ContentHorizontal)
-                                ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement =
-                                            Arrangement.spacedBy(UiSpacing.ContentHorizontal),
+                                        horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
                                     ) {
                                         SuperTextField(
                                             label = "width",
@@ -3060,8 +2905,7 @@ internal fun ScrcpyAllOptionsPage(
                                     }
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement =
-                                            Arrangement.spacedBy(UiSpacing.ContentHorizontal),
+                                        horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
                                     ) {
                                         SuperTextField(
                                             label = "x",
@@ -3117,10 +2961,7 @@ internal fun ScrcpyAllOptionsPage(
                                                     keyboardType = KeyboardType.Number,
                                                     imeAction = ImeAction.Done,
                                                 ),
-                                            keyboardActions =
-                                                KeyboardActions(
-                                                    onDone = { focusManager.clearFocus() }
-                                                ),
+                                            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                                             modifier = Modifier.weight(1f),
                                         )
                                     }

@@ -77,12 +77,9 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
                     R.string.dock_right,
                 )
 
-            fun fromBundle(bundle: Bundle) =
-                entries.firstOrNull { it.rawValue == bundle.fullscreenVirtualButtonDock }
-                    ?: FOLLOW_BOTTOM
+            fun fromBundle(bundle: Bundle) = entries.firstOrNull { it.rawValue == bundle.fullscreenVirtualButtonDock } ?: FOLLOW_BOTTOM
 
-            fun fromStoredValue(value: String) =
-                entries.firstOrNull { it.rawValue == value } ?: FOLLOW_BOTTOM
+            fun fromStoredValue(value: String) = entries.firstOrNull { it.rawValue == value } ?: FOLLOW_BOTTOM
 
             fun fromModeAndDirection(modeIndex: Int, directionIndex: Int) =
                 when (directionIndex) {
@@ -605,33 +602,23 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
             realtimeClipboardSyncToDevice = preferences.read(REALTIME_CLIPBOARD_SYNC_TO_DEVICE),
 
             // Fullscreen
-            fullscreenControlIgnoreSystemRotationLock =
-                preferences.read(FULLSCREEN_CONTROL_IGNORE_SYSTEM_ROTATION_LOCK),
+            fullscreenControlIgnoreSystemRotationLock = preferences.read(FULLSCREEN_CONTROL_IGNORE_SYSTEM_ROTATION_LOCK),
             fullscreenControlBackToDevice = preferences.read(FULLSCREEN_CONTROL_BACK_TO_DEVICE),
-            fullscreenGestureExclusionWidthDp =
-                preferences.read(FULLSCREEN_GESTURE_EXCLUSION_WIDTH_DP),
-            fullscreenGestureExclusionLeftStartPercent =
-                preferences.read(FULLSCREEN_GESTURE_EXCLUSION_LEFT_START_PERCENT),
-            fullscreenGestureExclusionLeftEndPercent =
-                preferences.read(FULLSCREEN_GESTURE_EXCLUSION_LEFT_END_PERCENT),
-            fullscreenGestureExclusionRightStartPercent =
-                preferences.read(FULLSCREEN_GESTURE_EXCLUSION_RIGHT_START_PERCENT),
-            fullscreenGestureExclusionRightEndPercent =
-                preferences.read(FULLSCREEN_GESTURE_EXCLUSION_RIGHT_END_PERCENT),
+            fullscreenGestureExclusionWidthDp = preferences.read(FULLSCREEN_GESTURE_EXCLUSION_WIDTH_DP),
+            fullscreenGestureExclusionLeftStartPercent = preferences.read(FULLSCREEN_GESTURE_EXCLUSION_LEFT_START_PERCENT),
+            fullscreenGestureExclusionLeftEndPercent = preferences.read(FULLSCREEN_GESTURE_EXCLUSION_LEFT_END_PERCENT),
+            fullscreenGestureExclusionRightStartPercent = preferences.read(FULLSCREEN_GESTURE_EXCLUSION_RIGHT_START_PERCENT),
+            fullscreenGestureExclusionRightEndPercent = preferences.read(FULLSCREEN_GESTURE_EXCLUSION_RIGHT_END_PERCENT),
             showFullscreenVirtualButtons = preferences.read(SHOW_FULLSCREEN_VIRTUAL_BUTTONS),
             fullscreenVirtualButtonHeightDp = preferences.read(FULLSCREEN_VIRTUAL_BUTTON_HEIGHT_DP),
             fullscreenVirtualButtonDock = preferences.read(FULLSCREEN_VIRTUAL_BUTTON_DOCK),
             showFullscreenFloatingButton = preferences.read(SHOW_FULLSCREEN_FLOATING_BUTTON),
             fullscreenFloatingButtonSizeDp = preferences.read(FULLSCREEN_FLOATING_BUTTON_SIZE_DP),
-            fullscreenFloatingButtonBackgroundAlphaPercent =
-                preferences.read(FULLSCREEN_FLOATING_BUTTON_BACKGROUND_ALPHA_PERCENT),
-            fullscreenFloatingButtonRingAlphaPercent =
-                preferences.read(FULLSCREEN_FLOATING_BUTTON_RING_ALPHA_PERCENT),
+            fullscreenFloatingButtonBackgroundAlphaPercent = preferences.read(FULLSCREEN_FLOATING_BUTTON_BACKGROUND_ALPHA_PERCENT),
+            fullscreenFloatingButtonRingAlphaPercent = preferences.read(FULLSCREEN_FLOATING_BUTTON_RING_ALPHA_PERCENT),
             fullscreenCompatibilityMode = preferences.read(FULLSCREEN_COMPATIBILITY_MODE),
-            fullscreenFloatingButtonXFraction =
-                preferences.read(FULLSCREEN_FLOATING_BUTTON_X_FRACTION),
-            fullscreenFloatingButtonYFraction =
-                preferences.read(FULLSCREEN_FLOATING_BUTTON_Y_FRACTION),
+            fullscreenFloatingButtonXFraction = preferences.read(FULLSCREEN_FLOATING_BUTTON_X_FRACTION),
+            fullscreenFloatingButtonYFraction = preferences.read(FULLSCREEN_FLOATING_BUTTON_Y_FRACTION),
             previewVirtualButtonShowText = preferences.read(PREVIEW_VIRTUAL_BUTTON_SHOW_TEXT),
             virtualButtonsLayout = preferences.read(VIRTUAL_BUTTONS_LAYOUT),
             deviceTwoPaneConfigOnRight = preferences.read(DEVICE_TWO_PANE_CONFIG_ON_RIGHT),
@@ -643,8 +630,7 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
 
             // ADB
             adbKeyName = preferences.read(ADB_KEY_NAME),
-            adbPairingAutoDiscoverOnDialogOpen =
-                preferences.read(ADB_PAIRING_AUTO_DISCOVER_ON_DIALOG_OPEN),
+            adbPairingAutoDiscoverOnDialogOpen = preferences.read(ADB_PAIRING_AUTO_DISCOVER_ON_DIALOG_OPEN),
             adbAutoReconnectPairedDevice = preferences.read(ADB_AUTO_RECONNECT_PAIRED_DEVICE),
             adbMdnsLanDiscovery = preferences.read(ADB_MDNS_LAN_DISCOVERY),
             adbAutoLoadAppListOnConnect = preferences.read(ADB_AUTO_LOAD_APP_LIST_ON_CONNECT),

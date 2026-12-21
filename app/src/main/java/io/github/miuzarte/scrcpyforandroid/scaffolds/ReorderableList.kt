@@ -105,8 +105,7 @@ class ReorderableList(
                                                     }
                                                 ),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement =
-                                            Arrangement.spacedBy(UiSpacing.MediumLarge),
+                                        horizontalArrangement = Arrangement.spacedBy(UiSpacing.MediumLarge),
                                     ) {
                                         if (item.icon != null)
                                             Icon(
@@ -129,8 +128,7 @@ class ReorderableList(
                                     }
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement =
-                                            Arrangement.spacedBy(UiSpacing.Small),
+                                        horizontalArrangement = Arrangement.spacedBy(UiSpacing.Small),
                                     ) {
                                         item.endActions.forEach { action ->
                                             EndActionView(
@@ -148,11 +146,8 @@ class ReorderableList(
                                                     ),
                                             ) {
                                                 Icon(
-                                                    imageVector =
-                                                        MiuixIcons.Symbol.DrawerListHandle
-                                                            .toImageVector(),
-                                                    contentDescription =
-                                                        stringResource(R.string.cd_drag_sort),
+                                                    imageVector = MiuixIcons.Symbol.DrawerListHandle.toImageVector(),
+                                                    contentDescription = stringResource(R.string.cd_drag_sort),
                                                     tint = colorScheme.onSurfaceVariantSummary,
                                                 )
                                             }
@@ -212,11 +207,8 @@ class ReorderableList(
                                                     ),
                                             ) {
                                                 Icon(
-                                                    imageVector =
-                                                        MiuixIcons.Symbol.DrawerListHandle
-                                                            .toImageVector(),
-                                                    contentDescription =
-                                                        stringResource(R.string.cd_drag_sort),
+                                                    imageVector = MiuixIcons.Symbol.DrawerListHandle.toImageVector(),
+                                                    contentDescription = stringResource(R.string.cd_drag_sort),
                                                     tint = colorScheme.onSurfaceVariantSummary,
                                                 )
                                             }

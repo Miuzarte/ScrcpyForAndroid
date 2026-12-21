@@ -54,8 +54,8 @@ private const val QR_PAIRING_CONNECT_DISCOVERY_MS = 8_000L
 /**
  * State of the QR code pairing dialog.
  *
- * [payload] is the QR content; [statusRes] (with optional [statusArg]) is shown under the dialog
- * title. The dialog stays open on failure so the reason remains readable.
+ * [payload] is the QR content; [statusRes] (with optional [statusArg]) is shown under the dialog title. The dialog stays open on failure so
+ * the reason remains readable.
  */
 internal data class QrPairingUiState(
     val visible: Boolean = false,
@@ -117,8 +117,7 @@ internal class DeviceTabViewModel(
     private val _quickConnectInput = MutableStateFlow(_qdBundle.value.quickConnectInput)
     val quickConnectInput: StateFlow<String> = _quickConnectInput.asStateFlow()
 
-    private val _savedShortcuts =
-        MutableStateFlow(DeviceShortcuts.unmarshalFrom(_qdBundle.value.quickDevicesList))
+    private val _savedShortcuts = MutableStateFlow(DeviceShortcuts.unmarshalFrom(_qdBundle.value.quickDevicesList))
     val savedShortcuts: StateFlow<DeviceShortcuts> = _savedShortcuts.asStateFlow()
 
     private val _isAppInForeground = MutableStateFlow(true)
@@ -185,8 +184,7 @@ internal class DeviceTabViewModel(
             ) { session, shortcuts, runtimeProfileId ->
                 val target = session.currentTarget
                 if (session.isConnected && target != null)
-                    shortcuts.firstOrNull { it.matchesAddress(target) }?.scrcpyProfileId
-                        ?: runtimeProfileId
+                    shortcuts.firstOrNull { it.matchesAddress(target) }?.scrcpyProfileId ?: runtimeProfileId
                 else runtimeProfileId
             }
             .stateIn(
@@ -343,8 +341,7 @@ internal class DeviceTabViewModel(
 
     fun resolveScrcpyBundle(profileId: String): ScrcpyOptions.Bundle {
         if (profileId == ScrcpyOptions.GLOBAL_PROFILE_ID) return soBundle.value
-        return scrcpyProfilesState.value.profiles.firstOrNull { it.id == profileId }?.bundle
-            ?: soBundle.value
+        return scrcpyProfilesState.value.profiles.firstOrNull { it.id == profileId }?.bundle ?: soBundle.value
     }
 
     fun setQuickConnectInput(value: String) {
@@ -433,10 +430,7 @@ internal class DeviceTabViewModel(
         runBusy(
             EventLogMessage.Resource(
                 R.string.vm_send_action,
-                listOf(
-                    action?.let { EventLogMessage.Resource(it.titleResId) }
-                        ?: EventLogMessage.Raw(keycode.toString())
-                ),
+                listOf(action?.let { EventLogMessage.Resource(it.titleResId) } ?: EventLogMessage.Raw(keycode.toString())),
             )
         ) {
             withContext(Dispatchers.IO) {
@@ -510,8 +504,8 @@ internal class DeviceTabViewModel(
     @Volatile private var _adbConnectJob: Job? = null
 
     /**
-     * 取消当前正在进行的 ADB 连接 先通过 coordinator 强制关闭 pendingSocket 中断阻塞的 socket.connect(), 再取消协程 Job, USB
-     * 连接在途时同时置取消标志并 abort 隧道 (解除 bulkTransfer 阻塞, 不取锁), 使取消在 openTunnel/握手各阶段都生效
+     * 取消当前正在进行的 ADB 连接 先通过 coordinator 强制关闭 pendingSocket 中断阻塞的 socket.connect(), 再取消协程 Job, USB 连接在途时同时置取消标志并 abort 隧道 (解除 bulkTransfer
+     * 阻塞, 不取锁), 使取消在 openTunnel/握手各阶段都生效
      */
     fun cancelAdbConnect() {
         // 置位取消标志: connectUsbDevice 失败路径据此静默, 不弹误导的授权提示
@@ -575,8 +569,7 @@ internal class DeviceTabViewModel(
     }
 
     suspend fun disconnectCurrentTargetBeforeConnecting(newHost: String, newPort: Int) {
-        val disconnected =
-            connectionController.disconnectCurrentTargetBeforeConnecting(newHost, newPort) ?: return
+        val disconnected = connectionController.disconnectCurrentTargetBeforeConnecting(newHost, newPort) ?: return
         sessionReconnectBlacklistHosts += disconnected.host
     }
 
@@ -686,8 +679,7 @@ internal class DeviceTabViewModel(
                     // 用户主动取消: abort 隧道导致的 "Tunnel is closed" 类异常, 静默即可
                     usbConnectCancelled -> Unit
                     // 握手超时 (10s 无响应): 常见于设备端 USB 调试授权未确认或设备无响应
-                    detail.contains("handshake timeout", ignoreCase = true) ->
-                        AppRuntime.snackbar(R.string.usb_connection_no_response)
+                    detail.contains("handshake timeout", ignoreCase = true) -> AppRuntime.snackbar(R.string.usb_connection_no_response)
                     // 其余失败 (权限被拒/授权未确认等) 统一提示去设备端确认
                     else -> AppRuntime.snackbar(R.string.usb_permission_request_hint)
                 }
@@ -700,10 +692,7 @@ internal class DeviceTabViewModel(
         }
     }
 
-    /**
-     * 取消进行中的 USB 连接尝试: 与统一取消入口 cancelAdbConnect 等价 (置取消标志 + abort 隧道 + 取消协程), 后续清理由
-     * connectUsbDevice 的失败路径完成, 避免状态流中途抖动
-     */
+    /** 取消进行中的 USB 连接尝试: 与统一取消入口 cancelAdbConnect 等价 (置取消标志 + abort 隧道 + 取消协程), 后续清理由 connectUsbDevice 的失败路径完成, 避免状态流中途抖动 */
     fun cancelUsbConnect() {
         cancelAdbConnect()
     }
@@ -730,8 +719,7 @@ internal class DeviceTabViewModel(
     }
 
     suspend fun disconnectCurrentTargetBeforeConnectingAny(addresses: List<String>) {
-        val disconnected =
-            connectionController.disconnectCurrentTargetBeforeConnectingAny(addresses) ?: return
+        val disconnected = connectionController.disconnectCurrentTargetBeforeConnectingAny(addresses) ?: return
         sessionReconnectBlacklistHosts += disconnected.host
     }
 
@@ -757,8 +745,7 @@ internal class DeviceTabViewModel(
                 connectionType,
             )
         val info = connected.info
-        val fullLabel =
-            if (info.serial.isNotBlank()) "${info.model} (${info.serial})" else info.model
+        val fullLabel = if (info.serial.isNotBlank()) "${info.model} (${info.serial})" else info.model
 
         applyConnectedDeviceCapabilities(info.sdkInt)
 
@@ -806,9 +793,7 @@ internal class DeviceTabViewModel(
     ) {
         val activeBundle = resolveScrcpyBundle(connectedScrcpyProfileId.value)
         val options = scrcpyOptions.toClientOptions(activeBundle).fix()
-        val resolvedOptions =
-            startAppOverride?.takeIf { it.isNotBlank() }?.let { options.copy(startApp = it) }
-                ?: options
+        val resolvedOptions = startAppOverride?.takeIf { it.isNotBlank() }?.let { options.copy(startApp = it) } ?: options
         val session = scrcpy.start(resolvedOptions)
         _pendingScrollToPreview.value = resolvedOptions.video && resolvedOptions.videoPlayback
 
@@ -827,11 +812,7 @@ internal class DeviceTabViewModel(
                 }
         }
 
-        if (
-            (resolvedOptions.fullscreen || openFullscreen) &&
-                resolvedOptions.video &&
-                resolvedOptions.videoPlayback
-        ) {
+        if ((resolvedOptions.fullscreen || openFullscreen) && resolvedOptions.video && resolvedOptions.videoPlayback) {
             val readySession =
                 withTimeoutOrNull(FULLSCREEN_SESSION_SIZE_TIMEOUT_MS) {
                     scrcpy.currentSessionState.first { state ->
@@ -860,20 +841,15 @@ internal class DeviceTabViewModel(
             if (!resolvedOptions.video) "off"
             else {
                 val codec = session.codec?.string ?: "null"
-                val sizeHint =
-                    if (session.width > 0 && session.height > 0)
-                        " ${session.width}x${session.height}"
-                    else ""
+                val sizeHint = if (session.width > 0 && session.height > 0) " ${session.width}x${session.height}" else ""
                 val bitrateSuffix =
-                    if (activeBundle.videoBitRate <= 0) " @default"
-                    else " @%.1fMbps".format(activeBundle.videoBitRate / 1_000_000f)
+                    if (activeBundle.videoBitRate <= 0) " @default" else " @%.1fMbps".format(activeBundle.videoBitRate / 1_000_000f)
                 "$codec$sizeHint$bitrateSuffix"
             }
 
         val audioDetail =
             if (!activeBundle.audio) "off"
-            else if (activeBundle.audioBitRate <= 0)
-                "${resolvedOptions.audioCodec} default source=${resolvedOptions.audioSource}"
+            else if (activeBundle.audioBitRate <= 0) "${resolvedOptions.audioCodec} default source=${resolvedOptions.audioSource}"
             else
                 "${resolvedOptions.audioCodec} ${activeBundle.audioBitRate / 1_000f}Kbps" +
                     " source=${resolvedOptions.audioSource}" +
@@ -885,8 +861,7 @@ internal class DeviceTabViewModel(
                 "maxSize=${resolvedOptions.maxSize}, maxFps=${resolvedOptions.maxFps}"
         )
         AppRuntime.snackbar(
-            if (resolvedOptions.recordFilename.isNotBlank()) R.string.vm_scrcpy_started_recording
-            else R.string.vm_scrcpy_started
+            if (resolvedOptions.recordFilename.isNotBlank()) R.string.vm_scrcpy_started_recording else R.string.vm_scrcpy_started
         )
     }
 
@@ -954,19 +929,14 @@ internal class DeviceTabViewModel(
         val useLegacyPaste = connectedScrcpyBundle.value.legacyPaste
         runCatching {
             withContext(Dispatchers.IO) {
-                if (useLegacyPaste) scrcpy.injectText(text)
-                else scrcpy.setClipboard(text, paste = true)
+                if (useLegacyPaste) scrcpy.injectText(text) else scrcpy.setClipboard(text, paste = true)
             }
-            logEvent(
-                if (useLegacyPaste) R.string.vm_legacy_paste_injected
-                else R.string.vm_clipboard_synced_paste
-            )
+            logEvent(if (useLegacyPaste) R.string.vm_legacy_paste_injected else R.string.vm_clipboard_synced_paste)
         }
             .onFailure { error ->
                 logEvent(R.string.vm_clipboard_paste_failed, level = Log.WARN, error = error)
                 AppRuntime.snackbar(
-                    if (useLegacyPaste) R.string.fullscreen_legacy_paste_failed
-                    else R.string.fullscreen_clipboard_sync_failed
+                    if (useLegacyPaste) R.string.fullscreen_legacy_paste_failed else R.string.fullscreen_clipboard_sync_failed
                 )
             }
     }
@@ -975,8 +945,7 @@ internal class DeviceTabViewModel(
         submitImeText(
             scrcpy = scrcpy,
             text = text,
-            keyInjectMode =
-                scrcpyOptions.toClientOptions(connectedScrcpyBundle.value).keyInjectMode,
+            keyInjectMode = scrcpyOptions.toClientOptions(connectedScrcpyBundle.value).keyInjectMode,
         ) { error, useClipboardPaste ->
             logEvent(
                 R.string.vm_ime_text_failed,
@@ -984,16 +953,12 @@ internal class DeviceTabViewModel(
                 level = Log.WARN,
                 error = error,
             )
-            AppRuntime.snackbar(
-                if (useClipboardPaste) R.string.fullscreen_paste_non_ascii
-                else R.string.fullscreen_text_input_failed
-            )
+            AppRuntime.snackbar(if (useClipboardPaste) R.string.fullscreen_paste_non_ascii else R.string.fullscreen_text_input_failed)
         }
     }
 
     fun onDeviceAction(device: DeviceShortcut) {
-        val connected =
-            adbConnected.value && currentTarget.value?.let { device.matchesAddress(it) } == true
+        val connected = adbConnected.value && currentTarget.value?.let { device.matchesAddress(it) } == true
 
         if (!connected) {
             runAdbConnect(
@@ -1008,8 +973,7 @@ internal class DeviceTabViewModel(
                         host = matched.host,
                         port = matched.port,
                         autoStartScrcpy = device.startScrcpyOnConnect,
-                        autoEnterFullScreen =
-                            device.startScrcpyOnConnect && device.openFullscreenOnStart,
+                        autoEnterFullScreen = device.startScrcpyOnConnect && device.openFullscreenOnStart,
                         scrcpyProfileId = device.scrcpyProfileId,
                     )
                     connectionController.updateQuickConnected(false)
@@ -1079,16 +1043,12 @@ internal class DeviceTabViewModel(
                 if (ok) R.string.vm_pairing_succeeded else R.string.vm_pairing_failed,
                 level = if (ok) Log.INFO else Log.ERROR,
             )
-            AppRuntime.snackbar(
-                if (ok) R.string.vm_pairing_succeeded else R.string.vm_pairing_failed
-            )
+            AppRuntime.snackbar(if (ok) R.string.vm_pairing_succeeded else R.string.vm_pairing_failed)
         }
     }
 
     suspend fun onDiscoverPairingTarget(): Pair<String, Int>? {
-        return adbCoordinator.discoverPairingService(
-            includeLanDevices = _asBundle.value.adbMdnsLanDiscovery
-        )
+        return adbCoordinator.discoverPairingService(includeLanDevices = _asBundle.value.adbMdnsLanDiscovery)
     }
 
     private val _qrPairingState = MutableStateFlow(QrPairingUiState())
@@ -1151,8 +1111,7 @@ internal class DeviceTabViewModel(
                     } catch (cancel: CancellationException) {
                         throw cancel
                     } catch (error: Exception) {
-                        val detail =
-                            error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+                        val detail = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
                         logEvent(
                             R.string.vm_pairing_failed,
                             detail,
@@ -1362,11 +1321,8 @@ internal class DeviceTabViewModel(
                 .collect { (connected, target, shortcuts) ->
                     if (!connected || target == null) return@collect
                     val boundProfileId =
-                        shortcuts.firstOrNull { it.matchesAddress(target) }?.scrcpyProfileId
-                            ?: ScrcpyOptions.GLOBAL_PROFILE_ID
-                    if (
-                        boundProfileId != connectionState.value.adbSession.connectedScrcpyProfileId
-                    ) {
+                        shortcuts.firstOrNull { it.matchesAddress(target) }?.scrcpyProfileId ?: ScrcpyOptions.GLOBAL_PROFILE_ID
+                    if (boundProfileId != connectionState.value.adbSession.connectedScrcpyProfileId) {
                         connectionController.syncConnectedScrcpyProfileId(boundProfileId)
                         logEvent(R.string.vm_device_switched_profile, boundProfileId)
                     }
@@ -1434,8 +1390,7 @@ internal class DeviceTabViewModel(
         scrcpy.pressBackOrTurnScreenOn(action)
     }
 
-    fun findCachedApp(packageName: String): Scrcpy.AppInfo? =
-        scrcpy.listings.findCachedApp(packageName)
+    fun findCachedApp(packageName: String): Scrcpy.AppInfo? = scrcpy.listings.findCachedApp(packageName)
 
     suspend fun startApp(packageName: String) {
         scrcpy.startApp(packageName)
@@ -1522,8 +1477,7 @@ internal class DeviceTabViewModel(
                 // 有连接动作在途 (USB/LAN 连接, 断开等) 时跳过本轮探测:
                 // 这些动作持有 ADB 全局连接锁, 探测等锁超时会误判"已断开",
                 // 进而触发断开清理, 破坏正在进行的握手 (如 USB 切换时的慢握手/授权弹窗)
-                val connectionActionInFlight =
-                    _adbConnecting.value || _activeDeviceActionId.value != null
+                val connectionActionInFlight = _adbConnecting.value || _activeDeviceActionId.value != null
                 if (!connectionActionInFlight) {
                     try {
                         val state = connectionState.value.adbSession

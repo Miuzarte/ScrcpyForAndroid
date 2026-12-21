@@ -10,12 +10,11 @@ import kotlin.math.*
 import top.yukonga.miuix.kmp.nav.transition.*
 
 /**
- * Exact port of the reference window-animation interpolator (`fast_out_extra_slow_in`), a
- * two-segment cubic path: `M 0,0 C 0.05,0 0.133333,0.06 0.166666,0.4` then `C 0.208333,0.82 0.25,1
- * 1,1`. Each segment is evaluated as a unit-square cubic (the same solver [CubicBezierEasing] uses)
- * and rescaled back into its sub-rectangle, so the curve matches the reference point for point — a
- * single-cubic approximation deviates by up to 0.14 in the mid-section, which visibly slows the
- * slide's front. The reference post-commit interpolator is the same curve.
+ * Exact port of the reference window-animation interpolator (`fast_out_extra_slow_in`), a two-segment cubic path: `M 0,0 C 0.05,0
+ * 0.133333,0.06 0.166666,0.4` then `C 0.208333,0.82 0.25,1 1,1`. Each segment is evaluated as a unit-square cubic (the same solver
+ * [CubicBezierEasing] uses) and rescaled back into its sub-rectangle, so the curve matches the reference point for point — a single-cubic
+ * approximation deviates by up to 0.14 in the mid-section, which visibly slows the slide's front. The reference post-commit interpolator is
+ * the same curve.
  */
 private val FastOutExtraSlowIn: Easing = run {
     val knotX = 0.166666f
@@ -47,9 +46,8 @@ private const val BOUNCE_MAX_KICK = 1000f
 private const val BOUNCE_MIN_KICK = 120f
 
 /**
- * Closed-form reference fling bounce: the underdamped spring response to the commit kick,
- * `-(kick/omegaD) * exp(-zeta*omega*t) * sin(omegaD*t)` on the scale-x100 axis, multiplied onto
- * both layers' scale and capped at 1 (shrink-then-recover, never enlarging).
+ * Closed-form reference fling bounce: the underdamped spring response to the commit kick, `-(kick/omegaD) * exp(-zeta*omega*t) *
+ * sin(omegaD*t)` on the scale-x100 axis, multiplied onto both layers' scale and capped at 1 (shrink-then-recover, never enlarging).
  */
 private fun bounceScale(settle: NavSettle?, gesture: NavGesture?): Float {
     if (settle == null || settle.phase != NavSettlePhase.Commit || gesture == null) return 1f
@@ -84,8 +82,7 @@ private const val OPEN_FADE_OFFSET = 50f
 private const val CLOSE_FADE_OFFSET = 35f
 
 /** Programmatic timing of the classic window animations: a fixed 450ms eased tween. */
-private val ClassicMotion =
-    NavMotion(programmatic = NavSettleSpec.Tween(durationMillis = 450, easing = FastOutExtraSlowIn))
+private val ClassicMotion = NavMotion(programmatic = NavSettleSpec.Tween(durationMillis = 450, easing = FastOutExtraSlowIn))
 
 /** Classic activity open (push). */
 private val ClassicActivityOpen: NavTransition =
@@ -102,8 +99,7 @@ private val ClassicActivityOpen: NavTransition =
                 if (scope.role == NavRole.Incoming) {
                     val settle = scope.settle
                     if (settle != null) {
-                        ((settle.elapsedMillis - OPEN_FADE_OFFSET) / CLASSIC_FADE_DURATION)
-                            .coerceIn(0f, 1f)
+                        ((settle.elapsedMillis - OPEN_FADE_OFFSET) / CLASSIC_FADE_DURATION).coerceIn(0f, 1f)
                     } else {
                         ((p - OPEN_FADE_START) / OPEN_FADE_SPAN).coerceIn(0f, 1f)
                     }
@@ -130,8 +126,7 @@ private val ClassicActivityClose: NavTransition =
                 if (scope.role == NavRole.Outgoing) {
                     val settle = scope.settle
                     if (settle != null) {
-                        (1f - (settle.elapsedMillis - CLOSE_FADE_OFFSET) / CLASSIC_FADE_DURATION)
-                            .coerceIn(0f, 1f)
+                        (1f - (settle.elapsedMillis - CLOSE_FADE_OFFSET) / CLASSIC_FADE_DURATION).coerceIn(0f, 1f)
                     } else {
                         ((p - CLOSE_FADE_START) / CLOSE_FADE_SPAN).coerceIn(0f, 1f)
                     }
@@ -143,9 +138,7 @@ private val ClassicActivityClose: NavTransition =
         }
     }
 
-/**
- * Gesture-driven cross-activity card, transcribed from the reference `CrossActivityBackAnimation`.
- */
+/** Gesture-driven cross-activity card, transcribed from the reference `CrossActivityBackAnimation`. */
 private val CrossActivityPredictive: NavTransition =
     navGraphicsTransition(
         opaqueDepth = 1f,
@@ -179,9 +172,7 @@ private val CrossActivityPredictive: NavTransition =
         val driftPx = with(scope.density) { CrossActivityDrift.toPx() }
         val bounce = bounceScale(settle, gesture)
         val hugMax =
-            (widthPx * (1f - CROSS_ACTIVITY_MIN_SCALE) / 2f -
-                    with(scope.density) { CrossActivityEdgeMargin.toPx() })
-                .coerceAtLeast(0f)
+            (widthPx * (1f - CROSS_ACTIVITY_MIN_SCALE) / 2f - with(scope.density) { CrossActivityEdgeMargin.toPx() }).coerceAtLeast(0f)
         val hugs = gesture?.swipeEdge != NavSwipeEdge.Right
         if (d <= 0f) {
             val p = topProgress(d)
@@ -189,8 +180,7 @@ private val CrossActivityPredictive: NavTransition =
                 val releaseP = (1f - gesture.progress).coerceAtLeast(MIN_RELEASE_SPAN)
                 val post = (1f - p / releaseP).coerceIn(0f, 1f)
                 val releasePE = shapedTopProgress(releaseP, gesture)
-                val committedScale =
-                    CROSS_ACTIVITY_MIN_SCALE + (1f - CROSS_ACTIVITY_MIN_SCALE) * releasePE
+                val committedScale = CROSS_ACTIVITY_MIN_SCALE + (1f - CROSS_ACTIVITY_MIN_SCALE) * releasePE
                 val grown = committedScale + (1f - committedScale) * post
                 scaleX = snapScaleToPixelWidth(grown * bounce, widthPx)
                 scaleY = scaleX
@@ -212,8 +202,7 @@ private val CrossActivityPredictive: NavTransition =
                         widthPx,
                     )
                 scaleY = scaleX
-                translationX =
-                    snapEdgeTranslation(if (hugs) (1f - pE) * hugMax else 0f, scaleX, widthPx)
+                translationX = snapEdgeTranslation(if (hugs) (1f - pE) * hugMax else 0f, scaleX, widthPx)
                 alpha =
                     when {
                         scope.role == NavRole.Outgoing && gesture != null -> {
@@ -236,18 +225,15 @@ private val CrossActivityPredictive: NavTransition =
             val post =
                 if (gesture != null) {
                     val releaseProgress = gesture.progress
-                    if (releaseProgress >= 1f) 1f
-                    else (((1f - dc) - releaseProgress) / (1f - releaseProgress)).coerceIn(0f, 1f)
+                    if (releaseProgress >= 1f) 1f else (((1f - dc) - releaseProgress) / (1f - releaseProgress)).coerceIn(0f, 1f)
                 } else {
                     1f - dc
                 }
             if (gesture != null) {
                 val travel = if (committing) gesture.progress else (1f - dc)
                 val eased = BackGestureEasing.transform(travel.coerceIn(0f, 1f))
-                val liveScale =
-                    CROSS_ACTIVITY_MIN_SCALE + (1f - CROSS_ACTIVITY_MIN_SCALE) * (1f - eased)
-                scaleX =
-                    snapScaleToPixelWidth((liveScale + (1f - liveScale) * post) * bounce, widthPx)
+                val liveScale = CROSS_ACTIVITY_MIN_SCALE + (1f - CROSS_ACTIVITY_MIN_SCALE) * (1f - eased)
+                scaleX = snapScaleToPixelWidth((liveScale + (1f - liveScale) * post) * bounce, widthPx)
                 scaleY = scaleX
             }
             translationX = snapEdgeTranslation(-(1f - post) * driftPx, scaleX, widthPx)
@@ -260,10 +246,7 @@ private val CrossActivityPredictive: NavTransition =
         }
     }
 
-/**
- * Platform cross-activity feel, transcribed from the reference implementation (AOSP WM Shell) as a
- * directional composition.
- */
+/** Platform cross-activity feel, transcribed from the reference implementation (AOSP WM Shell) as a directional composition. */
 val CrossActivityTransition: NavTransition =
     navDirectionalTransition(
         push = ClassicActivityOpen,
@@ -289,8 +272,7 @@ private fun crossActivityYShift(
 }
 
 /** Quantizes a center-pivot scale so the scaled width spans a whole pixel count. */
-private fun snapScaleToPixelWidth(scale: Float, width: Float): Float =
-    if (width <= 0f) scale else (scale * width).fastRoundToInt() / width
+private fun snapScaleToPixelWidth(scale: Float, width: Float): Float = if (width <= 0f) scale else (scale * width).fastRoundToInt() / width
 
 /** Snaps a center-pivot translation so the layer's leading edge lands on a whole device pixel. */
 private fun snapEdgeTranslation(translation: Float, scale: Float, extent: Float): Float {

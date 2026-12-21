@@ -25,18 +25,17 @@ enum class VideoSurfaceRole(val priority: Int) {
 /**
  * Facade that centralizes video rendering and decoder management.
  *
- * Acts as a thin front-end over [VideoDecoderController] (decoder lifecycle, bootstrap cache, error
- * detection) and [PersistentVideoRenderer] (EGL / surface management).
+ * Acts as a thin front-end over [VideoDecoderController] (decoder lifecycle, bootstrap cache, error detection) and
+ * [PersistentVideoRenderer] (EGL / surface management).
  *
- * The facade owns the session lifecycle mutex and coordinates surface attach/detach with decoder
- * creation. It also publishes video size / FPS to listeners.
+ * The facade owns the session lifecycle mutex and coordinates surface attach/detach with decoder creation. It also publishes video size /
+ * FPS to listeners.
  *
  * Error recovery:
- * - When the local decoder cannot handle the video resolution (e.g. MTK AVC caps at 2048 but scrcpy
- *   sends 2400), the facade can automatically restart the session with a lower `max_size`
- *   (controlled by the "downsize on decode error" app setting).
- * - When the decoder enters an unrecoverable error state at runtime (e.g. MTK OMX buffer conflict
- *   after rotation), the facade restarts the session.
+ * - When the local decoder cannot handle the video resolution (e.g. MTK AVC caps at 2048 but scrcpy sends 2400), the facade can
+ *   automatically restart the session with a lower `max_size` (controlled by the "downsize on decode error" app setting).
+ * - When the decoder enters an unrecoverable error state at runtime (e.g. MTK OMX buffer conflict after rotation), the facade restarts the
+ *   session.
  */
 object NativeCoreFacade {
     private val sessionLifecycleMutex = Mutex()
@@ -164,9 +163,7 @@ object NativeCoreFacade {
         val selected =
             registeredVideoSurfaces.values
                 .filter { it.surface.isValid }
-                .maxWithOrNull(
-                    compareBy<RegisteredVideoSurface> { it.role.priority }.thenBy { it.order }
-                )
+                .maxWithOrNull(compareBy<RegisteredVideoSurface> { it.role.priority }.thenBy { it.order })
         if (selected == null) {
             val previous = activeSurfaceId
             activeSurfaceId = null
@@ -179,11 +176,7 @@ object NativeCoreFacade {
             return
         }
         val sameSurface = selected.id == activeSurfaceId
-        if (
-            sameSurface &&
-                selected.width == activeSurfaceWidth &&
-                selected.height == activeSurfaceHeight
-        ) {
+        if (sameSurface && selected.width == activeSurfaceWidth && selected.height == activeSurfaceHeight) {
             return
         }
         val previous = activeSurfaceId
@@ -236,22 +229,18 @@ object NativeCoreFacade {
         }
     }
 
-    fun addVideoSizeListener(listener: (Int, Int) -> Unit) =
-        controller.addVideoSizeListener(listener)
+    fun addVideoSizeListener(listener: (Int, Int) -> Unit) = controller.addVideoSizeListener(listener)
 
-    fun removeVideoSizeListener(listener: (Int, Int) -> Unit) =
-        controller.removeVideoSizeListener(listener)
+    fun removeVideoSizeListener(listener: (Int, Int) -> Unit) = controller.removeVideoSizeListener(listener)
 
     fun addVideoFpsListener(listener: (Float) -> Unit) = controller.addVideoFpsListener(listener)
 
-    fun removeVideoFpsListener(listener: (Float) -> Unit) =
-        controller.removeVideoFpsListener(listener)
+    fun removeVideoFpsListener(listener: (Float) -> Unit) = controller.removeVideoFpsListener(listener)
 
     /**
      * Called by Scrcpy.kt when a session starts. Sets up video decoders for registered surfaces.
      *
-     * [options] is cached so the facade can restart the session (with a modified max_size) when the
-     * decoder fails.
+     * [options] is cached so the facade can restart the session (with a modified max_size) when the decoder fails.
      */
     suspend fun onScrcpySessionStarted(
         session: Scrcpy.Session.SessionInfo,
@@ -293,11 +282,11 @@ object NativeCoreFacade {
     }
 
     /**
-     * Called by Scrcpy when a video session packet arrives with new dimensions. Launches a
-     * coroutine to create or rebuild the decoder under the lifecycle mutex.
+     * Called by Scrcpy when a video session packet arrives with new dimensions. Launches a coroutine to create or rebuild the decoder under
+     * the lifecycle mutex.
      *
-     * Before creating the decoder, checks whether the local hardware decoder supports the target
-     * resolution. If not, triggers a downgrade restart (when enabled) or shows an error snackbar.
+     * Before creating the decoder, checks whether the local hardware decoder supports the target resolution. If not, triggers a downgrade
+     * restart (when enabled) or shows an error snackbar.
      */
     fun onVideoSizeChanged(width: Int, height: Int) {
         lifecycleScope.launch {
@@ -372,13 +361,11 @@ object NativeCoreFacade {
     /**
      * Handle a video size the local decoder cannot take.
      *
-     * When "downsize on decode error" is enabled (default) and a strictly smaller `max_size` is
-     * known, restarts the session with it. Otherwise shows an error snackbar and leaves the decoder
-     * uncreated (black screen, no crash, no restart loop).
+     * When "downsize on decode error" is enabled (default) and a strictly smaller `max_size` is known, restarts the session with it.
+     * Otherwise shows an error snackbar and leaves the decoder uncreated (black screen, no crash, no restart loop).
      *
-     * [configureFailed] tells whether [MediaCodec.configure] really threw; when the size was
-     * rejected by the capability table up front, the message must not claim an initialization
-     * failure.
+     * [configureFailed] tells whether [MediaCodec.configure] really threw; when the size was rejected by the capability table up front, the
+     * message must not claim an initialization failure.
      */
     private suspend fun handleUnsupportedSize(
         width: Int,
@@ -392,11 +379,7 @@ object NativeCoreFacade {
 
         // Only restart when the probe proposes a strictly smaller long edge: otherwise the
         // restarted session reports back the same size and would restart forever.
-        val canDowngrade =
-            downsizeEnabled &&
-                maxSize > 0 &&
-                maxSize < longEdge &&
-                downgradeAttempts < MAX_DOWNGRADE_ATTEMPTS
+        val canDowngrade = downsizeEnabled && maxSize > 0 && maxSize < longEdge && downgradeAttempts < MAX_DOWNGRADE_ATTEMPTS
         if (!canDowngrade) {
             Log.w(TAG, "handleUnsupportedSize(): giving up on ${width}x$height (maxSize=$maxSize)")
             val sizeArg = "${width}x$height"
@@ -431,10 +414,9 @@ object NativeCoreFacade {
     /**
      * Restart the scrcpy session with a modified `max_size`.
      *
-     * The new value lives in memory for as long as the connection does: the restarted session hands
-     * it back through [onScrcpySessionStarted] and later restarts reuse it. It is deliberately
-     * *not* written back to [Storage.scrcpyOptions], so an automatic downgrade cannot silently
-     * overwrite the resolution the user configured.
+     * The new value lives in memory for as long as the connection does: the restarted session hands it back through
+     * [onScrcpySessionStarted] and later restarts reuse it. It is deliberately *not* written back to [Storage.scrcpyOptions], so an
+     * automatic downgrade cannot silently overwrite the resolution the user configured.
      */
     private suspend fun downgradeAndRestart(maxSize: Int) {
         val options = cachedClientOptions ?: return
@@ -448,9 +430,8 @@ object NativeCoreFacade {
     /**
      * Stop the current session and start a new one with [options].
      *
-     * Must NOT be called while holding [sessionLifecycleMutex]: Scrcpy calls back into
-     * [onScrcpySessionStopped] / [onScrcpySessionStarted] while stopping and starting, and those
-     * acquire the mutex. [isRestarting] serializes restarts instead — it is set by the caller and
+     * Must NOT be called while holding [sessionLifecycleMutex]: Scrcpy calls back into [onScrcpySessionStopped] / [onScrcpySessionStarted]
+     * while stopping and starting, and those acquire the mutex. [isRestarting] serializes restarts instead — it is set by the caller and
      * cleared in [onScrcpySessionStarted] when the new session comes up.
      */
     private suspend fun restartSessionWith(options: ClientOptions?) {

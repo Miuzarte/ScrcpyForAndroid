@@ -14,8 +14,7 @@ import java.io.FileOutputStream
 /**
  * 录制输出目标
  *
- * Android 10+ 通过 MediaStore 在 Movies/Scrcpy (音频回退到 Music/Scrcpy) 创建 pending 文件, 避免直接写
- * /storage/emulated/0 触发 EPERM; 旧版本退回应用专属外部目录.
+ * Android 10+ 通过 MediaStore 在 Movies/Scrcpy (音频回退到 Music/Scrcpy) 创建 pending 文件, 避免直接写 /storage/emulated/0 触发 EPERM; 旧版本退回应用专属外部目录.
  */
 class RecordingTarget
 private constructor(
@@ -118,19 +117,13 @@ private constructor(
                         }
                     val uri = context.contentResolver.insert(collection, values)
                     if (uri == null) {
-                        lastError =
-                            IllegalStateException(
-                                "MediaStore insert returned null for $relativeDirectory"
-                            )
+                        lastError = IllegalStateException("MediaStore insert returned null for $relativeDirectory")
                         continue
                     }
                     val descriptor = context.contentResolver.openFileDescriptor(uri, "rw")
                     if (descriptor == null) {
                         runCatching { context.contentResolver.delete(uri, null, null) }
-                        lastError =
-                            IllegalStateException(
-                                "MediaStore openFileDescriptor returned null for $uri"
-                            )
+                        lastError = IllegalStateException("MediaStore openFileDescriptor returned null for $uri")
                         continue
                     }
                     return RecordingTarget(resolvedName, context, uri, descriptor, null)
@@ -189,9 +182,7 @@ private constructor(
             context: Context,
             displayName: String,
         ): RecordingTarget {
-            val root =
-                context.getExternalFilesDir(Environment.DIRECTORY_MOVIES)
-                    ?: File(context.filesDir, Environment.DIRECTORY_MOVIES)
+            val root = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: File(context.filesDir, Environment.DIRECTORY_MOVIES)
             val directory =
                 File(root, ROOT_DIRECTORY).apply {
                     if (!exists() && !mkdirs()) {
@@ -202,9 +193,7 @@ private constructor(
             val descriptor =
                 ParcelFileDescriptor.open(
                     file,
-                    ParcelFileDescriptor.MODE_CREATE or
-                        ParcelFileDescriptor.MODE_READ_WRITE or
-                        ParcelFileDescriptor.MODE_TRUNCATE,
+                    ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_TRUNCATE,
                 )
             return RecordingTarget(displayName, context, null, descriptor, file)
         }

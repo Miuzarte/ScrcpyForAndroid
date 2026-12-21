@@ -332,8 +332,7 @@ fun FileManagerScreen(
                             buildDetailsText(
                                 stat = selectedStat!!,
                                 targetStat = selectedTargetStat,
-                                directorySnapshot =
-                                    if (entry.isDirectory) selectedSnapshot else null,
+                                directorySnapshot = if (entry.isDirectory) selectedSnapshot else null,
                                 showRaw = showRawDetails,
                             )
 
@@ -344,10 +343,7 @@ fun FileManagerScreen(
                 onToggleRaw = viewModel::toggleRawDetails,
                 showingRaw = showRawDetails,
                 onDownload = { entry?.let { viewModel.requestDownload(it) } },
-                downloadEnabled =
-                    entry != null &&
-                        !detailLoading &&
-                        (!entry.isDirectory || selectedSnapshot != null),
+                downloadEnabled = entry != null && !detailLoading && (!entry.isDirectory || selectedSnapshot != null),
             )
         }
 
@@ -411,11 +407,9 @@ private fun FileManagerPage(
         contentPadding = PaddingValues(top = contentPadding.calculateTopPadding() + 12.dp),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val availableListWidth =
-                (maxWidth - listHorizontalPadding).coerceAtLeast(fileCardMinWidth)
+            val availableListWidth = (maxWidth - listHorizontalPadding).coerceAtLeast(fileCardMinWidth)
             val columns =
-                ((availableListWidth.value + UiSpacing.PageItem.value) /
-                        (fileCardMinWidth.value + UiSpacing.PageItem.value))
+                ((availableListWidth.value + UiSpacing.PageItem.value) / (fileCardMinWidth.value + UiSpacing.PageItem.value))
                     .toInt()
                     .coerceAtLeast(1)
             val fileRows =
@@ -514,10 +508,7 @@ private fun FileManagerItemCard(
             )
     ) {
         Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .fillMaxHeight()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -573,13 +564,8 @@ private fun FileDetailsBottomSheet(
                 }
             ) {
                 Icon(
-                    imageVector =
-                        if (!showingRaw) MiuixIcons.Symbol.Document.toImageVector()
-                        else MiuixIcons.Symbol.Raw.toImageVector(),
-                    contentDescription =
-                        stringResource(
-                            if (!showingRaw) R.string.fm_show_raw else R.string.fm_show_parsed
-                        ),
+                    imageVector = if (!showingRaw) MiuixIcons.Symbol.Document.toImageVector() else MiuixIcons.Symbol.Raw.toImageVector(),
+                    contentDescription = stringResource(if (!showingRaw) R.string.fm_show_raw else R.string.fm_show_parsed),
                 )
             }
         },
@@ -760,16 +746,10 @@ private fun buildDetailsText(
     directorySnapshot: DirectoryDownloadSnapshot?,
     showRaw: Boolean,
 ): String {
-    val details =
-        StringBuilder(
-            if (showRaw) stat.rawOutput
-            else FileManagerService.formatStatDetails(stat, directorySnapshot)
-        )
+    val details = StringBuilder(if (showRaw) stat.rawOutput else FileManagerService.formatStatDetails(stat, directorySnapshot))
     if (targetStat != null) {
         details.append("\n\n${AppRuntime.stringResource(R.string.fm_stat_target_info)}\n")
-        details.append(
-            if (showRaw) targetStat.rawOutput else FileManagerService.formatStatDetails(targetStat)
-        )
+        details.append(if (showRaw) targetStat.rawOutput else FileManagerService.formatStatDetails(targetStat))
     }
     return details.toString()
 }

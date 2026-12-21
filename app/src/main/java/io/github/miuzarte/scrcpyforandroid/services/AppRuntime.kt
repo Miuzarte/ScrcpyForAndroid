@@ -190,9 +190,7 @@ object AppRuntime {
 
     // application context 不经过 Activity 的 base context,
     // 这里按当前应用内语言包装, 使 snackbar 等全局文案跟随应用内语言
-    fun stringResource(@StringRes resId: Int) =
-        AppLocale.localizedContext(appContext).getString(resId)
+    fun stringResource(@StringRes resId: Int) = AppLocale.localizedContext(appContext).getString(resId)
 
-    fun stringResource(@StringRes resId: Int, vararg args: Any) =
-        AppLocale.localizedContext(appContext).getString(resId, *args)
+    fun stringResource(@StringRes resId: Int, vararg args: Any) = AppLocale.localizedContext(appContext).getString(resId, *args)
 }

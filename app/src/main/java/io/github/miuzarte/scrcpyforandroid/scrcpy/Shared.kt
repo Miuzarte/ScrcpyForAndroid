@@ -83,8 +83,7 @@ class Shared {
         infix fun has(other: ListOptions) = this and other != 0
 
         companion object {
-            fun fromString(value: String) =
-                entries.find { it.string.equals(value, ignoreCase = true) } ?: NULL
+            fun fromString(value: String) = entries.find { it.string.equals(value, ignoreCase = true) } ?: NULL
         }
     }
 
@@ -101,8 +100,7 @@ class Shared {
         ERROR("error");
 
         companion object {
-            fun fromString(value: String) =
-                entries.find { it.string.equals(value, ignoreCase = true) } ?: VERBOSE
+            fun fromString(value: String) = entries.find { it.string.equals(value, ignoreCase = true) } ?: VERBOSE
         }
     }
 
@@ -165,8 +163,7 @@ class Shared {
         CAMERA("camera");
 
         companion object {
-            fun fromString(value: String) =
-                entries.find { it.string.equals(value, ignoreCase = true) } ?: DISPLAY
+            fun fromString(value: String) = entries.find { it.string.equals(value, ignoreCase = true) } ?: DISPLAY
         }
     }
 
@@ -185,8 +182,7 @@ class Shared {
         VOICE_PERFORMANCE("voice-performance");
 
         companion object {
-            fun fromString(value: String) =
-                entries.find { it.string.equals(value, ignoreCase = true) } ?: AUTO
+            fun fromString(value: String) = entries.find { it.string.equals(value, ignoreCase = true) } ?: AUTO
         }
     }
 
@@ -197,8 +193,7 @@ class Shared {
         EXTERNAL("external");
 
         companion object {
-            fun fromString(value: String) =
-                entries.find { it.string.equals(value, ignoreCase = true) } ?: ANY
+            fun fromString(value: String) = entries.find { it.string.equals(value, ignoreCase = true) } ?: ANY
         }
     }
 
@@ -239,8 +234,7 @@ class Shared {
         LOCKED_INITIAL("locked_initial"); // "@"
 
         companion object {
-            fun fromString(value: String) =
-                entries.find { it.string.equals(value, ignoreCase = true) } ?: UNLOCKED
+            fun fromString(value: String) = entries.find { it.string.equals(value, ignoreCase = true) } ?: UNLOCKED
         }
     }
 
@@ -251,8 +245,7 @@ class Shared {
         HIDE("hide");
 
         companion object {
-            fun fromString(value: String) =
-                entries.find { it.string.equals(value, ignoreCase = true) } ?: UNDEFINED
+            fun fromString(value: String) = entries.find { it.string.equals(value, ignoreCase = true) } ?: UNDEFINED
         }
     }
 }

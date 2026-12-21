@@ -13,10 +13,9 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Gamepad passthrough (UHID virtual gamepad).
  *
- * The scrcpy server has no dedicated gamepad control message; it forwards a virtual HID gamepad
- * over the UHID (create/input/destroy) messages. This mirrors upstream scrcpy `--gamepad=uhid`: we
- * capture the physical controller connected to this (controller-side) device, keep a per-device
- * state, and emit a 15-byte HID input report whenever a button or axis changes.
+ * The scrcpy server has no dedicated gamepad control message; it forwards a virtual HID gamepad over the UHID (create/input/destroy)
+ * messages. This mirrors upstream scrcpy `--gamepad=uhid`: we capture the physical controller connected to this (controller-side) device,
+ * keep a per-device state, and emit a 15-byte HID input report whenever a button or axis changes.
  */
 object GamepadHid {
     const val VENDOR_ID = 0x045e // Microsoft
@@ -37,22 +36,20 @@ object GamepadHid {
     const val DPAD_BITS_MASK = BIT_DPAD_UP or BIT_DPAD_DOWN or BIT_DPAD_LEFT or BIT_DPAD_RIGHT
 
     /**
-     * True when [device] is a game controller. Android reports gamepad input across several sources
-     * (SOURCE_GAMEPAD for buttons, SOURCE_JOYSTICK for axes, and even KEYCODE_DPAD_* key events),
-     * so we key off the INPUT DEVICE's capabilities rather than any single event source.
+     * True when [device] is a game controller. Android reports gamepad input across several sources (SOURCE_GAMEPAD for buttons,
+     * SOURCE_JOYSTICK for axes, and even KEYCODE_DPAD_* key events), so we key off the INPUT DEVICE's capabilities rather than any single
+     * event source.
      */
     fun isGameController(device: InputDevice?): Boolean {
         if (device == null) return false
         // SOURCE_* 是"类别位 + 类型位"的复合常量 (KEYBOARD 0x101 / DPAD 0x201 / GAMEPAD 0x401
         // 共用低位 0x01), 所以只能整体比较; 用 `and != 0` 会把键盘/方向键类设备也判成手柄
-        return device.supportsSource(InputDevice.SOURCE_GAMEPAD) ||
-            device.supportsSource(InputDevice.SOURCE_JOYSTICK)
+        return device.supportsSource(InputDevice.SOURCE_GAMEPAD) || device.supportsSource(InputDevice.SOURCE_JOYSTICK)
     }
 
     /**
-     * Standard gamepad report descriptor (Xbox-style). 15-byte reports: [0..1] left stick X, [2..3]
-     * left stick Y (0..65535) [4..5] right stick X, [6..7] right stick Y [8..9] L2, [10..11] R2
-     * (0..32767) [12..13] buttons (16-bit little-endian), [14] hat switch (0..8)
+     * Standard gamepad report descriptor (Xbox-style). 15-byte reports: [0..1] left stick X, [2..3] left stick Y (0..65535) [4..5] right
+     * stick X, [6..7] right stick Y [8..9] L2, [10..11] R2 (0..32767) [12..13] buttons (16-bit little-endian), [14] hat switch (0..8)
      */
     val reportDescriptor: ByteArray =
         intArrayOf(
@@ -221,9 +218,8 @@ object GamepadHid {
 }
 
 /**
- * Captures gamepad key/motion events from the controller-side device and forwards them as a UHID
- * virtual gamepad. A UHID_CREATE is sent lazily on the first event of a controller; UHID_INPUT on
- * every state change; UHID_DESTROY on [destroy].
+ * Captures gamepad key/motion events from the controller-side device and forwards them as a UHID virtual gamepad. A UHID_CREATE is sent
+ * lazily on the first event of a controller; UHID_INPUT on every state change; UHID_DESTROY on [destroy].
  */
 class GamepadInputHandler(
     private val scope: CoroutineScope,
@@ -279,17 +275,11 @@ class GamepadInputHandler(
         slot.axisLeftX = readAxis(device, event, MotionEvent.AXIS_X, 65535) ?: slot.axisLeftX
         slot.axisLeftY = readAxis(device, event, MotionEvent.AXIS_Y, 65535) ?: slot.axisLeftY
         slot.axisRightX =
-            readAxis(device, event, MotionEvent.AXIS_RX, 65535)
-                ?: readAxis(device, event, MotionEvent.AXIS_Z, 65535)
-                ?: slot.axisRightX
+            readAxis(device, event, MotionEvent.AXIS_RX, 65535) ?: readAxis(device, event, MotionEvent.AXIS_Z, 65535) ?: slot.axisRightX
         slot.axisRightY =
-            readAxis(device, event, MotionEvent.AXIS_RY, 65535)
-                ?: readAxis(device, event, MotionEvent.AXIS_RZ, 65535)
-                ?: slot.axisRightY
-        slot.axisLeftTrigger =
-            readAxis(device, event, MotionEvent.AXIS_LTRIGGER, 32767) ?: slot.axisLeftTrigger
-        slot.axisRightTrigger =
-            readAxis(device, event, MotionEvent.AXIS_RTRIGGER, 32767) ?: slot.axisRightTrigger
+            readAxis(device, event, MotionEvent.AXIS_RY, 65535) ?: readAxis(device, event, MotionEvent.AXIS_RZ, 65535) ?: slot.axisRightY
+        slot.axisLeftTrigger = readAxis(device, event, MotionEvent.AXIS_LTRIGGER, 32767) ?: slot.axisLeftTrigger
+        slot.axisRightTrigger = readAxis(device, event, MotionEvent.AXIS_RTRIGGER, 32767) ?: slot.axisRightTrigger
 
         // D-pad: some controllers report it only as a hat axis (AXIS_HAT_X/Y),
         // while others (or the OS compatibility layer) report it as KEYCODE_DPAD_*
@@ -408,8 +398,7 @@ class GamepadInputHandler(
     ): Int? {
         // Only consider axes the controller actually exposes (via its motion ranges),
         // so an absent axis falls through to the next fallback axis.
-        val range =
-            device?.let { runCatching { it.getMotionRange(axis) }.getOrNull() } ?: return null
+        val range = device?.let { runCatching { it.getMotionRange(axis) }.getOrNull() } ?: return null
         val value = event.getAxisValue(axis)
         val min = range.min
         val max = range.max

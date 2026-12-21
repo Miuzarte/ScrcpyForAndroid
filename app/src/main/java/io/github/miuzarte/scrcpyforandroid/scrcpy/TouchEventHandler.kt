@@ -135,14 +135,8 @@ class TouchEventHandler(
     private fun mapToDevice(rawX: Float, rawY: Float, bounds: ContentBounds): Pair<Int, Int> {
         val normalizedX = ((rawX - bounds.left) / bounds.width).coerceIn(0f, 1f)
         val normalizedY = ((rawY - bounds.top) / bounds.height).coerceIn(0f, 1f)
-        val x =
-            (normalizedX * (session.width - 1).coerceAtLeast(0))
-                .roundToInt()
-                .coerceIn(0, (session.width - 1).coerceAtLeast(0))
-        val y =
-            (normalizedY * (session.height - 1).coerceAtLeast(0))
-                .roundToInt()
-                .coerceIn(0, (session.height - 1).coerceAtLeast(0))
+        val x = (normalizedX * (session.width - 1).coerceAtLeast(0)).roundToInt().coerceIn(0, (session.width - 1).coerceAtLeast(0))
+        val y = (normalizedY * (session.height - 1).coerceAtLeast(0)).roundToInt().coerceIn(0, (session.height - 1).coerceAtLeast(0))
         return x to y
     }
 
@@ -202,10 +196,7 @@ class TouchEventHandler(
             return true
         }
 
-        if (
-            actionButton == MotionEvent.BUTTON_SECONDARY ||
-                buttons and MotionEvent.BUTTON_SECONDARY != 0
-        ) {
+        if (actionButton == MotionEvent.BUTTON_SECONDARY || buttons and MotionEvent.BUTTON_SECONDARY != 0) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN,
                 MotionEvent.ACTION_BUTTON_PRESS -> {

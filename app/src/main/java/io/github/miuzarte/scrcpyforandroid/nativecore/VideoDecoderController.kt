@@ -15,19 +15,19 @@ import kotlinx.coroutines.withContext
  * Owns the video [MediaCodecVideoDecoder] lifecycle and all state surrounding it:
  *
  * - Creating / rebuilding / releasing the decoder bound to the persistent renderer surface.
- * - Caching and replaying bootstrap packets (config + keyframe + following frames) so a freshly
- *   created decoder can resume playback quickly.
- * - Detecting decoder errors (both construction-time [DecoderException] and runtime codec errors)
- *   and exposing them via [isDecoderUsable] / the return value of [feed] for the facade to react.
+ * - Caching and replaying bootstrap packets (config + keyframe + following frames) so a freshly created decoder can resume playback
+ *   quickly.
+ * - Detecting decoder errors (both construction-time [DecoderException] and runtime codec errors) and exposing them via [isDecoderUsable] /
+ *   the return value of [feed] for the facade to react.
  * - Publishing video size / FPS changes to registered listeners on the main thread.
  *
  * Threading:
- * - All public methods are safe to call from any thread; mutations are guarded by [controllerLock]
- *   for synchronous methods and by the facade's session mutex for suspend methods.
+ * - All public methods are safe to call from any thread; mutations are guarded by [controllerLock] for synchronous methods and by the
+ *   facade's session mutex for suspend methods.
  * - The decoder itself is single-threaded (MediaCodecVideoDecoder is @Synchronized).
  *
- * This class does **not** decide session restart policy; it reports errors and lets
- * [NativeCoreFacade] decide whether to restart the scrcpy session.
+ * This class does **not** decide session restart policy; it reports errors and lets [NativeCoreFacade] decide whether to restart the scrcpy
+ * session.
  */
 internal class VideoDecoderController(private val renderer: PersistentVideoRenderer) {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -46,12 +46,11 @@ internal class VideoDecoderController(private val renderer: PersistentVideoRende
     @Volatile private var latestConfigPacket: CachedPacket? = null
 
     /**
-     * The session info currently associated with the decoder (or the most recently released one).
-     * Returns null if no session has ever been bound.
+     * The session info currently associated with the decoder (or the most recently released one). Returns null if no session has ever been
+     * bound.
      *
-     * The facade uses this instead of maintaining its own copy, so there is a single source of
-     * truth kept in sync by [ensureDecoder] / [rebuildDecoderForSize] / the `onOutputSizeChanged`
-     * callback.
+     * The facade uses this instead of maintaining its own copy, so there is a single source of truth kept in sync by [ensureDecoder] /
+     * [rebuildDecoderForSize] / the `onOutputSizeChanged` callback.
      */
     fun getCurrentSessionInfo(): Scrcpy.Session.SessionInfo? = currentSessionInfo
 
@@ -68,8 +67,8 @@ internal class VideoDecoderController(private val renderer: PersistentVideoRende
     // ---------- Session lifecycle ----------
 
     /**
-     * Tear down everything: release the decoder and drop bootstrap state. Called by the facade when
-     * a scrcpy session stops or when the controller is closed.
+     * Tear down everything: release the decoder and drop bootstrap state. Called by the facade when a scrcpy session stops or when the
+     * controller is closed.
      */
     fun releaseAll() {
         synchronized(controllerLock) {
@@ -83,10 +82,7 @@ internal class VideoDecoderController(private val renderer: PersistentVideoRende
         }
     }
 
-    /**
-     * Reset bootstrap state without touching the decoder (used on session start before a new
-     * decoder is created).
-     */
+    /** Reset bootstrap state without touching the decoder (used on session start before a new decoder is created). */
     fun resetBootstrap() {
         synchronized(bootstrapLock) {
             bootstrapPackets.clear()
@@ -97,9 +93,8 @@ internal class VideoDecoderController(private val renderer: PersistentVideoRende
     // ---------- Surface management ----------
 
     /**
-     * Try to switch the active decoder's output surface to the renderer's current decoder surface.
-     * Returns true if the switch succeeded (or was unnecessary), false if the caller needs to
-     * recreate the decoder.
+     * Try to switch the active decoder's output surface to the renderer's current decoder surface. Returns true if the switch succeeded (or
+     * was unnecessary), false if the caller needs to recreate the decoder.
      */
     fun trySwitchDecoderSurface(): Boolean {
         synchronized(controllerLock) {
@@ -116,8 +111,8 @@ internal class VideoDecoderController(private val renderer: PersistentVideoRende
     }
 
     /**
-     * Detach the display surface. When [releaseDecoder] is true the decoder is also released
-     * because the backing surface is being destroyed.
+     * Detach the display surface. When [releaseDecoder] is true the decoder is also released because the backing surface is being
+     * destroyed.
      */
     fun detachDisplaySurface(surface: Surface?, releaseDecoder: Boolean) {
         renderer.detachDisplaySurface(surface, releaseSurface = false)
@@ -130,10 +125,7 @@ internal class VideoDecoderController(private val renderer: PersistentVideoRende
         }
     }
 
-    /**
-     * Attach a recording surface to the renderer. If no decoder exists yet but session info is
-     * known, a new decoder is created.
-     */
+    /** Attach a recording surface to the renderer. If no decoder exists yet but session info is known, a new decoder is created. */
     fun attachRecordSurface(
         surface: Surface,
         width: Int,
@@ -150,8 +142,8 @@ internal class VideoDecoderController(private val renderer: PersistentVideoRende
     // ---------- Decoder creation / rebuild ----------
 
     /**
-     * Create a decoder for [session] if none exists. Should be called when a display or recording
-     * surface is attached and the session size is known.
+     * Create a decoder for [session] if none exists. Should be called when a display or recording surface is attached and the session size
+     * is known.
      *
      * Returns true if a decoder exists after the call (either pre-existing or newly created).
      */
@@ -181,9 +173,8 @@ internal class VideoDecoderController(private val renderer: PersistentVideoRende
     /**
      * Rebuild the decoder when the video size changes (e.g. flex-display rotation).
      *
-     * - Recreates the persistent decoder surface to avoid OMX buffer conflicts on chips like MTK
-     *   that fail when a new codec is configured against a surface with leftover buffers from a
-     *   previously released codec.
+     * - Recreates the persistent decoder surface to avoid OMX buffer conflicts on chips like MTK that fail when a new codec is configured
+     *   against a surface with leftover buffers from a previously released codec.
      * - Caches the new session info so future size-change checks can compare.
      *
      * Returns true if the decoder was rebuilt, false if skipped (same size, no decoder, etc.).
@@ -238,8 +229,8 @@ internal class VideoDecoderController(private val renderer: PersistentVideoRende
     /**
      * Core method: construct a new [MediaCodecVideoDecoder] and replay bootstrap packets into it.
      *
-     * Caller must have already released the old decoder (if any) and, when needed, recreated the
-     * persistent surface. Must be called while holding [controllerLock].
+     * Caller must have already released the old decoder (if any) and, when needed, recreated the persistent surface. Must be called while
+     * holding [controllerLock].
      */
     private fun createOrReplaceDecoderLocked(
         session: Scrcpy.Session.SessionInfo,
@@ -269,9 +260,7 @@ internal class VideoDecoderController(private val renderer: PersistentVideoRende
                     mimeType = mime,
                     onOutputSizeChanged = { width, height ->
                         val current = currentSessionInfo
-                        if (
-                            current == null || (current.width == width && current.height == height)
-                        ) {
+                        if (current == null || (current.width == width && current.height == height)) {
                             return@MediaCodecVideoDecoder
                         }
                         Log.i(
@@ -312,8 +301,8 @@ internal class VideoDecoderController(private val renderer: PersistentVideoRende
     /**
      * Cache a bootstrap packet and feed it to the active decoder if one exists.
      *
-     * Returns true if the decoder is still usable after feeding, false if the decoder entered an
-     * error state (the facade should restart the session in that case).
+     * Returns true if the decoder is still usable after feeding, false if the decoder entered an error state (the facade should restart the
+     * session in that case).
      */
     fun feed(packet: Scrcpy.Session.VideoPacket): Boolean {
         cacheBootstrapPacket(packet)

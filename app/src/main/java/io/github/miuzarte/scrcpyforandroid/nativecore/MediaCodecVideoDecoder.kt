@@ -12,14 +12,12 @@ import java.nio.ByteBuffer
  *
  * Purpose:
  * - Wraps Android MediaCodec for all video codecs (H.264/H.265/AV1/VP8/VP9).
- * - Handles critical startup packets (config/keyframes) and provides callbacks for output size
- *   changes and FPS updates.
- * - Codecs without Annex-B config packets (VP8/VP9) work natively: no CSD is required for
- *   MediaCodec initialization.
+ * - Handles critical startup packets (config/keyframes) and provides callbacks for output size changes and FPS updates.
+ * - Codecs without Annex-B config packets (VP8/VP9) work natively: no CSD is required for MediaCodec initialization.
  *
  * Threading / safety:
- * - Public methods are synchronized to allow calls from multiple threads (packet producer vs.
- *   teardown). Internally, MediaCodec callbacks and buffer queues are used on the calling thread.
+ * - Public methods are synchronized to allow calls from multiple threads (packet producer vs. teardown). Internally, MediaCodec callbacks
+ *   and buffer queues are used on the calling thread.
  */
 class MediaCodecVideoDecoder(
     width: Int,
@@ -44,11 +42,11 @@ class MediaCodecVideoDecoder(
     @Volatile private var released = false
 
     /**
-     * Set when the codec reports an unrecoverable error (either during configure/start or at
-     * runtime via [MediaCodec.CodecException] / [IllegalStateException]).
+     * Set when the codec reports an unrecoverable error (either during configure/start or at runtime via [MediaCodec.CodecException] /
+     * [IllegalStateException]).
      *
-     * Once non-null, [isUsable] returns false and subsequent [feedAnnexB] calls are no-ops. The
-     * controller ([VideoDecoderController]) checks this to trigger session restart.
+     * Once non-null, [isUsable] returns false and subsequent [feedAnnexB] calls are no-ops. The controller ([VideoDecoderController])
+     * checks this to trigger session restart.
      */
     @Volatile
     internal var codecError: Throwable? = null
@@ -90,11 +88,11 @@ class MediaCodecVideoDecoder(
     /**
      * Feed an Annex-B framed packet into the decoder.
      *
-     * - `isConfig` indicates codec configuration packets (SPS/PPS) and are handled with higher
-     *   priority: they can clear bootstrap buffering and are retried for input.
+     * - `isConfig` indicates codec configuration packets (SPS/PPS) and are handled with higher priority: they can clear bootstrap buffering
+     *   and are retried for input.
      * - `isKeyFrame` is used to mark access units that allow decoder restarts.
-     * - The method attempts to dequeue an input buffer and queue the data; if no input buffer is
-     *   available for critical packets, it drains output and retries to reduce startup stalls.
+     * - The method attempts to dequeue an input buffer and queue the data; if no input buffer is available for critical packets, it drains
+     *   output and retries to reduce startup stalls.
      */
     @Synchronized
     fun feedAnnexB(data: ByteArray, ptsUs: Long, isKeyFrame: Boolean, isConfig: Boolean = false) {
@@ -171,8 +169,7 @@ class MediaCodecVideoDecoder(
     /**
      * Release the codec resources.
      *
-     * - Stops decoding, releases the MediaCodec instance, and marks this decoder as released so
-     *   subsequent calls are no-ops.
+     * - Stops decoding, releases the MediaCodec instance, and marks this decoder as released so subsequent calls are no-ops.
      */
     @Synchronized
     fun release() {
@@ -181,10 +178,7 @@ class MediaCodecVideoDecoder(
         runCatching { codec.release() }
     }
 
-    /**
-     * Returns true when the decoder is still alive and the codec has not reported an unrecoverable
-     * error.
-     */
+    /** Returns true when the decoder is still alive and the codec has not reported an unrecoverable error. */
     fun isUsable(): Boolean = !released && codecError == null
 
     private fun drainOutput() {

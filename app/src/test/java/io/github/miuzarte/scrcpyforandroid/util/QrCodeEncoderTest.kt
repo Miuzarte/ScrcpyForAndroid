@@ -10,8 +10,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Decodes the modules produced by [QrCodeEncoder] with an independent QR decoder (ZXing, test scope
- * only) to verify the vendored generator is wired up correctly.
+ * Decodes the modules produced by [QrCodeEncoder] with an independent QR decoder (ZXing, test scope only) to verify the vendored generator
+ * is wired up correctly.
  */
 class QrCodeEncoderTest {
 
@@ -80,10 +80,7 @@ class QrCodeEncoderTest {
             for (x in 0 until width) {
                 val moduleX = x / scale - quiet
                 val moduleY = y / scale - quiet
-                val dark =
-                    moduleX in 0 until matrix.size &&
-                        moduleY in 0 until matrix.size &&
-                        matrix[moduleX, moduleY]
+                val dark = moduleX in 0 until matrix.size && moduleY in 0 until matrix.size && matrix[moduleX, moduleY]
                 pixels[y * width + x] = if (dark) DARK else LIGHT
             }
         }

@@ -679,8 +679,7 @@ class ScrcpyOptions(context: Context) : Settings(context, "ScrcpyOptions") {
             videoEncoder = bundle.videoEncoder,
             audioEncoder = bundle.audioEncoder,
             cameraId = bundle.cameraId,
-            cameraSize =
-                if (!bundle.cameraSizeUseCustom) bundle.cameraSize else bundle.cameraSizeCustom,
+            cameraSize = if (!bundle.cameraSizeUseCustom) bundle.cameraSize else bundle.cameraSizeCustom,
             cameraAr = bundle.cameraAr,
             cameraZoom = bundle.cameraZoom,
             cameraFps = bundle.cameraFps.toUShort(),

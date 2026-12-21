@@ -102,10 +102,7 @@ private fun AppListBottomSheetItem(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier =
-            Modifier.fillMaxWidth()
-                .clickable(onClick = entry.onClick)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = entry.onClick).padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         Row(
             modifier = Modifier.weight(1f),
@@ -113,11 +110,9 @@ private fun AppListBottomSheetItem(
         ) {
             Icon(
                 imageVector =
-                    if (entry.system == true) MiuixIcons.Symbol.Security1.toImageVector()
-                    else MiuixIcons.Symbol.Store.toImageVector(),
+                    if (entry.system == true) MiuixIcons.Symbol.Security1.toImageVector() else MiuixIcons.Symbol.Store.toImageVector(),
                 contentDescription = entry.title.ifBlank { entry.summary ?: "" },
-                modifier =
-                    Modifier.sizeIn(minWidth = 26.dp, minHeight = 26.dp).padding(end = 12.dp),
+                modifier = Modifier.sizeIn(minWidth = 26.dp, minHeight = 26.dp).padding(end = 12.dp),
             )
             Column {
                 Text(

@@ -73,27 +73,18 @@ internal fun AboutScreen() {
     // 同时把 topAppBarScrollBehavior 接进下面的列表, 让 BlurredBar 拿到 contentOffset 驱动渐进模糊的淡入
     // (SmallTopAppBar 会把它钉住, 只更新 contentOffset, 顶栏不会塌陷)
     val collapsed by remember { derivedStateOf { scrollProgress == 1f } }
-    val blurActive by
-        remember(blurBackdrop) { derivedStateOf { blurBackdrop != null && scrollProgress == 1f } }
+    val blurActive by remember(blurBackdrop) { derivedStateOf { blurBackdrop != null && scrollProgress == 1f } }
 
     Scaffold(
         topBar = {
             BlurredBar(
-                backdrop =
-                    if (
-                        blurActive ||
-                            LocalTopAppBarStyle.current == AppSettings.TopAppBarStyle.GLASS
-                    )
-                        blurBackdrop
-                    else null
+                backdrop = if (blurActive || LocalTopAppBarStyle.current == AppSettings.TopAppBarStyle.GLASS) blurBackdrop else null
             ) {
                 AdaptiveTopAppBar(
                     title = stringResource(R.string.about_title),
                     compact = true,
                     scrollBehavior = topAppBarScrollBehavior,
-                    color =
-                        if (blurActive) Color.Transparent
-                        else colorScheme.surface.copy(alpha = if (collapsed) 1f else 0f),
+                    color = if (blurActive) Color.Transparent else colorScheme.surface.copy(alpha = if (collapsed) 1f else 0f),
                     titleColor = colorScheme.onSurface.copy(alpha = scrollProgress),
                     titleAlpha = { scrollProgress },
                     defaultWindowInsetsPadding = false,
@@ -110,9 +101,7 @@ internal fun AboutScreen() {
             }
         }
     ) { innerPadding ->
-        Box(
-            modifier = if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier
-        ) {
+        Box(modifier = if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
             AboutContent(
                 padding =
                     PaddingValues(
@@ -161,8 +150,7 @@ private fun AboutContent(
             when (val state = updateState) {
                 AppUpdateChecker.State.Idle -> null to AppUpdateChecker.RELEASES_URL
                 AppUpdateChecker.State.Checking -> "..." to AppUpdateChecker.RELEASES_URL
-                is AppUpdateChecker.State.Ready ->
-                    state.release.latestVersion to state.release.htmlUrl
+                is AppUpdateChecker.State.Ready -> state.release.latestVersion to state.release.htmlUrl
                 is AppUpdateChecker.State.Error -> textAboutError to AppUpdateChecker.RELEASES_URL
             }
         }
@@ -183,12 +171,8 @@ private fun AboutContent(
                 val stage2TotalLength = versionCodeY - projectNameY
                 val versionCodeDelay = stage1TotalLength * 0.5f
                 versionCodeProgress =
-                    ((offset.toFloat() - versionCodeDelay) /
-                            (stage1TotalLength - versionCodeDelay).coerceAtLeast(1f))
-                        .coerceIn(0f, 1f)
-                projectNameProgress =
-                    ((offset.toFloat() - stage1TotalLength) / stage2TotalLength.coerceAtLeast(1f))
-                        .coerceIn(0f, 1f)
+                    ((offset.toFloat() - versionCodeDelay) / (stage1TotalLength - versionCodeDelay).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                projectNameProgress = ((offset.toFloat() - stage1TotalLength) / stage2TotalLength.coerceAtLeast(1f)).coerceIn(0f, 1f)
             }
             .collect {}
     }
@@ -370,9 +354,7 @@ private fun AboutContent(
             }
             item(key = "about") {
                 Column(
-                    modifier =
-                        Modifier.fillParentMaxHeight()
-                            .padding(bottom = padding.calculateBottomPadding()),
+                    modifier = Modifier.fillParentMaxHeight().padding(bottom = padding.calculateBottomPadding()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     AboutCard {
@@ -387,9 +369,7 @@ private fun AboutContent(
                             },
                             onClick = {
                                 haptic.contextClick()
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, AppUpdateChecker.REPO_URL.toUri())
-                                )
+                                context.startActivity(Intent(Intent.ACTION_VIEW, AppUpdateChecker.REPO_URL.toUri()))
                             },
                         )
                         ArrowPreference(

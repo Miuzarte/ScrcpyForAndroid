@@ -20,8 +20,7 @@ val MonetKeyColors: List<Pair<String, Color>> =
 
 val MonetKeyColorOptions: List<String> = listOf("Default") + MonetKeyColors.map { it.first }
 
-fun monetKeyColorFor(index: Int): Color? =
-    if (index <= 0) null else MonetKeyColors.getOrNull(index - 1)?.second
+fun monetKeyColorFor(index: Int): Color? = if (index <= 0) null else MonetKeyColors.getOrNull(index - 1)?.second
 
 fun AppSettings.Bundle.createThemeController(): ThemeController {
     val themeMode =
@@ -33,8 +32,7 @@ fun AppSettings.Bundle.createThemeController(): ThemeController {
     if (!monet) return ThemeController(colorSchemeMode = themeMode)
 
     val keyColor = monetKeyColorFor(monetSeedIndex)
-    val paletteStyle =
-        ThemePaletteStyle.entries.getOrNull(monetPaletteStyle) ?: ThemePaletteStyle.Content
+    val paletteStyle = ThemePaletteStyle.entries.getOrNull(monetPaletteStyle) ?: ThemePaletteStyle.Content
     val colorSpec = ThemeColorSpec.entries.getOrNull(monetColorSpec) ?: ThemeColorSpec.Spec2021
 
     return ThemeController(

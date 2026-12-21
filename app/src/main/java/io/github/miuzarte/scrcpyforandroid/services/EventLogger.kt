@@ -45,8 +45,8 @@ fun EventLogMessage.render(context: Context): String {
 /**
  * Global singleton for event logging.
  *
- * Manages event logs with timestamp formatting and automatic log rotation. Logs are stored in a
- * thread-safe SnapshotStateList for Compose integration.
+ * Manages event logs with timestamp formatting and automatic log rotation. Logs are stored in a thread-safe SnapshotStateList for Compose
+ * integration.
  */
 object EventLogger {
     private const val LOG_TAG = "EventLogger"
@@ -92,21 +92,13 @@ object EventLogger {
 
         // Log to Android logcat
         when (level) {
-            Log.ERROR ->
-                if (error != null) Log.e(LOG_TAG, logcatMessage, error)
-                else Log.e(LOG_TAG, logcatMessage)
+            Log.ERROR -> if (error != null) Log.e(LOG_TAG, logcatMessage, error) else Log.e(LOG_TAG, logcatMessage)
 
-            Log.WARN ->
-                if (error != null) Log.w(LOG_TAG, logcatMessage, error)
-                else Log.w(LOG_TAG, logcatMessage)
+            Log.WARN -> if (error != null) Log.w(LOG_TAG, logcatMessage, error) else Log.w(LOG_TAG, logcatMessage)
 
-            Log.DEBUG ->
-                if (error != null) Log.d(LOG_TAG, logcatMessage, error)
-                else Log.d(LOG_TAG, logcatMessage)
+            Log.DEBUG -> if (error != null) Log.d(LOG_TAG, logcatMessage, error) else Log.d(LOG_TAG, logcatMessage)
 
-            else ->
-                if (error != null) Log.i(LOG_TAG, logcatMessage, error)
-                else Log.i(LOG_TAG, logcatMessage)
+            else -> if (error != null) Log.i(LOG_TAG, logcatMessage, error) else Log.i(LOG_TAG, logcatMessage)
         }
     }
 

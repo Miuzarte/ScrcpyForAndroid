@@ -3,8 +3,7 @@ package io.github.miuzarte.scrcpyforandroid.constants
 import kotlin.math.abs
 
 /**
- * A generic preset class that holds a list of preset values and provides methods to find the index
- * of a value or its nearest match.
+ * A generic preset class that holds a list of preset values and provides methods to find the index of a value or its nearest match.
  *
  * @param T The type of preset values (typically Int)
  * @param values The list of preset values
@@ -21,10 +20,7 @@ class Preset<T : Comparable<T>>(val values: List<T>) {
 
     operator fun get(index: Int): T = values[index]
 
-    /**
-     * Find the index of the exact value or the nearest preset. For numeric types, finds the closest
-     * value by absolute difference.
-     */
+    /** Find the index of the exact value or the nearest preset. For numeric types, finds the closest value by absolute difference. */
     fun indexOfOrNearest(value: T): Int {
         val exact = values.indexOf(value)
         if (exact >= 0) return exact

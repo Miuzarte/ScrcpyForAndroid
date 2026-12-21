@@ -43,8 +43,7 @@ class UsbAdbTunnel(
         private const val MAX_USB_PACKET_SIZE = 16384
 
         // USB 权限 Action
-        private const val ACTION_USB_PERMISSION =
-            "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
+        private const val ACTION_USB_PERMISSION = "io.github.miuzarte.scrcpyforandroid.USB_PERMISSION"
 
         /** bulkTransfer 连续返回 0 的重试上限 */
         private const val MAX_ZERO_TRANSFER_RETRIES = 32
@@ -99,14 +98,10 @@ class UsbAdbTunnel(
             checkUsbPermission()
 
             // 2. 打开 USB 设备连接
-            usbConnection =
-                usbManager.openDevice(usbDevice)
-                    ?: throw IOException("Failed to open USB device: ${usbDevice.deviceName}")
+            usbConnection = usbManager.openDevice(usbDevice) ?: throw IOException("Failed to open USB device: ${usbDevice.deviceName}")
 
             // 3. 查找 ADB 接口
-            adbInterface =
-                findAdbInterface()
-                    ?: throw IOException("No ADB interface found on device ${usbDevice.deviceName}")
+            adbInterface = findAdbInterface() ?: throw IOException("No ADB interface found on device ${usbDevice.deviceName}")
 
             // 4. 声明接口
             if (!usbConnection!!.claimInterface(adbInterface, true)) {
@@ -165,9 +160,7 @@ class UsbAdbTunnel(
         usbManager.requestPermission(usbDevice, permissionIntent)
 
         // 等待权限结果
-        val granted =
-            permissionQueue.poll(10, TimeUnit.SECONDS)
-                ?: throw IOException("USB permission request timed out")
+        val granted = permissionQueue.poll(10, TimeUnit.SECONDS) ?: throw IOException("USB permission request timed out")
 
         if (!granted) {
             throw IOException("USB permission denied")
@@ -185,10 +178,8 @@ class UsbAdbTunnel(
                 override fun onReceive(context: Context, intent: Intent) {
                     if (ACTION_USB_PERMISSION == intent.action) {
                         synchronized(this@UsbAdbTunnel) {
-                            val device =
-                                intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
-                            val granted =
-                                intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+                            val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+                            val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
 
                             if (device?.deviceId == usbDevice.deviceId) {
                                 Log.d(
@@ -213,8 +204,7 @@ class UsbAdbTunnel(
     /**
      * 注册 USB 物理拔出接收器
      *
-     * 当用户拔下 OTG 线时, 系统发送 ACTION_USB_DEVICE_DETACHED 广播 此接收器检测到后立即设置 closed = true, 使 read 循环抛出异常,
-     * 从而触发完整的 ADB 断连流程
+     * 当用户拔下 OTG 线时, 系统发送 ACTION_USB_DEVICE_DETACHED 广播 此接收器检测到后立即设置 closed = true, 使 read 循环抛出异常, 从而触发完整的 ADB 断连流程
      */
     private fun registerDetachedReceiver() {
         if (detachedReceiver != null) return
