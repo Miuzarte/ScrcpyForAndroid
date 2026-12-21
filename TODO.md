@@ -2,7 +2,7 @@
 
 # TODO
 
-- 新的原创图标而非从 scrcpy 的图标派生
+- 重构虚拟按键, 允许增删改并自定义 KeyCode
 
 ## PARAMS
 

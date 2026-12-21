@@ -10,7 +10,7 @@
 
 从通过
 [ADB Wireless](https://developer.android.com/tools/adb?hl=zh-cn#connect-to-a-device-over-wi-fi)
-连接的 Android 设备镜像视频与音频，并允许使用触摸屏与键盘鼠标进行控制
+连接的 Android 设备镜像视频与音频，并允许使用触摸屏、键盘、鼠标与手柄进行控制
 
 不需要 root 权限，也无需在设备上安装应用程序
 
@@ -24,16 +24,16 @@
 ## 截图
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/00bf5e7c-2e37-4e99-976e-06a56232a628" height="300" alt="Devices" />
-  <img src="https://github.com/user-attachments/assets/a423cf0e-5514-423e-8daf-818add2b5558" height="300" alt="Recent Tasks" />
-  <img src="https://github.com/user-attachments/assets/f1271cc7-ce45-46d2-8a01-0f4a367c0e4a" height="300" alt="Streaming" />
-  <img src="https://github.com/user-attachments/assets/220fc973-f3b7-4bec-8733-95bbddf95a7a" height="300" alt="Scrcpy All Options" />
-  <img src="https://github.com/user-attachments/assets/6d4cff1b-1277-44e4-bcfa-18201738a703" height="300" alt="Terminal" />
-  <img src="https://github.com/user-attachments/assets/3e4edc6c-ddfc-478b-aa7d-aa797a9f0e74" height="300" alt="Files" />
-  <img src="https://github.com/user-attachments/assets/d3b29861-6e86-4301-9b1d-1f7836ad9b7e" height="300" alt="Settings" />
+  <img src="https://github.com/user-attachments/assets/b960b8b4-a359-4ce2-8db9-d30a2eecd4f4" height="300" alt="Devices" />
+  <img src="https://github.com/user-attachments/assets/109a0c43-98b0-49ac-8caa-cc86251392a6" height="300" alt="Paring" />
+  <img src="https://github.com/user-attachments/assets/aa4a4d09-fc4a-4604-b332-64ae2137b1af" height="300" alt="Streaming" />
+  <img src="https://github.com/user-attachments/assets/9387399b-deb4-4807-8136-52d4d5a009b6" height="300" alt="Recent Tasks" />
+  <img src="https://github.com/user-attachments/assets/fd1b6717-39fd-4f34-87d7-fdd52117f973" height="300" alt="Scrcpy All Options" />
+  <img src="https://github.com/user-attachments/assets/ca3ee7c1-5190-4ae8-bfb8-5dae6710c1b1" height="300" alt="Terminal" />
+  <img src="https://github.com/user-attachments/assets/8a33e56e-e2c3-44f9-948d-79c7f9765642" height="300" alt="Files" />
+  <img src="https://github.com/user-attachments/assets/6abf3e47-b15c-41c1-9549-35c05cf84e14" height="300" alt="Settings" />
   <img src="https://github.com/user-attachments/assets/f513b7ba-0389-4176-8382-c1a08c4eba99" height="300" alt="Multi Touch Test" />
   <img src="https://github.com/user-attachments/assets/7a50bd1f-8095-4269-8e58-88316d86e3d8" height="300" alt="Virtual Buttons Reorder" />
-  <img src="https://github.com/user-attachments/assets/448481df-c15b-4580-af96-141e9b56c41f" height="300" alt="About" />
 </p>
 <p align="center">
   <img src="https://github.com/user-attachments/assets/558bd1b1-15d2-47f8-bdc5-aac9cca689f5" height="180" alt="PiP" />
@@ -109,26 +109,29 @@
 0. 控制不了
    - [Genymobile/scrcpy/FAQ.md#control-issues](https://github.com/Genymobile/scrcpy/blob/master/FAQ.md#control-issues)
 
-1. 切到后台后 ADB 断连
+1. Is there English in the app?
+   - Yes
+
+2. 切到后台后 ADB 断连
    - 将国产 ROM 中的 `省电策略` 调整至 `无限制`
    - 将安卓原生设置中的 `允许后台使用` 启用并设置为 `无限制` (应用设置页中有入口)
 
-2. 虚拟屏不显示输入法 / 输入法显示在主屏幕
+3. 虚拟屏不显示输入法 / 输入法显示在主屏幕
    - 将 `--display-ime-policy` 设置为 `local`
    - 自行在悬浮球中拉起本机输入法
 
-3. 码率只能拉到 40Mbps 嫌低
+4. 码率只能拉到 40Mbps 嫌低
    - 每个 Slider 选项的标题都可以点开自己输入值
 
-4. 录制/下载的文件在哪
+5. 录制/下载的文件在哪
    - 视频录制: /sdcard/Movies/Scrcpy/
    - 音频录制: /sdcard/Music/Scrcpy/
    - 下载: /sdcard/Download/Scrcpy/
 
-5. 横屏模式对左撇子不太友好
+6. 横屏模式对左撇子不太友好
    - 右上角有按钮可以对调方向
 
-6. MIUI 虚拟屏没有桌面 / 虚拟屏白屏
+7. MIUI 虚拟屏没有桌面 / 虚拟屏白屏
    - 装个第三方桌面
 
 ## 构建
