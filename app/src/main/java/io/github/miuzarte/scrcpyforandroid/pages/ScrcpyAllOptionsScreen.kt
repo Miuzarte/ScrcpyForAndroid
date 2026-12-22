@@ -1359,24 +1359,22 @@ internal fun ScrcpyAllOptionsPage(
                     ScrcpyOptionsSection.DisplayExtras,
                 )
             )
-            if (soBundle.newDisplay.isNotBlank()) {
-                add(
-                    searchEntry(
-                        "vd_desktop_mode",
-                        R.string.scrcpyopt_vd_desktop_mode,
-                        "--vd-desktop-mode",
-                        ScrcpyOptionsSection.DisplayExtras,
-                    )
+            add(
+                searchEntry(
+                    "vd_desktop_mode",
+                    R.string.scrcpyopt_vd_desktop_mode,
+                    "--vd-desktop-mode",
+                    ScrcpyOptionsSection.DisplayExtras,
                 )
-                add(
-                    searchEntry(
-                        "vd_name",
-                        R.string.scrcpyopt_vd_name,
-                        "--vd-name",
-                        ScrcpyOptionsSection.DisplayExtras,
-                    )
+            )
+            add(
+                searchEntry(
+                    "vd_name",
+                    R.string.scrcpyopt_vd_name,
+                    "--vd-name",
+                    ScrcpyOptionsSection.DisplayExtras,
                 )
-            }
+            )
             add(
                 searchEntry(
                     "no_downsize_on_error",
@@ -2468,36 +2466,32 @@ internal fun ScrcpyAllOptionsPage(
                                     )
                             },
                         )
-                        AnimatedVisibility(soBundle.newDisplay.isNotBlank()) {
-                            Column {
-                                SwitchPreference(
-                                    title = stringResource(R.string.scrcpyopt_vd_desktop_mode),
-                                    modifier =
-                                        searchAnchorModifier(
-                                            searchRequester("vd_desktop_mode"),
-                                            searchState.highlightedEntryId == "vd_desktop_mode",
-                                        ),
-                                    summary = "--vd-desktop-mode",
-                                    checked = soBundle.vdDesktopMode,
-                                    enabled = soBundle.vdSystemDecorations,
-                                    onCheckedChange = {
-                                        soBundle = soBundle.copy(vdDesktopMode = it)
-                                    },
-                                )
-                                SuperTextField(
-                                    value = vdNameInput,
-                                    onValueChange = { vdNameInput = it },
-                                    onFocusLost = {
-                                        val name = vdNameInput.trim()
-                                        vdNameInput = name
-                                        soBundle = soBundle.copy(vdName = name)
-                                    },
-                                    label = "--vd-name",
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth().padding(all = UiSpacing.Large),
-                                )
-                            }
-                        }
+                        SwitchPreference(
+                            title = stringResource(R.string.scrcpyopt_vd_desktop_mode),
+                            modifier =
+                                searchAnchorModifier(
+                                    searchRequester("vd_desktop_mode"),
+                                    searchState.highlightedEntryId == "vd_desktop_mode",
+                                ),
+                            summary = "--vd-desktop-mode",
+                            checked = soBundle.vdDesktopMode,
+                            enabled = soBundle.vdSystemDecorations,
+                            onCheckedChange = {
+                                soBundle = soBundle.copy(vdDesktopMode = it)
+                            },
+                        )
+                        SuperTextField(
+                            value = vdNameInput,
+                            onValueChange = { vdNameInput = it },
+                            onFocusLost = {
+                                val name = vdNameInput.trim()
+                                vdNameInput = name
+                                soBundle = soBundle.copy(vdName = name)
+                            },
+                            label = "--vd-name",
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().padding(all = UiSpacing.Large),
+                        )
                         SwitchPreference(
                             title = stringResource(R.string.scrcpyopt_no_downsize_on_error),
                             modifier =
