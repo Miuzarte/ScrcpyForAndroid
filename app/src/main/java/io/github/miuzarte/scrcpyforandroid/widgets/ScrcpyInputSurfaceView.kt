@@ -1,13 +1,17 @@
 package io.github.miuzarte.scrcpyforandroid.widgets
 
 import android.content.Context
+import android.graphics.SurfaceTexture
 import android.text.InputType
 import android.util.AttributeSet
 import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.SurfaceView
+import android.view.TextureView
+import android.view.View
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -38,24 +42,21 @@ internal class ImeTextComposer {
     }
 }
 
-class ScrcpyInputSurfaceView
-@JvmOverloads
-constructor(
-    context: Context,
-    attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0,
-) : SurfaceView(context, attrs, defStyleAttr) {
-    interface InputCallbacks {
-        fun handleKeyEvent(event: KeyEvent): Boolean
+/** 视频 surface View 共用的输入与尺寸接口 */
+interface ScrcpyInputView {
+    var inputCallbacks: ScrcpyInputSurfaceView.InputCallbacks?
+    var onGamepadKeyEvent: ((KeyEvent) -> Boolean)?
+    var onGamepadMotionEvent: ((MotionEvent) -> Boolean)?
 
-        fun handleCommitText(text: CharSequence): Boolean
+    fun setCommitTextEnabled(enabled: Boolean)
 
-        fun handleDeleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean
-    }
+    fun setGamepadCaptureEnabled(enabled: Boolean)
 
-    var inputCallbacks: InputCallbacks? = null
+    fun setVideoSize(width: Int, height: Int)
+}
 
-    // Gamepad (SOURCE_GAMEPAD) key / generic-motion forwarding. Return true to consume.
+private class ScrcpyInputDelegate(private val view: View) {
+    var inputCallbacks: ScrcpyInputSurfaceView.InputCallbacks? = null
     var onGamepadKeyEvent: ((KeyEvent) -> Boolean)? = null
     var onGamepadMotionEvent: ((MotionEvent) -> Boolean)? = null
 
@@ -67,18 +68,18 @@ constructor(
         updateFocusability()
         val focused =
             when {
-                enabled -> requestFocus()
+                enabled -> view.requestFocus()
                 !gamepadCaptureEnabled -> {
-                    clearFocus()
+                    view.clearFocus()
                     false
                 }
 
                 else -> false
             }
-        val inputMethodManager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        val inputMethodManager = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         if (enabled) {
             // 手柄捕获可能已提前聚焦 View, 此时必须重启输入才会重新创建 InputConnection
-            inputMethodManager?.restartInput(this)
+            inputMethodManager?.restartInput(view)
         }
         Log.d(
             IME_LOG_TAG,
@@ -92,16 +93,14 @@ constructor(
     fun setGamepadCaptureEnabled(enabled: Boolean) {
         gamepadCaptureEnabled = enabled
         updateFocusability()
-        if (enabled) requestFocus() else if (!commitTextEnabled) clearFocus()
+        if (enabled) view.requestFocus() else if (!commitTextEnabled) view.clearFocus()
     }
+
+    fun isTextEditorEnabled(): Boolean = commitTextEnabled
 
     private fun updateFocusability() {
-        isFocusable = commitTextEnabled || gamepadCaptureEnabled
-        isFocusableInTouchMode = commitTextEnabled || gamepadCaptureEnabled
-    }
-
-    override fun onCheckIsTextEditor(): Boolean {
-        return commitTextEnabled || super.onCheckIsTextEditor()
+        view.isFocusable = commitTextEnabled || gamepadCaptureEnabled
+        view.isFocusableInTouchMode = commitTextEnabled || gamepadCaptureEnabled
     }
 
     /**
@@ -116,49 +115,42 @@ constructor(
         return device.supportsSource(InputDevice.SOURCE_GAMEPAD) || device.supportsSource(InputDevice.SOURCE_JOYSTICK)
     }
 
-    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
-        if (isGameController(event.deviceId)) {
-            // Consume all controller motion events (sticks/triggers/d-pad) so they
-            // never fall through to the normal keyboard/mouse motion path.
-            onGamepadMotionEvent?.invoke(event)
-            return true
-        }
-        return super.onGenericMotionEvent(event)
+    fun handleGenericMotionEvent(event: MotionEvent): Boolean {
+        if (!isGameController(event.deviceId)) return false
+        // Consume all controller motion events (sticks/triggers/d-pad) so they
+        // never fall through to the normal keyboard/mouse motion path.
+        onGamepadMotionEvent?.invoke(event)
+        return true
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (isGameController(event.deviceId)) {
-            // Consume all controller key events (including DPAD and any unmapped
-            // buttons) so they are forwarded as gamepad input instead of being
-            // injected as keyboard keys.
-            onGamepadKeyEvent?.invoke(event)
-            return true
-        }
-        return super.onKeyDown(keyCode, event)
+    fun handleKeyDown(event: KeyEvent): Boolean {
+        if (!isGameController(event.deviceId)) return false
+        // Consume all controller key events (including DPAD and any unmapped
+        // buttons) so they are forwarded as gamepad input instead of being
+        // injected as keyboard keys.
+        onGamepadKeyEvent?.invoke(event)
+        return true
     }
 
-    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (isGameController(event.deviceId)) {
-            onGamepadKeyEvent?.invoke(event)
-            return true
-        }
-        return super.onKeyUp(keyCode, event)
+    fun handleKeyUp(event: KeyEvent): Boolean {
+        if (!isGameController(event.deviceId)) return false
+        onGamepadKeyEvent?.invoke(event)
+        return true
     }
 
-    override fun onKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
+    fun handleKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
         if (isGameController(event.deviceId)) {
             onGamepadKeyEvent?.invoke(event)
             return true
         }
-        if (keyCode == KeyEvent.KEYCODE_BACK) return super.onKeyPreIme(keyCode, event)
-        if (inputCallbacks?.handleKeyEvent(event) == true) return true
-        return super.onKeyPreIme(keyCode, event)
+        if (keyCode == KeyEvent.KEYCODE_BACK) return false
+        return inputCallbacks?.handleKeyEvent(event) == true
     }
 
-    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+    fun createInputConnection(outAttrs: EditorInfo): InputConnection? {
         if (!commitTextEnabled) {
             Log.d(IME_LOG_TAG, "onCreateInputConnection: text input disabled")
-            return super.onCreateInputConnection(outAttrs)
+            return null
         }
 
         outAttrs.inputType = InputType.TYPE_CLASS_TEXT
@@ -168,7 +160,7 @@ constructor(
             "onCreateInputConnection: returning custom connection " + "inputType=${outAttrs.inputType} imeOptions=${outAttrs.imeOptions}",
         )
         val composer = ImeTextComposer()
-        return object : BaseInputConnection(this, false) {
+        return object : BaseInputConnection(view, false) {
             override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
                 val pendingBefore = composer.pendingLength
                 val committed = composer.commitText(text)
@@ -233,5 +225,171 @@ constructor(
                 return super.sendKeyEvent(event)
             }
         }
+    }
+}
+
+class ScrcpyInputSurfaceView
+@JvmOverloads
+constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : SurfaceView(context, attrs, defStyleAttr), ScrcpyInputView {
+    interface InputCallbacks {
+        fun handleKeyEvent(event: KeyEvent): Boolean
+
+        fun handleCommitText(text: CharSequence): Boolean
+
+        fun handleDeleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean
+    }
+
+    private val input = ScrcpyInputDelegate(this)
+
+    override var inputCallbacks: InputCallbacks?
+        get() = input.inputCallbacks
+        set(value) {
+            input.inputCallbacks = value
+        }
+
+    // Gamepad (SOURCE_GAMEPAD) key / generic-motion forwarding. Return true to consume.
+    override var onGamepadKeyEvent: ((KeyEvent) -> Boolean)?
+        get() = input.onGamepadKeyEvent
+        set(value) {
+            input.onGamepadKeyEvent = value
+        }
+
+    override var onGamepadMotionEvent: ((MotionEvent) -> Boolean)?
+        get() = input.onGamepadMotionEvent
+        set(value) {
+            input.onGamepadMotionEvent = value
+        }
+
+    override fun setCommitTextEnabled(enabled: Boolean) {
+        input.setCommitTextEnabled(enabled)
+    }
+
+    override fun setGamepadCaptureEnabled(enabled: Boolean) {
+        input.setGamepadCaptureEnabled(enabled)
+    }
+
+    override fun setVideoSize(width: Int, height: Int) {
+        holder.setFixedSize(width, height)
+    }
+
+    override fun onCheckIsTextEditor(): Boolean {
+        return input.isTextEditorEnabled() || super.onCheckIsTextEditor()
+    }
+
+    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        return input.handleGenericMotionEvent(event) || super.onGenericMotionEvent(event)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        return input.handleKeyDown(event) || super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        return input.handleKeyUp(event) || super.onKeyUp(keyCode, event)
+    }
+
+    override fun onKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
+        return input.handleKeyPreIme(keyCode, event) || super.onKeyPreIme(keyCode, event)
+    }
+
+    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+        return input.createInputConnection(outAttrs) ?: super.onCreateInputConnection(outAttrs)
+    }
+}
+
+/** 参与 Compose 绘制与 backdrop 录制的预览视频 View */
+class ScrcpyInputTextureView
+@JvmOverloads
+constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : TextureView(context, attrs, defStyleAttr), ScrcpyInputView {
+    private val input = ScrcpyInputDelegate(this)
+    private var textureSurface: Surface? = null
+
+    var onSurfaceAvailable: ((Surface, Int, Int) -> Unit)? = null
+    var onSurfaceDestroyed: (() -> Unit)? = null
+
+    init {
+        surfaceTextureListener =
+            object : SurfaceTextureListener {
+                override fun onSurfaceTextureAvailable(surfaceTexture: SurfaceTexture, width: Int, height: Int) {
+                    val newSurface = Surface(surfaceTexture)
+                    textureSurface = newSurface
+                    onSurfaceAvailable?.invoke(newSurface, width, height)
+                }
+
+                override fun onSurfaceTextureSizeChanged(surfaceTexture: SurfaceTexture, width: Int, height: Int) {
+                    textureSurface?.let { surface -> onSurfaceAvailable?.invoke(surface, width, height) }
+                }
+
+                override fun onSurfaceTextureDestroyed(surfaceTexture: SurfaceTexture): Boolean {
+                    onSurfaceDestroyed?.invoke()
+                    textureSurface?.release()
+                    textureSurface = null
+                    return true
+                }
+
+                override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture) = Unit
+            }
+    }
+
+    override var inputCallbacks: ScrcpyInputSurfaceView.InputCallbacks?
+        get() = input.inputCallbacks
+        set(value) {
+            input.inputCallbacks = value
+        }
+
+    override var onGamepadKeyEvent: ((KeyEvent) -> Boolean)?
+        get() = input.onGamepadKeyEvent
+        set(value) {
+            input.onGamepadKeyEvent = value
+        }
+
+    override var onGamepadMotionEvent: ((MotionEvent) -> Boolean)?
+        get() = input.onGamepadMotionEvent
+        set(value) {
+            input.onGamepadMotionEvent = value
+        }
+
+    override fun setCommitTextEnabled(enabled: Boolean) {
+        input.setCommitTextEnabled(enabled)
+    }
+
+    override fun setGamepadCaptureEnabled(enabled: Boolean) {
+        input.setGamepadCaptureEnabled(enabled)
+    }
+
+    override fun setVideoSize(width: Int, height: Int) {
+        // TextureView 的缓冲区尺寸跟随 View 尺寸, 由 SurfaceTexture 回调上报
+    }
+
+    override fun onCheckIsTextEditor(): Boolean {
+        return input.isTextEditorEnabled() || super.onCheckIsTextEditor()
+    }
+
+    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        return input.handleGenericMotionEvent(event) || super.onGenericMotionEvent(event)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        return input.handleKeyDown(event) || super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        return input.handleKeyUp(event) || super.onKeyUp(keyCode, event)
+    }
+
+    override fun onKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
+        return input.handleKeyPreIme(keyCode, event) || super.onKeyPreIme(keyCode, event)
+    }
+
+    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+        return input.createInputConnection(outAttrs) ?: super.onCreateInputConnection(outAttrs)
     }
 }

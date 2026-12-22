@@ -18,6 +18,7 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 val LocalEnableBlur = staticCompositionLocalOf { true }
+val LocalPreviewTextureView = staticCompositionLocalOf { false }
 val LocalTopAppBarStyle = staticCompositionLocalOf { AppSettings.TopAppBarStyle.GLASS }
 val LocalTopAppBarBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 val LocalPageBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }

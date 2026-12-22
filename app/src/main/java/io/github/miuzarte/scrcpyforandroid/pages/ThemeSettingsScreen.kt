@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
+import io.github.miuzarte.scrcpyforandroid.scaffolds.GlassTextDropdownPreference
 import io.github.miuzarte.scrcpyforandroid.scaffolds.LazyColumn
 import io.github.miuzarte.scrcpyforandroid.scaffolds.SectionSmallTitle
 import io.github.miuzarte.scrcpyforandroid.storage.Settings
@@ -63,6 +64,12 @@ private val topAppBarStyleOptions =
     listOf(
         R.string.pref_top_bar_style_original,
         R.string.pref_top_bar_style_glass,
+    )
+private val fullscreenBlurFixOptions =
+    listOf(
+        R.string.pref_fullscreen_blur_fix_disabled to R.string.pref_summary_fullscreen_blur_fix_disabled,
+        R.string.pref_fullscreen_blur_fix_temporary to R.string.pref_summary_fullscreen_blur_fix_temporary,
+        R.string.pref_fullscreen_blur_fix_enabled to R.string.pref_summary_fullscreen_blur_fix_enabled,
     )
 
 @Composable
@@ -284,15 +291,65 @@ internal fun ThemeSettingsScreen() {
                             )
                             // miuix 的模糊依赖 RuntimeShader 和 RenderEffect, 低版本没有完整实现, 不显示该设置;
                             // rememberBlurBackdrop 在组合处回退
-                            if (blurSupported) {
-                                SwitchPreference(
-                                    title = stringResource(R.string.pref_title_blur),
-                                    summary = stringResource(R.string.pref_summary_blur),
-                                    checked = asBundle.blur,
-                                    onCheckedChange = {
-                                        asBundle = asBundle.copy(blur = it)
-                                    },
-                                )
+                            AnimatedVisibility(visible = blurSupported) {
+                                Column {
+                                    SwitchPreference(
+                                        title = stringResource(R.string.pref_title_blur),
+                                        summary = stringResource(R.string.pref_summary_blur),
+                                        checked = asBundle.blur,
+                                        onCheckedChange = {
+                                            asBundle = asBundle.copy(blur = it)
+                                        },
+                                    )
+                                    AnimatedVisibility(visible = asBundle.blur) {
+                                        Column {
+                                            SwitchPreference(
+                                                title = stringResource(R.string.pref_title_preview_blur_fix),
+                                                summary = stringResource(R.string.pref_summary_preview_blur_fix),
+                                                checked = asBundle.previewBlurFix,
+                                                onCheckedChange = {
+                                                    asBundle = asBundle.copy(previewBlurFix = it)
+                                                },
+                                            )
+                                            SwitchPreference(
+                                                title = stringResource(R.string.pref_title_fullscreen_component_blur),
+                                                summary = stringResource(R.string.pref_summary_fullscreen_component_blur),
+                                                checked = asBundle.fullscreenComponentBlur,
+                                                onCheckedChange = {
+                                                    asBundle = asBundle.copy(fullscreenComponentBlur = it)
+                                                },
+                                            )
+                                            AnimatedVisibility(visible = asBundle.fullscreenComponentBlur) {
+                                                Column {
+                                                    val fullscreenBlurFixIndex =
+                                                        asBundle.fullscreenBlurFixMode.coerceIn(
+                                                            0,
+                                                            fullscreenBlurFixOptions.lastIndex,
+                                                        )
+                                                    val fullscreenBlurFixEntry =
+                                                        DropdownEntry(
+                                                            fullscreenBlurFixOptions.mapIndexed { index, (titleResId, summaryResId) ->
+                                                                DropdownItem(
+                                                                    text = stringResource(titleResId),
+                                                                    summary = stringResource(summaryResId),
+                                                                    selected = index == fullscreenBlurFixIndex,
+                                                                    onClick = {
+                                                                        asBundle = asBundle.copy(fullscreenBlurFixMode = index)
+                                                                    },
+                                                                )
+                                                            }
+                                                        )
+                                                    GlassTextDropdownPreference(
+                                                        title = stringResource(R.string.pref_title_fullscreen_blur_fix),
+                                                        summary = stringResource(R.string.pref_summary_fullscreen_blur_fix),
+                                                        entries = listOf(fullscreenBlurFixEntry),
+                                                        backdrop = blurBackdrop,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             val topAppBarStyleIndex =
                                 asBundle.topAppBarStyle.coerceIn(

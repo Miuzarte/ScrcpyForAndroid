@@ -14,6 +14,7 @@ import io.github.miuzarte.scrcpyforandroid.services.AppRuntime
 import io.github.miuzarte.scrcpyforandroid.services.LocalSnackbarController
 import io.github.miuzarte.scrcpyforandroid.services.SnackbarController
 import io.github.miuzarte.scrcpyforandroid.storage.Storage
+import io.github.miuzarte.scrcpyforandroid.ui.LocalEnableBlur
 import io.github.miuzarte.scrcpyforandroid.ui.createThemeController
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -106,7 +107,10 @@ fun StreamScreen(activity: StreamActivity) {
     }
 
     MiuixTheme(controller = themeController) {
-        CompositionLocalProvider(LocalSnackbarController provides snackbarController) {
+        CompositionLocalProvider(
+            LocalSnackbarController provides snackbarController,
+            LocalEnableBlur provides (asBundle.blur && asBundle.fullscreenComponentBlur),
+        ) {
             FullscreenControlRoute(
                 scrcpy = scrcpy,
                 onBack = activity::finish,

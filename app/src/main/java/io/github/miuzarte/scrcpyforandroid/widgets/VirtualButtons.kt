@@ -1,6 +1,7 @@
 package io.github.miuzarte.scrcpyforandroid.widgets
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -9,22 +10,26 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.UiAndroidKeycodes
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
+import io.github.miuzarte.scrcpyforandroid.scaffolds.GlassCascadingPopup
 import io.github.miuzarte.scrcpyforandroid.storage.AppSettings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.appSettings
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPreviewTextureView
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
 import kotlin.ranges.coerceAtLeast
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.*
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.GridView
@@ -48,7 +54,6 @@ import top.yukonga.miuix.kmp.icon.symbol.ScreenCapture
 import top.yukonga.miuix.kmp.icon.symbol.VolumeOff
 import top.yukonga.miuix.kmp.icon.symbol.VolumeUp
 import top.yukonga.miuix.kmp.icon.symbol.ZoomOut
-import top.yukonga.miuix.kmp.overlay.OverlayCascadingListPopup
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
@@ -536,7 +541,13 @@ class VirtualButtonBar(
             horizontalArrangement = Arrangement.spacedBy(UiSpacing.Medium),
         ) {
             visibleActions.forEach { action ->
-                Box(modifier = Modifier.weight(1f)) {
+                var actionBounds by remember(action.id) { mutableStateOf(Rect.Zero) }
+                Box(
+                    modifier =
+                        Modifier.weight(1f).onGloballyPositioned { coordinates ->
+                            actionBounds = coordinates.boundsInWindow()
+                        }
+                ) {
                     PreviewActionButton(
                         action = action,
                         enabled = enabled,
@@ -546,7 +557,8 @@ class VirtualButtonBar(
                     PreviewActionPopups(
                         state = popups,
                         visibleAction = action,
-                        popupBottomPadding = popupBottomPadding,
+                        anchorBounds = actionBounds,
+                        backdrop = if (LocalPreviewTextureView.current) LocalPageBackdrop.current else null,
                     )
                 }
             }
@@ -593,16 +605,17 @@ class VirtualButtonBar(
     private fun PreviewActionPopups(
         state: ActionPopups<PopupSlot>,
         visibleAction: VirtualButtonAction,
-        popupBottomPadding: Dp,
+        anchorBounds: Rect,
+        backdrop: Backdrop?,
     ) {
         if (visibleAction == VirtualButtonAction.MORE) {
             ActionCascadingPopup(
                 show = state.isOpen(state.menuSlot),
                 entries = state.entries,
+                anchorBounds = anchorBounds,
+                backdrop = backdrop,
                 onDismissRequest = state::close,
-                alignment = PopupPositionProvider.Align.TopEnd,
                 renderInRootScaffold = false,
-                popupBottomPadding = popupBottomPadding,
             )
         }
         val passwordSlot = state.passwordSlot
@@ -611,10 +624,10 @@ class VirtualButtonBar(
             ActionCascadingPopup(
                 show = state.isOpen(passwordSlot),
                 entries = passwordEntry(passwordChildren),
+                anchorBounds = anchorBounds,
+                backdrop = backdrop,
                 onDismissRequest = state::close,
-                alignment = PopupPositionProvider.Align.TopEnd,
                 renderInRootScaffold = false,
-                popupBottomPadding = popupBottomPadding,
             )
         }
     }
@@ -627,8 +640,22 @@ class VirtualButtonBar(
         reverseOrder: Boolean = false,
         thickness: Dp = 16.dp,
         passwordChildren: List<DropdownItem>? = null,
+        onPopupVisibleChanged: ((Boolean) -> Unit)? = null,
     ) {
         val popups = rememberActionPopups(passwordChildren, onAction)
+        val popupVisible = popups.isOpen(popups.menuSlot) || popups.passwordSlot?.let { popups.isOpen(it) } == true
+        val currentOnPopupVisibleChanged by rememberUpdatedState(onPopupVisibleChanged)
+        LaunchedEffect(popupVisible) {
+            if (popupVisible) currentOnPopupVisibleChanged?.invoke(true)
+        }
+        DisposableEffect(Unit) {
+            onDispose { currentOnPopupVisibleChanged?.invoke(false) }
+        }
+        val onPopupDismissFinished: () -> Unit = {
+            if (!popups.isOpen(popups.menuSlot) && popups.passwordSlot?.let { popups.isOpen(it) } != true) {
+                currentOnPopupVisibleChanged?.invoke(false)
+            }
+        }
 
         val isVertical = dock == FullscreenDock.LEFT || dock == FullscreenDock.RIGHT
         val visibleActions = if (reverseOrder) outside.asReversed() else outside
@@ -644,7 +671,7 @@ class VirtualButtonBar(
             ) {
                 val itemModifier = Modifier.weight(1f)
                 visibleActions.forEach {
-                    FullscreenAction(it, thickness, itemModifier, buttonModifier, popups)
+                    FullscreenAction(it, thickness, itemModifier, buttonModifier, popups, onPopupDismissFinished)
                 }
             }
         else
@@ -654,7 +681,7 @@ class VirtualButtonBar(
             ) {
                 val itemModifier = Modifier.weight(1f)
                 visibleActions.forEach {
-                    FullscreenAction(it, thickness, itemModifier, buttonModifier, popups)
+                    FullscreenAction(it, thickness, itemModifier, buttonModifier, popups, onPopupDismissFinished)
                 }
             }
     }
@@ -668,9 +695,16 @@ class VirtualButtonBar(
         itemModifier: Modifier,
         buttonModifier: Modifier,
         popups: ActionPopups<PopupSlot>,
+        onPopupDismissFinished: () -> Unit,
     ) {
         val haptic = LocalHapticFeedback.current
-        Box(modifier = itemModifier) {
+        var actionBounds by remember { mutableStateOf(Rect.Zero) }
+        Box(
+            modifier =
+                itemModifier.onGloballyPositioned { coordinates ->
+                    actionBounds = coordinates.boundsInWindow()
+                }
+        ) {
             Button(
                 onClick = {
                     haptic.contextClick()
@@ -693,7 +727,10 @@ class VirtualButtonBar(
                 ActionCascadingPopup(
                     show = popups.isOpen(popups.menuSlot),
                     entries = popups.entries,
+                    anchorBounds = actionBounds,
+                    backdrop = LocalPageBackdrop.current,
                     onDismissRequest = popups::close,
+                    onDismissFinished = onPopupDismissFinished,
                 )
             }
             val passwordSlot = popups.passwordSlot
@@ -702,7 +739,10 @@ class VirtualButtonBar(
                 ActionCascadingPopup(
                     show = popups.isOpen(passwordSlot),
                     entries = passwordEntry(passwordChildren),
+                    anchorBounds = actionBounds,
+                    backdrop = LocalPageBackdrop.current,
                     onDismissRequest = popups::close,
+                    onDismissFinished = onPopupDismissFinished,
                 )
             }
         }
@@ -720,6 +760,7 @@ class VirtualButtonBar(
         onAction: suspend (VirtualButtonAction) -> Unit,
         modifier: Modifier = Modifier,
         passwordChildren: List<DropdownItem>? = null,
+        onPopupVisibleChanged: ((Boolean) -> Unit)? = null,
     ) {
         val popups =
             rememberActionPopups(
@@ -727,6 +768,23 @@ class VirtualButtonBar(
                 onAction = onAction,
                 menuSlot = PopupSlot.Ball,
                 passwordSlot = null,
+            )
+        val popupVisible = popups.isOpen(popups.menuSlot)
+        var popupShown by remember { mutableStateOf(false) }
+        val currentOnPopupVisibleChanged by rememberUpdatedState(onPopupVisibleChanged)
+        LaunchedEffect(popupVisible) {
+            if (popupVisible) {
+                popupShown = true
+                currentOnPopupVisibleChanged?.invoke(true)
+            }
+        }
+        DisposableEffect(Unit) {
+            onDispose { currentOnPopupVisibleChanged?.invoke(false) }
+        }
+        val ballAlpha by
+            animateFloatAsState(
+                targetValue = if (popupShown) 0f else 1f,
+                label = "floatingBallPopupAlpha",
             )
 
         val taskScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
@@ -766,12 +824,15 @@ class VirtualButtonBar(
             val maxY = (maxHeight - ballSize).coerceAtLeast(0.dp)
             val currentX = maxX * offsetXFraction.coerceIn(0f, 1f)
             val currentY = maxY * offsetYFraction.coerceIn(0f, 1f)
-            val popupAlignment = if (offsetXFraction > 0.5f) PopupPositionProvider.Align.TopEnd else PopupPositionProvider.Align.TopStart
+            var ballBounds by remember { mutableStateOf(Rect.Zero) }
 
             Box(
                 modifier =
                     Modifier.offset { IntOffset(currentX.roundToPx(), currentY.roundToPx()) }
                         .size(ballSize)
+                        .onGloballyPositioned { coordinates ->
+                            ballBounds = coordinates.boundsInWindow()
+                        }
                         .pointerInput(maxX, maxY) {
                             var dragStartXFraction = offsetXFraction
                             var dragStartYFraction = offsetYFraction
@@ -802,6 +863,7 @@ class VirtualButtonBar(
                         }
             ) {
                 FloatingBallButton(
+                    modifier = Modifier.graphicsLayer { alpha = ballAlpha },
                     ballSize = ballSize,
                     backgroundAlpha = (asBundleShared.fullscreenFloatingButtonBackgroundAlphaPercent / 100f).coerceIn(0.1f, 1f),
                     ringAlpha =
@@ -814,10 +876,17 @@ class VirtualButtonBar(
                 )
 
                 ActionCascadingPopup(
-                    show = popups.isOpen(popups.menuSlot),
+                    show = popupVisible,
                     entries = popups.entries,
+                    anchorBounds = ballBounds,
+                    backdrop = LocalPageBackdrop.current,
                     onDismissRequest = popups::close,
-                    alignment = popupAlignment,
+                    onDismissFinished = {
+                        popupShown = false
+                        if (!popups.isOpen(popups.menuSlot)) {
+                            currentOnPopupVisibleChanged?.invoke(false)
+                        }
+                    },
                 )
             }
         }
@@ -829,12 +898,13 @@ class VirtualButtonBar(
         backgroundAlpha: Float,
         ringAlpha: Float,
         onClick: () -> Unit,
+        modifier: Modifier = Modifier,
     ) {
         val haptic = LocalHapticFeedback.current
         val ringSize = ballSize / 2
         val ringWidth = ballSize / 24
         Button(
-            modifier = Modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize(),
             onClick = {
                 haptic.contextClick()
                 onClick()
@@ -868,57 +938,20 @@ class VirtualButtonBar(
     private fun ActionCascadingPopup(
         show: Boolean,
         entries: List<DropdownEntry>,
+        anchorBounds: Rect,
+        backdrop: Backdrop?,
         onDismissRequest: () -> Unit,
-        alignment: PopupPositionProvider.Align = PopupPositionProvider.Align.TopEnd,
+        onDismissFinished: (() -> Unit)? = null,
         renderInRootScaffold: Boolean = true,
-        popupBottomPadding: Dp = 0.dp,
     ) {
-        OverlayCascadingListPopup(
+        GlassCascadingPopup(
             show = show,
             entries = entries,
+            anchorBounds = anchorBounds,
+            backdrop = backdrop,
             onDismissRequest = onDismissRequest,
-            popupPositionProvider =
-                if (popupBottomPadding > 0.dp) {
-                    rememberBottomSafeContextMenuPositionProvider(popupBottomPadding)
-                } else {
-                    ListPopupDefaults.ContextMenuPositionProvider
-                },
-            alignment = alignment,
+            onDismissFinished = onDismissFinished,
             renderInRootScaffold = renderInRootScaffold,
-            enableWindowDim = false,
         )
-    }
-
-    @Composable
-    private fun rememberBottomSafeContextMenuPositionProvider(bottomPadding: Dp): PopupPositionProvider =
-        remember(bottomPadding) {
-            if (bottomPadding <= 0.dp) {
-                ListPopupDefaults.ContextMenuPositionProvider
-            } else {
-                BottomSafeContextMenuPositionProvider(bottomPadding)
-            }
-        }
-
-    private class BottomSafeContextMenuPositionProvider(private val bottomPadding: Dp) : PopupPositionProvider {
-        private val delegate = ListPopupDefaults.ContextMenuPositionProvider
-
-        override fun calculatePosition(
-            anchorBounds: IntRect,
-            windowBounds: IntRect,
-            layoutDirection: LayoutDirection,
-            popupContentSize: IntSize,
-            popupMargin: IntRect,
-            alignment: PopupPositionProvider.Align,
-        ): IntOffset =
-            delegate.calculatePosition(
-                anchorBounds = anchorBounds,
-                windowBounds = windowBounds,
-                layoutDirection = layoutDirection,
-                popupContentSize = popupContentSize,
-                popupMargin = popupMargin,
-                alignment = alignment,
-            )
-
-        override fun getMargins(): PaddingValues = PaddingValues(bottom = bottomPadding)
     }
 }

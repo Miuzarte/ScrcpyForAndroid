@@ -42,12 +42,16 @@ import io.github.miuzarte.scrcpyforandroid.services.LocalSnackbarController
 import io.github.miuzarte.scrcpyforandroid.storage.AppSettings
 import io.github.miuzarte.scrcpyforandroid.storage.Settings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.appSettings
+import io.github.miuzarte.scrcpyforandroid.ui.LocalEnableBlur
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
+import io.github.miuzarte.scrcpyforandroid.ui.rememberBlurBackdrop
 import io.github.miuzarte.scrcpyforandroid.util.Debouncer
 import io.github.miuzarte.scrcpyforandroid.widgets.*
 import kotlinx.coroutines.*
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 
 @SuppressLint("NewApi")
 @Composable
@@ -231,6 +235,27 @@ fun FullscreenControlScreen(
     var showRecentTasksSheet by rememberSaveable { mutableStateOf(false) }
     var showAllAppsSheet by rememberSaveable { mutableStateOf(false) }
     var imeRequestToken by rememberSaveable { mutableIntStateOf(0) }
+    var dockPopupVisible by remember { mutableStateOf(false) }
+    var floatingBallPopupVisible by remember { mutableStateOf(false) }
+    val fullscreenComponentBlur = LocalEnableBlur.current
+    val useTextureViewForFullscreen =
+        !isInPip &&
+            fullscreenComponentBlur &&
+            when (asBundle.fullscreenBlurFixMode) {
+                AppSettings.FullscreenBlurFixMode.TEMPORARY -> dockPopupVisible || floatingBallPopupVisible
+                AppSettings.FullscreenBlurFixMode.ENABLED -> true
+                else -> false
+            }
+    val fullscreenBackdrop = rememberBlurBackdrop(fullscreenComponentBlur)
+
+    LaunchedEffect(isInPip, asBundle.showFullscreenVirtualButtons, asBundle.showFullscreenFloatingButton) {
+        if (isInPip || !asBundle.showFullscreenVirtualButtons) {
+            dockPopupVisible = false
+        }
+        if (isInPip || !asBundle.showFullscreenFloatingButton) {
+            floatingBallPopupVisible = false
+        }
+    }
 
     DisposableEffect(activity) {
         val window = activity?.window
@@ -425,126 +450,142 @@ fun FullscreenControlScreen(
     // 虚拟按钮级联菜单二级的密码列表; 无法拉起验证时这里只会给出不可点击的提示项
     val passwordPickerEntries = rememberPasswordPickerEntries()
 
-    Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarController.hostState) },
-    ) { contentPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
-            val session = currentSession ?: return@Box
-            FullscreenControlPage(
-                scrcpy = scrcpy,
-                session = session,
-                onDismiss = onBack,
-                showDebugInfo = fullscreenDebugInfo && !isInPip,
-                currentFps = currentFps,
-                gamepadDeviceName = asBundle.gamepadDeviceName.ifBlank { GamepadHid.NAME },
-                imeRequestToken = imeRequestToken,
-                enableBackHandler = false,
-                interactive = !isInPip,
-                onVideoBoundsInWindowChanged = onVideoBoundsInWindowChanged,
-                onImeCommitText = ::commitImeText,
-                onInjectTouch = { action, pointerId, x, y, pressure, actionButton, buttons ->
-                    withContext(Dispatchers.IO) {
-                        scrcpy.injectTouch(
-                            action = action,
-                            pointerId = pointerId,
-                            x = x,
-                            y = y,
-                            screenWidth = session.width,
-                            screenHeight = session.height,
-                            pressure = pressure,
-                            actionButton = actionButton,
-                            buttons = buttons,
-                        )
-                    }
-                },
-                onBackOrScreenOn = { action ->
-                    withContext(Dispatchers.IO) { scrcpy.pressBackOrTurnScreenOn(action) }
-                },
-            )
-
-            if (showFullscreenVirtualButtons && !isInPip) {
-                bar.Fullscreen(
-                    modifier =
-                        Modifier.align(
-                            when (fullscreenVirtualButtonDock) {
-                                VirtualButtonBar.FullscreenDock.TOP -> Alignment.TopCenter
-                                VirtualButtonBar.FullscreenDock.BOTTOM -> Alignment.BottomCenter
-                                VirtualButtonBar.FullscreenDock.LEFT -> Alignment.CenterStart
-                                VirtualButtonBar.FullscreenDock.RIGHT -> Alignment.CenterEnd
+    CompositionLocalProvider(LocalPageBackdrop provides fullscreenBackdrop) {
+        Scaffold(
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = { SnackbarHost(snackbarController.hostState) },
+        ) { contentPadding ->
+            Box(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .padding(contentPadding)
+                        .then(
+                            if (fullscreenBackdrop != null) {
+                                Modifier.layerBackdrop(fullscreenBackdrop)
+                            } else {
+                                Modifier
                             }
-                        ),
-                    dock = fullscreenVirtualButtonDock,
-                    reverseOrder = fullscreenVirtualButtonReverseOrder,
-                    thickness = fullscreenVirtualButtonHeight,
-                    onAction = ::handleButtonAction,
-                    passwordChildren = passwordPickerEntries,
+                        )
+            ) {
+                val session = currentSession ?: return@Box
+                FullscreenControlPage(
+                    scrcpy = scrcpy,
+                    session = session,
+                    onDismiss = onBack,
+                    showDebugInfo = fullscreenDebugInfo && !isInPip,
+                    currentFps = currentFps,
+                    gamepadDeviceName = asBundle.gamepadDeviceName.ifBlank { GamepadHid.NAME },
+                    imeRequestToken = imeRequestToken,
+                    enableBackHandler = false,
+                    interactive = !isInPip,
+                    useTextureView = useTextureViewForFullscreen,
+                    onVideoBoundsInWindowChanged = onVideoBoundsInWindowChanged,
+                    onImeCommitText = ::commitImeText,
+                    onInjectTouch = { action, pointerId, x, y, pressure, actionButton, buttons ->
+                        withContext(Dispatchers.IO) {
+                            scrcpy.injectTouch(
+                                action = action,
+                                pointerId = pointerId,
+                                x = x,
+                                y = y,
+                                screenWidth = session.width,
+                                screenHeight = session.height,
+                                pressure = pressure,
+                                actionButton = actionButton,
+                                buttons = buttons,
+                            )
+                        }
+                    },
+                    onBackOrScreenOn = { action ->
+                        withContext(Dispatchers.IO) { scrcpy.pressBackOrTurnScreenOn(action) }
+                    },
+                )
+
+                if (showFullscreenVirtualButtons && !isInPip) {
+                    bar.Fullscreen(
+                        modifier =
+                            Modifier.align(
+                                when (fullscreenVirtualButtonDock) {
+                                    VirtualButtonBar.FullscreenDock.TOP -> Alignment.TopCenter
+                                    VirtualButtonBar.FullscreenDock.BOTTOM -> Alignment.BottomCenter
+                                    VirtualButtonBar.FullscreenDock.LEFT -> Alignment.CenterStart
+                                    VirtualButtonBar.FullscreenDock.RIGHT -> Alignment.CenterEnd
+                                }
+                            ),
+                        dock = fullscreenVirtualButtonDock,
+                        reverseOrder = fullscreenVirtualButtonReverseOrder,
+                        thickness = fullscreenVirtualButtonHeight,
+                        onAction = ::handleButtonAction,
+                        passwordChildren = passwordPickerEntries,
+                        onPopupVisibleChanged = { dockPopupVisible = it },
+                    )
+                }
+
+                if (asBundle.showFullscreenFloatingButton && !isInPip) {
+                    ballBar.FloatingBall(
+                        modifier = Modifier.fillMaxSize(),
+                        onAction = ::handleButtonAction,
+                        passwordChildren = passwordPickerEntries,
+                        onPopupVisibleChanged = { floatingBallPopupVisible = it },
+                    )
+                }
+
+                AppListBottomSheet(
+                    show = showRecentTasksSheet,
+                    title = stringResource(R.string.bottomsheet_recent_tasks),
+                    loadingText = stringResource(R.string.bottomsheet_loading_tasks),
+                    emptyText = stringResource(R.string.bottomsheet_no_tasks),
+                    entries =
+                        recentTasks.map { task ->
+                            val app = scrcpy.listings.findCachedApp(task.packageName)
+                            AppListEntry(
+                                key = task.packageName,
+                                title = app?.label?.takeIf { it.isNotBlank() } ?: task.packageName,
+                                summary = if (app?.label != null) task.packageName else null,
+                                system = app?.system,
+                                onClick = {
+                                    showRecentTasksSheet = false
+                                    taskScope.launch { startApp(task.packageName) }
+                                },
+                            )
+                        },
+                    refreshBusy = listingsRefreshBusy,
+                    onDismissRequest = { showRecentTasksSheet = false },
+                    onRefresh = {
+                        taskScope.launch(Dispatchers.Main) {
+                            refreshApps()
+                            refreshRecentTasks()
+                        }
+                    },
+                )
+
+                AppListBottomSheet(
+                    show = showAllAppsSheet,
+                    title = stringResource(R.string.bottomsheet_all_apps),
+                    loadingText = stringResource(R.string.bottomsheet_loading_apps),
+                    emptyText = stringResource(R.string.bottomsheet_no_apps),
+                    entries =
+                        apps.map { app ->
+                            AppListEntry(
+                                key = app.packageName,
+                                title = app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
+                                summary = if (app.label != null) app.packageName else null,
+                                system = app.system,
+                                onClick = {
+                                    showAllAppsSheet = false
+                                    taskScope.launch { startApp(app.packageName) }
+                                },
+                            )
+                        },
+                    refreshBusy = listingsRefreshBusy,
+                    onDismissRequest = { showAllAppsSheet = false },
+                    onRefresh = {
+                        taskScope.launch(Dispatchers.Main) {
+                            refreshApps()
+                        }
+                    },
                 )
             }
-
-            if (asBundle.showFullscreenFloatingButton && !isInPip) {
-                ballBar.FloatingBall(
-                    modifier = Modifier.fillMaxSize(),
-                    onAction = ::handleButtonAction,
-                    passwordChildren = passwordPickerEntries,
-                )
-            }
-
-            AppListBottomSheet(
-                show = showRecentTasksSheet,
-                title = stringResource(R.string.bottomsheet_recent_tasks),
-                loadingText = stringResource(R.string.bottomsheet_loading_tasks),
-                emptyText = stringResource(R.string.bottomsheet_no_tasks),
-                entries =
-                    recentTasks.map { task ->
-                        val app = scrcpy.listings.findCachedApp(task.packageName)
-                        AppListEntry(
-                            key = task.packageName,
-                            title = app?.label?.takeIf { it.isNotBlank() } ?: task.packageName,
-                            summary = if (app?.label != null) task.packageName else null,
-                            system = app?.system,
-                            onClick = {
-                                showRecentTasksSheet = false
-                                taskScope.launch { startApp(task.packageName) }
-                            },
-                        )
-                    },
-                refreshBusy = listingsRefreshBusy,
-                onDismissRequest = { showRecentTasksSheet = false },
-                onRefresh = {
-                    taskScope.launch(Dispatchers.Main) {
-                        refreshApps()
-                        refreshRecentTasks()
-                    }
-                },
-            )
-
-            AppListBottomSheet(
-                show = showAllAppsSheet,
-                title = stringResource(R.string.bottomsheet_all_apps),
-                loadingText = stringResource(R.string.bottomsheet_loading_apps),
-                emptyText = stringResource(R.string.bottomsheet_no_apps),
-                entries =
-                    apps.map { app ->
-                        AppListEntry(
-                            key = app.packageName,
-                            title = app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
-                            summary = if (app.label != null) app.packageName else null,
-                            system = app.system,
-                            onClick = {
-                                showAllAppsSheet = false
-                                taskScope.launch { startApp(app.packageName) }
-                            },
-                        )
-                    },
-                refreshBusy = listingsRefreshBusy,
-                onDismissRequest = { showAllAppsSheet = false },
-                onRefresh = {
-                    taskScope.launch(Dispatchers.Main) {
-                        refreshApps()
-                    }
-                },
-            )
         }
     }
 }
@@ -664,6 +705,7 @@ fun FullscreenControlPage(
     imeRequestToken: Int = 0,
     enableBackHandler: Boolean = true,
     interactive: Boolean = true,
+    useTextureView: Boolean = false,
     onVideoBoundsInWindowChanged: (Rect?) -> Unit = {},
     onImeCommitText: suspend (String) -> Unit,
     onInjectTouch:
@@ -801,6 +843,7 @@ fun FullscreenControlPage(
                     },
                 session = session,
                 surfaceRole = VideoSurfaceRole.FULLSCREEN,
+                useTextureView = useTextureView,
                 imeRequestToken = imeRequestToken,
                 onImeCommitText = onImeCommitText,
                 onImeDeleteSurroundingText = { beforeLength, afterLength ->

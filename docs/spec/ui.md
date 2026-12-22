@@ -8,6 +8,10 @@
 - `asBundle.createThemeController()` 生成 Miuix 的 `ThemeController`
 - `topAppBarStyle` 选择 Original 的 `TopAppBar` / `SmallTopAppBar` 或 Glass 的 `GlassTopAppBar`, 默认是 Glass
 - `blur` 是布尔偏好, 持久化为整数键 `blur_mode`; `0` 表示关闭, 非零读取为 `true`
+- `previewBlurFix` 是布尔偏好, 持久化为整数键 `preview_blur_fix`, 默认 `1` (开启); 开启后 `PreviewCard` 的预览画面使用 `TextureView` 以参与 Compose backdrop 录制, 关闭时仍使用 `SurfaceView`; 主模糊关闭时固定使用 `SurfaceView`
+- `fullscreenComponentBlur` 是布尔偏好, 持久化为键 `fullscreen_component_blur`, 默认 `false`; 控制全屏页面的玻璃组件模糊, 仅在主模糊启用时生效; 全屏兼容模式下同样按此偏好控制
+- `fullscreenBlurFixMode` 是整数偏好, 持久化为键 `fullscreen_blur_fix_mode`, 默认 `1` (按需); `0` 为禁用 (使用 `SurfaceView`); `1` (按需) 在全屏 Popup 打开期间切换为 `TextureView`, Popup 退出动画结束后切回; `2` (启用) 全屏始终使用 `TextureView`; 画中画与“全屏画面组件模糊”关闭时始终使用 `SurfaceView`
+- 全屏 backdrop 由“全屏画面组件模糊”独立启用, `fullscreenBlurFixMode` 只决定视频合成方式; 修复档位为禁用时仍向全屏玻璃组件提供不含 `SurfaceView` 画面的 backdrop
 - `MainScreen` 和 `ThemeSettingsScreen` 从 `bundleState` 提供 `LocalEnableBlur` 与 `LocalTopAppBarStyle`; `BlurredBar` 提供 `LocalTopAppBarBackdrop`, 页面通过 `CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop)` 提供页面 backdrop
 - `rememberBlurBackdrop` 在关闭模糊或设备不支持 runtime shader 时返回 `null`; Glass 组件用不透明回退色, 不能按 SDK 版本另写非 Glass 分支
 - 底部悬浮栏使用 `GlassNavigationBar`; 普通底栏使用 `NavigationBar`

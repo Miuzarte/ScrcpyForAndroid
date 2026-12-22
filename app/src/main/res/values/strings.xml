@@ -170,6 +170,18 @@
     <string name="pref_summary_monet_color_spec">Set Monet color specification</string>
     <string name="pref_title_blur">Blur</string>
     <string name="pref_summary_blur">Enable blur effect on top bar and bottom bar</string>
+    <string name="pref_title_preview_blur_fix">Preview blur fix</string>
+    <string name="pref_summary_preview_blur_fix">Use TextureView instead of SurfaceView for preview so blur can sample it; enabling this slightly increases power consumption</string>
+    <string name="pref_title_fullscreen_component_blur">Fullscreen component blur</string>
+    <string name="pref_summary_fullscreen_component_blur">Control blur for components in fullscreen video</string>
+    <string name="pref_title_fullscreen_blur_fix">Fullscreen component blur fix</string>
+    <string name="pref_summary_fullscreen_blur_fix">Select the compositing method for fullscreen video</string>
+    <string name="pref_fullscreen_blur_fix_disabled">Disabled</string>
+    <string name="pref_summary_fullscreen_blur_fix_disabled">Use SurfaceView</string>
+    <string name="pref_fullscreen_blur_fix_temporary">On demand</string>
+    <string name="pref_summary_fullscreen_blur_fix_temporary">Switch temporarily to TextureView while a popup is open; this causes some flicker in the display</string>
+    <string name="pref_fullscreen_blur_fix_enabled">Enabled</string>
+    <string name="pref_summary_fullscreen_blur_fix_enabled">Use TextureView</string>
     <string name="pref_title_top_bar_style">TopAppBar Style</string>
     <string name="pref_summary_top_bar_style">Choose the appearance of top bars</string>
     <string name="pref_top_bar_style_original">Original</string>
@@ -189,7 +201,7 @@
     <string name="pref_transition_style_miuix">Miuix</string>
     <string name="pref_transition_style_aosp">AOSP</string>
     <string name="pref_title_enable_swipe_back">Enable Swipe Back</string>
-    <string name="pref_summary_enable_swipe_back">Swipe a pushed page to pop it; direction follows layout</string>
+    <string name="pref_summary_enable_swipe_back">Swipe a pushed page to pop it</string>
 
     <!-- Settings - Screen Mirroring -->
     <string name="section_screen_mirroring">Screen mirroring</string>

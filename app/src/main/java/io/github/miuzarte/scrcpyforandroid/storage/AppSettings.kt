@@ -17,6 +17,12 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
         const val GLASS = 1
     }
 
+    object FullscreenBlurFixMode {
+        const val DISABLED = 0
+        const val TEMPORARY = 1
+        const val ENABLED = 2
+    }
+
     object ThemeModes {
         data class Option(
             @field:StringRes val labelResId: Int,
@@ -128,6 +134,21 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
             Pair(
                 intPreferencesKey("blur_mode"),
                 1,
+            )
+        val PREVIEW_BLUR_FIX =
+            Pair(
+                intPreferencesKey("preview_blur_fix"),
+                1,
+            )
+        val FULLSCREEN_BLUR_FIX_MODE =
+            Pair(
+                intPreferencesKey("fullscreen_blur_fix_mode"),
+                1,
+            )
+        val FULLSCREEN_COMPONENT_BLUR =
+            Pair(
+                booleanPreferencesKey("fullscreen_component_blur"),
+                false,
             )
         val TOP_APP_BAR_STYLE =
             Pair(
@@ -415,6 +436,9 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
         val monetColorSpec: Int,
         val squircle: Boolean,
         val blur: Boolean,
+        val previewBlurFix: Boolean,
+        val fullscreenComponentBlur: Boolean,
+        val fullscreenBlurFixMode: Int,
         val topAppBarStyle: Int,
         val navTransitionStyle: Int,
         val swipeBack: Boolean,
@@ -487,6 +511,9 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
             bundleField(MONET_COLOR_SPEC) { it.monetColorSpec },
             bundleField(SQUIRCLE) { it.squircle },
             mappedBundleField(BLUR_ENABLED, { it.blur }, { if (it) 1 else 0 }),
+            mappedBundleField(PREVIEW_BLUR_FIX, { it.previewBlurFix }, { if (it) 1 else 0 }),
+            bundleField(FULLSCREEN_COMPONENT_BLUR) { it.fullscreenComponentBlur },
+            bundleField(FULLSCREEN_BLUR_FIX_MODE) { it.fullscreenBlurFixMode },
             bundleField(TOP_APP_BAR_STYLE) { it.topAppBarStyle },
             bundleField(NAV_TRANSITION_STYLE) { it.navTransitionStyle },
             bundleField(SWIPE_BACK) { it.swipeBack },
@@ -587,6 +614,13 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
                     0 -> false
                     else -> true
                 },
+            previewBlurFix =
+                when (preferences.read(PREVIEW_BLUR_FIX)) {
+                    0 -> false
+                    else -> true
+                },
+            fullscreenComponentBlur = preferences.read(FULLSCREEN_COMPONENT_BLUR),
+            fullscreenBlurFixMode = preferences.read(FULLSCREEN_BLUR_FIX_MODE),
             topAppBarStyle = preferences.read(TOP_APP_BAR_STYLE),
             navTransitionStyle = preferences.read(NAV_TRANSITION_STYLE),
             swipeBack = preferences.read(SWIPE_BACK),

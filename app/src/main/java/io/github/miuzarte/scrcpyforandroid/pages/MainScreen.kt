@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -657,12 +658,14 @@ fun MainScreen() {
         }
 
         entry<RootScreen.FullscreenControl>(swipeDismiss = NavSwipeDirection.None) {
-            FullscreenControlRoute(
-                scrcpy = scrcpy,
-                onBack = rootNavigator.pop,
-                isInPip = false,
-                autoExitOnStop = true,
-            )
+            CompositionLocalProvider(LocalEnableBlur provides (asBundle.blur && asBundle.fullscreenComponentBlur)) {
+                FullscreenControlRoute(
+                    scrcpy = scrcpy,
+                    onBack = rootNavigator.pop,
+                    isInPip = false,
+                    autoExitOnStop = true,
+                )
+            }
         }
 
         entry<RootScreen.ScrcpyOptionRecord>(swipeDismiss = swipeBackDirection) { route ->
@@ -689,6 +692,7 @@ fun MainScreen() {
         ApplySystemBarsAppearance(activity?.window)
         CompositionLocalProvider(
             LocalEnableBlur provides asBundle.blur,
+            LocalPreviewTextureView provides (asBundle.blur && asBundle.previewBlurFix),
             LocalTopAppBarStyle provides asBundle.topAppBarStyle,
             LocalSquircleEnabled provides asBundle.squircle,
             LocalRootNavigator provides rootNavigator,
@@ -696,13 +700,21 @@ fun MainScreen() {
             LocalServerPicker provides serverPicker,
             LocalTerminalFontPicker provides terminalFontPicker,
         ) {
-            NavDisplay(
-                backStack = rootBackStack,
-                onBack = rootNavigator.pop,
-                transition = navTransition,
-                effects = navEffects,
-                content = navRootContent,
-            )
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    NavDisplay(
+                        backStack = rootBackStack,
+                        onBack = rootNavigator.pop,
+                        transition = navTransition,
+                        effects = navEffects,
+                        content = navRootContent,
+                    )
+                }
+            }
         }
     }
 }

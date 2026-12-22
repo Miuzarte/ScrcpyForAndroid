@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.SurfaceHolder
+import android.view.View
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -61,6 +62,7 @@ import io.github.miuzarte.scrcpyforandroid.storage.Settings
 import io.github.miuzarte.scrcpyforandroid.storage.Storage
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.scrcpyOptions
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
+import io.github.miuzarte.scrcpyforandroid.ui.LocalPreviewTextureView
 import io.github.miuzarte.scrcpyforandroid.ui.confirm
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
 import kotlin.math.roundToInt
@@ -375,6 +377,7 @@ internal fun PreviewCard(
                         modifier = Modifier.fillMaxSize(),
                         session = sessionInfo,
                         surfaceRole = VideoSurfaceRole.PREVIEW,
+                        useTextureView = LocalPreviewTextureView.current,
                         imeRequestToken = imeRequestToken,
                         onImeCommitText = onImeCommitText,
                         onImeDeleteSurroundingText = onImeDeleteSurroundingText,
@@ -923,6 +926,7 @@ fun ScrcpyVideoSurface(
     modifier: Modifier,
     session: Scrcpy.Session.SessionInfo?,
     surfaceRole: VideoSurfaceRole,
+    useTextureView: Boolean = false,
     imeRequestToken: Int = 0,
     onImeCommitText: (suspend (String) -> Unit)? = null,
     onImeDeleteSurroundingText: (suspend (beforeLength: Int, afterLength: Int) -> Unit)? = null,
@@ -942,7 +946,7 @@ fun ScrcpyVideoSurface(
         }
     var currentSurface by remember { mutableStateOf<Surface?>(null) }
     var surfaceSize by remember { mutableStateOf(IntSize.Zero) }
-    var currentSurfaceView by remember { mutableStateOf<ScrcpyInputSurfaceView?>(null) }
+    var currentSurfaceView by remember { mutableStateOf<ScrcpyInputView?>(null) }
 
     val latestSession by rememberUpdatedState(session)
 
@@ -951,7 +955,7 @@ fun ScrcpyVideoSurface(
         val currentSession = session ?: return@LaunchedEffect
 
         if (currentSession.width > 0 && currentSession.height > 0) {
-            surfaceView.holder.setFixedSize(currentSession.width, currentSession.height)
+            surfaceView.setVideoSize(currentSession.width, currentSession.height)
         }
     }
 
@@ -959,7 +963,7 @@ fun ScrcpyVideoSurface(
         if (imeRequestToken == 0) return@LaunchedEffect
         val surfaceView = currentSurfaceView ?: return@LaunchedEffect
         surfaceView.setCommitTextEnabled(true)
-        LocalInputService.showSoftKeyboard(surfaceView)
+        LocalInputService.showSoftKeyboard(surfaceView as View)
     }
 
     LaunchedEffect(gamepadCaptureEnabled, currentSurfaceView) {
@@ -1002,81 +1006,113 @@ fun ScrcpyVideoSurface(
         }
     }
 
-    AndroidView(
-        modifier = modifier,
-        factory = { context ->
-            ScrcpyInputSurfaceView(context).apply {
-                currentSurfaceView = this
-                this.onGamepadKeyEvent = onGamepadKeyEvent
-                this.onGamepadMotionEvent = onGamepadMotionEvent
-                inputCallbacks =
-                    object : ScrcpyInputSurfaceView.InputCallbacks {
-                        override fun handleKeyEvent(event: KeyEvent): Boolean {
-                            val handler = onImeKeyEvent ?: return false
-                            taskScope.launch {
-                                imeInputMutex.withLock {
-                                    handler(event)
-                                }
-                            }
-                            return true
-                        }
-
-                        override fun handleCommitText(text: CharSequence): Boolean {
-                            val handler = onImeCommitText ?: return false
-                            taskScope.launch {
-                                imeInputMutex.withLock {
-                                    handler(text.toString())
-                                }
-                            }
-                            return true
-                        }
-
-                        override fun handleDeleteSurroundingText(
-                            beforeLength: Int,
-                            afterLength: Int,
-                        ): Boolean {
-                            val handler = onImeDeleteSurroundingText ?: return false
-                            taskScope.launch {
-                                imeInputMutex.withLock {
-                                    handler(beforeLength, afterLength)
-                                }
-                            }
-                            return true
+    fun configureInput(view: ScrcpyInputView) {
+        view.onGamepadKeyEvent = onGamepadKeyEvent
+        view.onGamepadMotionEvent = onGamepadMotionEvent
+        view.inputCallbacks =
+            object : ScrcpyInputSurfaceView.InputCallbacks {
+                override fun handleKeyEvent(event: KeyEvent): Boolean {
+                    val handler = onImeKeyEvent ?: return false
+                    taskScope.launch {
+                        imeInputMutex.withLock {
+                            handler(event)
                         }
                     }
-                holder.addCallback(
-                    object : SurfaceHolder.Callback {
-                        override fun surfaceCreated(holder: SurfaceHolder) {
-                            val newSurface = holder.surface
-                            if (!newSurface.isValid) return
-                            val activeSession = latestSession
-                            if (activeSession != null && activeSession.width > 0 && activeSession.height > 0) {
-                                holder.setFixedSize(activeSession.width, activeSession.height)
-                            }
-                        }
+                    return true
+                }
 
-                        override fun surfaceChanged(
-                            holder: SurfaceHolder,
-                            format: Int,
-                            width: Int,
-                            height: Int,
-                        ) {
-                            if (width <= 0 || height <= 0) return
-                            if (!holder.surface.isValid) return
-                            currentSurface = holder.surface
-                            surfaceSize = IntSize(width, height)
-                        }
-
-                        override fun surfaceDestroyed(holder: SurfaceHolder) {
-                            currentSurface = null
-                            surfaceSize = IntSize.Zero
+                override fun handleCommitText(text: CharSequence): Boolean {
+                    val handler = onImeCommitText ?: return false
+                    taskScope.launch {
+                        imeInputMutex.withLock {
+                            handler(text.toString())
                         }
                     }
-                )
+                    return true
+                }
+
+                override fun handleDeleteSurroundingText(
+                    beforeLength: Int,
+                    afterLength: Int,
+                ): Boolean {
+                    val handler = onImeDeleteSurroundingText ?: return false
+                    taskScope.launch {
+                        imeInputMutex.withLock {
+                            handler(beforeLength, afterLength)
+                        }
+                    }
+                    return true
+                }
             }
-        },
-        update = {},
-    )
+    }
+
+    key(useTextureView) {
+        AndroidView(
+            modifier = modifier,
+            factory = { context ->
+                val createdView: View =
+                    if (useTextureView) {
+                        ScrcpyInputTextureView(context).apply {
+                            val view = this
+                            onSurfaceAvailable = { surface, width, height ->
+                                if (currentSurfaceView === view) {
+                                    currentSurface = surface
+                                    surfaceSize = IntSize(width, height)
+                                }
+                            }
+                            onSurfaceDestroyed = {
+                                if (currentSurfaceView === view) {
+                                    currentSurface = null
+                                    surfaceSize = IntSize.Zero
+                                }
+                            }
+                        }
+                    } else {
+                        ScrcpyInputSurfaceView(context).apply {
+                            val view = this
+                            holder.addCallback(
+                                object : SurfaceHolder.Callback {
+                                    override fun surfaceCreated(holder: SurfaceHolder) {
+                                        val newSurface = holder.surface
+                                        if (!newSurface.isValid) return
+                                        val activeSession = latestSession
+                                        if (activeSession != null && activeSession.width > 0 && activeSession.height > 0) {
+                                            holder.setFixedSize(activeSession.width, activeSession.height)
+                                        }
+                                    }
+
+                                    override fun surfaceChanged(
+                                        holder: SurfaceHolder,
+                                        format: Int,
+                                        width: Int,
+                                        height: Int,
+                                    ) {
+                                        if (width <= 0 || height <= 0) return
+                                        if (!holder.surface.isValid) return
+                                        if (currentSurfaceView === view) {
+                                            currentSurface = holder.surface
+                                            surfaceSize = IntSize(width, height)
+                                        }
+                                    }
+
+                                    override fun surfaceDestroyed(holder: SurfaceHolder) {
+                                        if (currentSurfaceView === view) {
+                                            currentSurface = null
+                                            surfaceSize = IntSize.Zero
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                val inputView = createdView as ScrcpyInputView
+                configureInput(inputView)
+                currentSurfaceView = inputView
+                createdView
+            },
+            update = {},
+        )
+    }
 }
 
 @Composable
