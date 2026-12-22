@@ -24,23 +24,19 @@
 ## 截图
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/b960b8b4-a359-4ce2-8db9-d30a2eecd4f4" height="300" alt="Devices" />
-  <img src="https://github.com/user-attachments/assets/109a0c43-98b0-49ac-8caa-cc86251392a6" height="300" alt="Paring" />
-  <img src="https://github.com/user-attachments/assets/aa4a4d09-fc4a-4604-b332-64ae2137b1af" height="300" alt="Streaming" />
-  <img src="https://github.com/user-attachments/assets/3e8628bb-9c3e-488e-8e5a-92184e042408" height="300" alt="Recent Tasks" />
-  <img src="https://github.com/user-attachments/assets/f36fc13d-c06e-41a4-a41a-45ef8a20e448" height="300" alt="Scrcpy All Options" />
-  <img src="https://github.com/user-attachments/assets/ca3ee7c1-5190-4ae8-bfb8-5dae6710c1b1" height="300" alt="Terminal" />
-  <img src="https://github.com/user-attachments/assets/8a33e56e-e2c3-44f9-948d-79c7f9765642" height="300" alt="Files" />
-  <img src="https://github.com/user-attachments/assets/6abf3e47-b15c-41c1-9549-35c05cf84e14" height="300" alt="Settings" />
-  <img src="https://github.com/user-attachments/assets/f513b7ba-0389-4176-8382-c1a08c4eba99" height="300" alt="Multi Touch Test" />
-  <img src="https://github.com/user-attachments/assets/7a50bd1f-8095-4269-8e58-88316d86e3d8" height="300" alt="Virtual Buttons Reorder" />
-</p>
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/558bd1b1-15d2-47f8-bdc5-aac9cca689f5" height="180" alt="PiP" />
-  <img src="https://github.com/user-attachments/assets/1b52a662-108d-49cb-a86e-eccc8ac12d64" height="180" alt="Gaming" />
-</p>
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/59116f01-8163-417b-8f2b-45c5c624a37a" height="180" alt="Gamepad" />
+  <img src="https://github.com/user-attachments/assets/b960b8b4-a359-4ce2-8db9-d30a2eecd4f4" width="20%" alt="Devices"/><!--
+--><img src="https://github.com/user-attachments/assets/109a0c43-98b0-49ac-8caa-cc86251392a6" width="20%" alt="Paring"/><!--
+--><img src="https://github.com/user-attachments/assets/aa4a4d09-fc4a-4604-b332-64ae2137b1af" width="20%" alt="Streaming"/><!--
+--><img src="https://github.com/user-attachments/assets/ecab9557-9072-4e79-9540-8b204f7dcf11" width="20%" alt="Recent Tasks"/><!--
+--><img src="https://github.com/user-attachments/assets/f36fc13d-c06e-41a4-a41a-45ef8a20e448" width="20%" alt="Scrcpy All Options"/><br><!--
+--><img src="https://github.com/user-attachments/assets/ca3ee7c1-5190-4ae8-bfb8-5dae6710c1b1" width="20%" alt="Terminal"/><!--
+--><img src="https://github.com/user-attachments/assets/8a33e56e-e2c3-44f9-948d-79c7f9765642" width="20%" alt="Files"/><!--
+--><img src="https://github.com/user-attachments/assets/6abf3e47-b15c-41c1-9549-35c05cf84e14" width="20%" alt="Settings"/><!--
+--><img src="https://github.com/user-attachments/assets/f513b7ba-0389-4176-8382-c1a08c4eba99" width="20%" alt="Multi Touch Test"/><!--
+--><img src="https://github.com/user-attachments/assets/7a50bd1f-8095-4269-8e58-88316d86e3d8" width="20%" alt="Virtual Buttons Reorder"/><br><!--
+--><img src="https://github.com/user-attachments/assets/558bd1b1-15d2-47f8-bdc5-aac9cca689f5" width="20%" alt="PiP"/><!--
+--><img src="https://github.com/user-attachments/assets/1b52a662-108d-49cb-a86e-eccc8ac12d64" width="40%" alt="Gaming"/><!--
+--><img src="https://github.com/user-attachments/assets/59116f01-8163-417b-8f2b-45c5c624a37a" width="40%" alt="Gamepad"/>
 </p>
 
 ## Features
