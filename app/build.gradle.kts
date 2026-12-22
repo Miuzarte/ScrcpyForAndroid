@@ -180,11 +180,11 @@ dependencies {
 }
 
 val scrcpyServerAssetDir = "${project.projectDir}/src/main/assets/bin"
-val scrcpyServerVersion = "5.0"
+val scrcpyServerVersion = "5.2"
 val scrcpyServerAssetName = "scrcpy-server-v$scrcpyServerVersion"
 val scrcpyServerAssetFile = "$scrcpyServerAssetDir/$scrcpyServerAssetName"
 val scrcpyServerDownloadUrl = "https://github.com/Genymobile/scrcpy/releases/download/v$scrcpyServerVersion/$scrcpyServerAssetName"
-val scrcpyServerSha256 = "26cbc9ad0aced6c2282455bef4fb43462605c1f8758c74b4ab1dbf818c229daa"
+val scrcpyServerSha256 = "24c077cb675b72adfa759e9d46a561585201a999fba172e196de85c71aae7e56"
 
 val downloadScrcpyServer =
     tasks.register("downloadScrcpyServer") {

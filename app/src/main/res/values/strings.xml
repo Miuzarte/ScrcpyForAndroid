@@ -579,6 +579,8 @@
     <string name="scrcpyopt_ime_display_policy">IME display policy</string>
     <string name="scrcpyopt_no_vd_destroy_content">Retain content when closing virtual display</string>
     <string name="scrcpyopt_no_vd_decorations">Disable virtual display system decorations</string>
+    <string name="scrcpyopt_vd_desktop_mode">Virtual display desktop mode (Android 17+)</string>
+    <string name="scrcpyopt_vd_name">Virtual display name</string>
     <string name="scrcpyopt_no_downsize_on_error">Disable auto-downscale on MediaCodec error</string>
     <string name="scrcpyopt_no_downsize_on_error_desc">By default, when a MediaCodec error occurs, scrcpy automatically tries again with a lower resolution.\nThis option disables this behavior</string>
     <string name="scrcpyopt_legacy_paste">Legacy paste (ASCII/English characters only)</string>

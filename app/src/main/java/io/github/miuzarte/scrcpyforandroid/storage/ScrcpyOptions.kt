@@ -339,6 +339,16 @@ class ScrcpyOptions(context: Context) : Settings(context, "ScrcpyOptions") {
                 booleanPreferencesKey("vd_system_decorations"),
                 true,
             )
+        val VD_DESKTOP_MODE =
+            Pair(
+                booleanPreferencesKey("vd_desktop_mode"),
+                false,
+            )
+        val VD_NAME =
+            Pair(
+                stringPreferencesKey("vd_name"),
+                "",
+            )
         val CAMERA_TORCH =
             Pair(
                 booleanPreferencesKey("camera_torch"),
@@ -426,6 +436,8 @@ class ScrcpyOptions(context: Context) : Settings(context, "ScrcpyOptions") {
                 startAppUseCustom = START_APP_USE_CUSTOM.defaultValue,
                 vdDestroyContent = VD_DESTROY_CONTENT.defaultValue,
                 vdSystemDecorations = VD_SYSTEM_DECORATIONS.defaultValue,
+                vdDesktopMode = VD_DESKTOP_MODE.defaultValue,
+                vdName = VD_NAME.defaultValue,
                 cameraTorch = CAMERA_TORCH.defaultValue,
                 keepActive = KEEP_ACTIVE.defaultValue,
                 flexDisplay = FLEX_DISPLAY.defaultValue,
@@ -499,6 +511,8 @@ class ScrcpyOptions(context: Context) : Settings(context, "ScrcpyOptions") {
         val startAppUseCustom: Boolean,
         val vdDestroyContent: Boolean,
         val vdSystemDecorations: Boolean,
+        val vdDesktopMode: Boolean,
+        val vdName: String,
         val cameraTorch: Boolean,
         val keepActive: Boolean,
         val flexDisplay: Boolean,
@@ -570,6 +584,8 @@ class ScrcpyOptions(context: Context) : Settings(context, "ScrcpyOptions") {
             bundleField(START_APP_USE_CUSTOM) { it.startAppUseCustom },
             bundleField(VD_DESTROY_CONTENT) { it.vdDestroyContent },
             bundleField(VD_SYSTEM_DECORATIONS) { it.vdSystemDecorations },
+            bundleField(VD_DESKTOP_MODE) { it.vdDesktopMode },
+            bundleField(VD_NAME) { it.vdName },
             bundleField(CAMERA_TORCH) { it.cameraTorch },
             bundleField(KEEP_ACTIVE) { it.keepActive },
             bundleField(FLEX_DISPLAY) { it.flexDisplay },
@@ -645,6 +661,8 @@ class ScrcpyOptions(context: Context) : Settings(context, "ScrcpyOptions") {
                 startAppUseCustom = preferences.read(START_APP_USE_CUSTOM),
                 vdDestroyContent = preferences.read(VD_DESTROY_CONTENT),
                 vdSystemDecorations = preferences.read(VD_SYSTEM_DECORATIONS),
+                vdDesktopMode = preferences.read(VD_DESKTOP_MODE),
+                vdName = preferences.read(VD_NAME),
                 cameraTorch = preferences.read(CAMERA_TORCH),
                 keepActive = preferences.read(KEEP_ACTIVE),
                 flexDisplay = preferences.read(FLEX_DISPLAY),
@@ -732,6 +750,8 @@ class ScrcpyOptions(context: Context) : Settings(context, "ScrcpyOptions") {
             startApp = if (!bundle.startAppUseCustom) bundle.startApp else bundle.startAppCustom,
             vdDestroyContent = bundle.vdDestroyContent,
             vdSystemDecorations = bundle.vdSystemDecorations,
+            vdDesktopMode = bundle.vdDesktopMode,
+            vdName = bundle.vdName,
             cameraTorch = bundle.cameraTorch,
             keepActive = bundle.keepActive,
             flexDisplay = bundle.flexDisplay,
@@ -805,6 +825,8 @@ internal fun encodeBundleToJson(bundle: ScrcpyOptions.Bundle): JSONObject =
         .put("startAppUseCustom", bundle.startAppUseCustom)
         .put("vdDestroyContent", bundle.vdDestroyContent)
         .put("vdSystemDecorations", bundle.vdSystemDecorations)
+        .put("vdDesktopMode", bundle.vdDesktopMode)
+        .put("vdName", bundle.vdName)
         .put("cameraTorch", bundle.cameraTorch)
         .put("keepActive", bundle.keepActive)
         .put("flexDisplay", bundle.flexDisplay)
@@ -1133,6 +1155,16 @@ internal fun decodeBundleFromJson(bundleJson: JSONObject?): ScrcpyOptions.Bundle
                 json.optBooleanOrDefault(
                     "vdSystemDecorations",
                     ScrcpyOptions.VD_SYSTEM_DECORATIONS.defaultValue,
+                ),
+            vdDesktopMode =
+                json.optBooleanOrDefault(
+                    "vdDesktopMode",
+                    ScrcpyOptions.VD_DESKTOP_MODE.defaultValue,
+                ),
+            vdName =
+                json.optStringOrDefault(
+                    "vdName",
+                    ScrcpyOptions.VD_NAME.defaultValue,
                 ),
             cameraTorch =
                 json.optBooleanOrDefault(

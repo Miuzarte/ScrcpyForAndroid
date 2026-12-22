@@ -6,6 +6,7 @@
 - 新增: 全屏画面引入组件模糊
 - 重构: 允许画面合成方式在 `SurfaceView` 与 `TextureView` 之间按需切换以修复模糊采样问题
 - 修复: 启用 SwipeBack 时横滑 DropdownPopup 也会触发返回手势
+- 依赖: scrcpy-server 升级至 `v5.2`
 
 ## 0.8.3
 

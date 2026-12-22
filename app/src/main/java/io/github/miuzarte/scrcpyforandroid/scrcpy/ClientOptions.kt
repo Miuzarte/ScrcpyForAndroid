@@ -203,6 +203,11 @@ data class ClientOptions(
     // --no-vd-system-decorations
     var vdSystemDecorations: Boolean = true, // to server
 
+    // --vd-desktop-mode
+    var vdDesktopMode: Boolean = false, // to server
+    // --vd-name
+    var vdName: String = "", // to server
+
     // --camera-torch
     var cameraTorch: Boolean = false, // to server
 
@@ -277,6 +282,8 @@ data class ClientOptions(
                 maxFps = ""
                 newDisplay = ""
                 crop = ""
+                vdDesktopMode = false
+                vdName = ""
             }
         }
         return this
@@ -316,15 +323,31 @@ data class ClientOptions(
             if (!video) {
                 throw IllegalArgumentException("--new-display is incompatible with --no-video")
             }
+
+            if (vdDesktopMode && !vdSystemDecorations) {
+                throw IllegalArgumentException("--vd-desktop-mode is incompatible with --no-vd-system-decorations")
+            }
+        }
+
+        if (vdName.isNotBlank() && vdName.trim().any { it in ServerParams.ILLEGAL_CHARACTER_SET }) {
+            throw IllegalArgumentException("--vd-name contains unsupported characters")
         }
 
         if (videoSource == VideoSource.CAMERA) {
+            if (!video) {
+                throw IllegalArgumentException("--video-source=camera not supported if video is disabled")
+            }
+
             if (displayId > 0) {
                 throw IllegalArgumentException("--display-id is only available with --video-source=display")
             }
 
             if (displayImePolicy != DisplayImePolicy.UNDEFINED) {
                 throw IllegalArgumentException("--display-ime-policy is only available with --video-source=display")
+            }
+
+            if (vdName.isNotBlank()) {
+                throw IllegalArgumentException("--vd-name is only available with --video-source=display")
             }
 
             if (cameraId.isNotBlank() && cameraFacing != CameraFacing.ANY) {
@@ -354,7 +377,9 @@ data class ClientOptions(
                 cameraFacing != CameraFacing.ANY ||
                 cameraFps > 0u ||
                 cameraHighSpeed ||
-                cameraSize.isNotBlank()
+                cameraSize.isNotBlank() ||
+                cameraTorch ||
+                cameraZoom.isNotBlank()
         ) {
             throw IllegalArgumentException("Camera options are only available with --video-source=camera")
         }
@@ -574,6 +599,8 @@ data class ClientOptions(
             cameraTorch = cameraTorch,
             vdDestroyContent = vdDestroyContent,
             vdSystemDecorations = vdSystemDecorations,
+            vdDesktopMode = vdDesktopMode,
+            vdName = vdName,
             keepActive = keepActive,
             flexDisplay = flexDisplay,
             ignoreVideoEncoderConstraints = ignoreVideoEncoderConstraints,

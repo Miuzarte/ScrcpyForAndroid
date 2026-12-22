@@ -749,6 +749,11 @@ internal fun ScrcpyAllOptionsPage(
             mutableStateOf(soBundle.videoCodecOptions)
         }
 
+    var vdNameInput by
+        rememberSaveable(soBundle.vdName) {
+            mutableStateOf(soBundle.vdName)
+        }
+
     var audioCodecOptionsInput by
         rememberSaveable(soBundle.audioCodecOptions) {
             mutableStateOf(soBundle.audioCodecOptions)
@@ -981,6 +986,7 @@ internal fun ScrcpyAllOptionsPage(
                 newDisplayWidth = newDisplayWidthInput,
                 newDisplayHeight = newDisplayHeightInput,
                 newDisplayDpi = newDisplayDpiInput,
+                vdName = vdNameInput,
                 cropWidth = cropWidthInput,
                 cropHeight = cropHeightInput,
                 cropX = cropXInput,
@@ -1353,6 +1359,24 @@ internal fun ScrcpyAllOptionsPage(
                     ScrcpyOptionsSection.DisplayExtras,
                 )
             )
+            if (soBundle.newDisplay.isNotBlank()) {
+                add(
+                    searchEntry(
+                        "vd_desktop_mode",
+                        R.string.scrcpyopt_vd_desktop_mode,
+                        "--vd-desktop-mode",
+                        ScrcpyOptionsSection.DisplayExtras,
+                    )
+                )
+                add(
+                    searchEntry(
+                        "vd_name",
+                        R.string.scrcpyopt_vd_name,
+                        "--vd-name",
+                        ScrcpyOptionsSection.DisplayExtras,
+                    )
+                )
+            }
             add(
                 searchEntry(
                     "no_downsize_on_error",
@@ -2437,9 +2461,43 @@ internal fun ScrcpyAllOptionsPage(
                             summary = "--no-vd-system-decorations",
                             checked = !soBundle.vdSystemDecorations,
                             onCheckedChange = {
-                                soBundle = soBundle.copy(vdSystemDecorations = !it)
+                                soBundle =
+                                    soBundle.copy(
+                                        vdSystemDecorations = !it,
+                                        vdDesktopMode = soBundle.vdDesktopMode && !it,
+                                    )
                             },
                         )
+                        AnimatedVisibility(soBundle.newDisplay.isNotBlank()) {
+                            Column {
+                                SwitchPreference(
+                                    title = stringResource(R.string.scrcpyopt_vd_desktop_mode),
+                                    modifier =
+                                        searchAnchorModifier(
+                                            searchRequester("vd_desktop_mode"),
+                                            searchState.highlightedEntryId == "vd_desktop_mode",
+                                        ),
+                                    summary = "--vd-desktop-mode",
+                                    checked = soBundle.vdDesktopMode,
+                                    enabled = soBundle.vdSystemDecorations,
+                                    onCheckedChange = {
+                                        soBundle = soBundle.copy(vdDesktopMode = it)
+                                    },
+                                )
+                                SuperTextField(
+                                    value = vdNameInput,
+                                    onValueChange = { vdNameInput = it },
+                                    onFocusLost = {
+                                        val name = vdNameInput.trim()
+                                        vdNameInput = name
+                                        soBundle = soBundle.copy(vdName = name)
+                                    },
+                                    label = "--vd-name",
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth().padding(all = UiSpacing.Large),
+                                )
+                            }
+                        }
                         SwitchPreference(
                             title = stringResource(R.string.scrcpyopt_no_downsize_on_error),
                             modifier =
@@ -3020,6 +3078,7 @@ private data class OptionDraftSnapshot(
     val newDisplayWidth: String,
     val newDisplayHeight: String,
     val newDisplayDpi: String,
+    val vdName: String,
     val cropWidth: String,
     val cropHeight: String,
     val cropX: String,
@@ -3072,6 +3131,7 @@ private fun ScrcpyOptions.Bundle.commitDrafts(snapshot: OptionDraftSnapshot): Sc
                             snapshot.newDisplayDpi,
                         )
                         .toString(),
+                vdName = snapshot.vdName,
                 crop =
                     Crop.parseFrom(
                             snapshot.cropWidth,

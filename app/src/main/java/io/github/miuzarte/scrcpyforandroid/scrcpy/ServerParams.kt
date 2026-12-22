@@ -69,6 +69,8 @@ data class ServerParams(
     val cameraTorch: Boolean,
     val vdDestroyContent: Boolean,
     val vdSystemDecorations: Boolean,
+    val vdDesktopMode: Boolean,
+    val vdName: String,
     val keepActive: Boolean,
     val flexDisplay: Boolean,
     val ignoreVideoEncoderConstraints: Boolean,
@@ -259,6 +261,14 @@ data class ServerParams(
         }
         if (!vdSystemDecorations) {
             cmd.add("vd_system_decorations=false")
+        }
+        if (vdDesktopMode) {
+            cmd.add("vd_desktop_mode=true")
+        }
+        if (vdName.isNotBlank()) {
+            val name = vdName.trim()
+            validate(name)
+            cmd.add("vd_name=$name")
         }
         if (keepActive) {
             cmd.add("keep_active=true")

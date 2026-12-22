@@ -578,6 +578,8 @@
     <string name="scrcpyopt_ime_display_policy">输入法显示策略</string>
     <string name="scrcpyopt_no_vd_destroy_content">关闭虚拟显示器时保留内容</string>
     <string name="scrcpyopt_no_vd_decorations">禁用虚拟显示器系统装饰</string>
+    <string name="scrcpyopt_vd_desktop_mode">启用虚拟显示器桌面模式（Android 17+）</string>
+    <string name="scrcpyopt_vd_name">虚拟显示器名称</string>
     <string name="scrcpyopt_no_downsize_on_error">禁用 MediaCodec 出错时自动降级</string>
     <string name="scrcpyopt_no_downsize_on_error_desc">默认情况下，在 MediaCodec 出错时，scrcpy 会自动尝试使用更低的分辨率重新开始\n此选项将禁用此行为</string>
     <string name="scrcpyopt_legacy_paste">粘贴兼容回退（仅支持ASCII/英文字符）</string>

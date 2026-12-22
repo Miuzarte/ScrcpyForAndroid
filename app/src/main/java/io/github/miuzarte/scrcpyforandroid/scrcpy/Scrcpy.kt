@@ -128,9 +128,9 @@ class Scrcpy(
 
         private const val RECORDING_VIDEO_SIZE_TIMEOUT_MS = 5_000L
 
-        const val DEFAULT_SERVER_ASSET = "bin/scrcpy-server-v5.0"
-        const val DEFAULT_SERVER_ASSET_NAME = "scrcpy-server-v5.0"
-        const val DEFAULT_SERVER_VERSION = "5.0"
+        const val DEFAULT_SERVER_ASSET = "bin/scrcpy-server-v5.2"
+        const val DEFAULT_SERVER_ASSET_NAME = "scrcpy-server-v5.2"
+        const val DEFAULT_SERVER_VERSION = "5.2"
         const val DEFAULT_REMOTE_PATH = "/data/local/tmp/scrcpy-server.jar"
 
         // Regex patterns for parsing server output
