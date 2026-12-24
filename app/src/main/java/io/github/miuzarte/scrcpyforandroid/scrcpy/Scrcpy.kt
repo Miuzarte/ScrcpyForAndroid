@@ -138,7 +138,10 @@ class Scrcpy(
             Regex("""--video-codec=(\S+)\s+--video-encoder=(\S+)\s+\((hw|sw)\)(\s+\[vendor])?(?:\s+\(alias for (\S+)\))?""")
         private val AUDIO_ENCODER_INFO_REGEX =
             Regex("""--audio-codec=(\S+)\s+--audio-encoder=(\S+)\s+\((hw|sw)\)(\s+\[vendor])?(?:\s+\(alias for (\S+)\))?""")
-        private val DISPLAY_REGEX = Regex("""--display-id=(\d+)\s+\((\d+)x(\d+)\)""")
+        private val DISPLAY_REGEX =
+            Regex(
+                """--display-id=(\d+)\s+\((\d+)x(\d+)(?:(?:\s*,\s*|\s+)(\d+)dpi)?(?:,\s*(internal|external|wifi|overlay|virtual))?(?:,\s*"([^"]*)")?\)"""
+            )
         private val CAMERA_SIZE_REGEX = Regex("""\b([1-9][0-9]{1,4}x[1-9][0-9]{1,4})\b""")
         private val CAMERA_INFO_REGEX = Regex("""--camera-id=(\S+)\s+\(([^,]+),\s*([0-9]+x[0-9]+),\s*fps=\[([0-9,\s]+)\]\)""")
         private val APP_REGEX = Regex("""^\s*([*-])\s+(.+?)\s{2,}([A-Za-z0-9._]+)\s*$""", RegexOption.MULTILINE)
@@ -1074,6 +1077,9 @@ class Scrcpy(
                     id = match.groupValues[1].toInt(),
                     width = match.groupValues[2].toInt(),
                     height = match.groupValues[3].toInt(),
+                    dpi = match.groupValues[4].toIntOrNull(),
+                    type = match.groupValues[5].takeIf { it.isNotEmpty() },
+                    name = match.groupValues[6].takeIf { it.isNotEmpty() },
                 )
             )
         }
@@ -1198,6 +1204,9 @@ class Scrcpy(
         val id: Int,
         val width: Int,
         val height: Int,
+        val dpi: Int? = null,
+        val type: String? = null,
+        val name: String? = null,
     )
 
     data class AppInfo(

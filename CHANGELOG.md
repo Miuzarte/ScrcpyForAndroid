@@ -1,5 +1,9 @@
 # Change Log
 
+## 0.8.6
+
+- 修复: `--list-display` 输出解析
+
 ## 0.8.5
 
 - 修复: `--vd-desktop-mode` `--vd-name` 不再根据 `--new-display` 决定是否隐藏, 同步上游行为

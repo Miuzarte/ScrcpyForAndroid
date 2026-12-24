@@ -15,16 +15,15 @@ import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 
 /**
- * A [GlassDropdownPreference] wrapper with fallback value display and loading state.
+ * A [GlassTextDropdownPreference] wrapper with fallback value display and loading state.
  *
  * When [dataLoaded] is false and [overrideEndActionValue] is set, the saved value is appended as a synthetic item so it remains visible
  * before the list is fetched. When [dataLoading] is true, a stringResource(R.string.text_loading) entry with an [InfiniteProgressIndicator]
- * icon is appended at the end.
+ * icon is appended at the end. List changes invalidate the popup sizing so the refreshed options are remeasured.
  */
 @Composable
 fun GlassDropdownWithFallback(
@@ -95,7 +94,7 @@ fun GlassDropdownWithFallback(
             )
         }
 
-    GlassDropdownPreference(
+    GlassTextDropdownPreference(
         entries = remember(selectedEntry) { listOf(selectedEntry) },
         title = title,
         backdrop = LocalPageBackdrop.current,

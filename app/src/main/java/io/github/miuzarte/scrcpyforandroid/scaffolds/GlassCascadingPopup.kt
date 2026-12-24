@@ -69,11 +69,13 @@ fun GlassTextDropdownPreference(
     renderInRootScaffold: Boolean = true,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val anchor = rememberGlassPopupAnchor()
     var expanded by remember { mutableStateOf(false) }
     var rowBounds by remember { mutableStateOf(Rect.Zero) }
+    val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
     val nonEmptyEntries = remember(entries) { entries.filter { it.items.isNotEmpty() } }
     val actualEnabled = enabled && nonEmptyEntries.isNotEmpty()
     val selectedText =
@@ -113,6 +115,7 @@ fun GlassTextDropdownPreference(
             if (actualEnabled) {
                 expanded = !expanded
                 if (expanded) haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                currentOnExpandedChange?.invoke(expanded)
             }
         },
         role = Role.DropdownList,
@@ -121,7 +124,10 @@ fun GlassTextDropdownPreference(
     )
     GlassCascadingPopup(
         show = expanded && actualEnabled,
-        onDismissRequest = { expanded = false },
+        onDismissRequest = {
+            expanded = false
+            currentOnExpandedChange?.invoke(false)
+        },
         anchorBounds = rowBounds,
         anchor = anchor,
         entries = nonEmptyEntries,

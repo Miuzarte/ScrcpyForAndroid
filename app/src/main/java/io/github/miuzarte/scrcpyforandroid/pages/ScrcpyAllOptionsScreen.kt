@@ -498,7 +498,24 @@ internal fun ScrcpyAllOptionsPage(
                 buildList {
                     add(DropdownItem(text = textDefault))
                     displays.forEach { display ->
-                        add(DropdownItem(text = "${display.id} (${display.width}x${display.height})"))
+                        val title = buildString {
+                            append("${display.id} (${display.width}x${display.height}")
+                            display.dpi?.let { append("/$it") }
+                            append(")")
+                        }
+                        val description =
+                            listOfNotNull(
+                                    display.type,
+                                    display.name,
+                                )
+                                .joinToString(" · ")
+                                .ifEmpty { null }
+                        add(
+                            DropdownItem(
+                                text = title,
+                                summary = description,
+                            )
+                        )
                     }
                 }
             )
@@ -519,7 +536,6 @@ internal fun ScrcpyAllOptionsPage(
         ) {
             if (displays.isEmpty() && soBundle.displayId >= 0) soBundle.displayId.toString() else null
         }
-
     val cameras = scrcpy.listings.cameras
     val cameraEntry =
         remember(textDefault, cameras, listRefreshVersion) {
