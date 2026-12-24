@@ -42,6 +42,7 @@ fun AppListBottomSheet(
     refreshBusy: Boolean,
     onDismissRequest: () -> Unit,
     onRefresh: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     GlassBottomSheet(
         show = show,
@@ -49,6 +50,7 @@ fun AppListBottomSheet(
         progressiveBlur = true,
         title = title,
         onDismissRequest = onDismissRequest,
+        onDismissFinished = onDismissFinished,
         endAction = {
             val refreshDescription = stringResource(R.string.cd_refresh, title)
             AppGlassIconButton(

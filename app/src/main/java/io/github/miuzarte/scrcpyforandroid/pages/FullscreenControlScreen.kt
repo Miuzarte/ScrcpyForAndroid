@@ -234,6 +234,8 @@ fun FullscreenControlScreen(
     var currentFps by remember { mutableFloatStateOf(0f) }
     var showRecentTasksSheet by rememberSaveable { mutableStateOf(false) }
     var showAllAppsSheet by rememberSaveable { mutableStateOf(false) }
+    var recentTasksSheetActive by remember { mutableStateOf(false) }
+    var allAppsSheetActive by remember { mutableStateOf(false) }
     var imeRequestToken by rememberSaveable { mutableIntStateOf(0) }
     var dockPopupVisible by remember { mutableStateOf(false) }
     var floatingBallPopupVisible by remember { mutableStateOf(false) }
@@ -242,7 +244,8 @@ fun FullscreenControlScreen(
         !isInPip &&
             fullscreenComponentBlur &&
             when (asBundle.fullscreenBlurFixMode) {
-                AppSettings.FullscreenBlurFixMode.TEMPORARY -> dockPopupVisible || floatingBallPopupVisible
+                AppSettings.FullscreenBlurFixMode.TEMPORARY ->
+                    dockPopupVisible || floatingBallPopupVisible || recentTasksSheetActive || allAppsSheetActive
                 AppSettings.FullscreenBlurFixMode.ENABLED -> true
                 else -> false
             }
@@ -361,6 +364,7 @@ fun FullscreenControlScreen(
 
                 override fun handleShowRecentTasks() {
                     showRecentTasksSheet = true
+                    recentTasksSheetActive = true
                     if (scrcpy.listings.recentTasks.isEmpty() && !scrcpy.listings.refreshBusyState.value) {
                         taskScope.launch {
                             refreshApps()
@@ -371,6 +375,7 @@ fun FullscreenControlScreen(
 
                 override fun handleShowAllApps() {
                     showAllAppsSheet = true
+                    allAppsSheetActive = true
                     if (scrcpy.listings.apps.isEmpty() && !scrcpy.listings.refreshBusyState.value) {
                         taskScope.launch {
                             refreshApps()
@@ -551,6 +556,7 @@ fun FullscreenControlScreen(
                         },
                     refreshBusy = listingsRefreshBusy,
                     onDismissRequest = { showRecentTasksSheet = false },
+                    onDismissFinished = { recentTasksSheetActive = false },
                     onRefresh = {
                         taskScope.launch(Dispatchers.Main) {
                             refreshApps()
@@ -579,6 +585,7 @@ fun FullscreenControlScreen(
                         },
                     refreshBusy = listingsRefreshBusy,
                     onDismissRequest = { showAllAppsSheet = false },
+                    onDismissFinished = { allAppsSheetActive = false },
                     onRefresh = {
                         taskScope.launch(Dispatchers.Main) {
                             refreshApps()
