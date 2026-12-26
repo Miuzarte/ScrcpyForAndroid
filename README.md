@@ -24,14 +24,14 @@
 ## 截图
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/b960b8b4-a359-4ce2-8db9-d30a2eecd4f4" width="20%" alt="Devices"/><!--
---><img src="https://github.com/user-attachments/assets/109a0c43-98b0-49ac-8caa-cc86251392a6" width="20%" alt="Paring"/><!--
---><img src="https://github.com/user-attachments/assets/aa4a4d09-fc4a-4604-b332-64ae2137b1af" width="20%" alt="Streaming"/><!--
---><img src="https://github.com/user-attachments/assets/ecab9557-9072-4e79-9540-8b204f7dcf11" width="20%" alt="Recent Tasks"/><!--
---><img src="https://github.com/user-attachments/assets/f36fc13d-c06e-41a4-a41a-45ef8a20e448" width="20%" alt="Scrcpy All Options"/><br><!--
---><img src="https://github.com/user-attachments/assets/ca3ee7c1-5190-4ae8-bfb8-5dae6710c1b1" width="20%" alt="Terminal"/><!--
---><img src="https://github.com/user-attachments/assets/8a33e56e-e2c3-44f9-948d-79c7f9765642" width="20%" alt="Files"/><!--
---><img src="https://github.com/user-attachments/assets/6abf3e47-b15c-41c1-9549-35c05cf84e14" width="20%" alt="Settings"/><!--
+   <img src="https://github.com/user-attachments/assets/d5df2376-154f-4f6f-88c5-39d6118ea49b" width="20%" alt="Devices"/><!--
+--><img src="https://github.com/user-attachments/assets/9df8718a-e938-4be7-8d37-eed416a9256c" width="20%" alt="Paring"/><!--
+--><img src="https://github.com/user-attachments/assets/606f8442-a4b6-46c4-a455-acf034c4d0b0" width="20%" alt="Streaming"/><!--
+--><img src="https://github.com/user-attachments/assets/087f86ba-8cae-457f-980e-24b89273079a" width="20%" alt="Recent Tasks"/><!--
+--><img src="https://github.com/user-attachments/assets/95e961e8-be85-4ece-b638-a9d9de707389" width="20%" alt="Scrcpy All Options"/><br><!--
+--><img src="https://github.com/user-attachments/assets/7645d4a6-4530-493e-8885-16e8cc76e0be" width="20%" alt="Terminal"/><!--
+--><img src="https://github.com/user-attachments/assets/522fe284-90ec-4ea2-8f9b-32ef074a9fa6" width="20%" alt="Files"/><!--
+--><img src="https://github.com/user-attachments/assets/3c88d0d8-ab4a-4c4a-aaa1-d770343eb137" width="20%" alt="Settings"/><!--
 --><img src="https://github.com/user-attachments/assets/f513b7ba-0389-4176-8382-c1a08c4eba99" width="20%" alt="Multi Touch Test"/><!--
 --><img src="https://github.com/user-attachments/assets/7a50bd1f-8095-4269-8e58-88316d86e3d8" width="20%" alt="Virtual Buttons Reorder"/><br><!--
 --><img src="https://github.com/user-attachments/assets/558bd1b1-15d2-47f8-bdc5-aac9cca689f5" width="20%" alt="PiP"/><!--
@@ -49,8 +49,7 @@
 - 带生物认证的锁屏密码自动填充 (入口位于虚拟按钮中)
 - 多配置切换，设备绑定配置，连接后直接进入全屏
 - 可替换 scrcpy-server
-- 利用 mDNS 服务实现自动连接启用无线调试的设备、自动发现等待配对设备的IP与端口
-- 二维码配对
+- 完善的 mDNS 支持，包括设备发现、二维码配对与 `.local` 域名解析
 - 自动横竖屏切换
 - 横屏布局
   - 仅屏幕比例小于 16:9 的设备
@@ -69,7 +68,6 @@
 - 关闭画中画后不会停止 scrcpy 串流，仍然需要回到应用中点击停止
 - 跨设备输入中文
   - 实现方式为利用剪贴板同步，会导致受控机剪贴板历史被填充输入历史
-  - 不知道为什么有时候会上屏失败
 - 虚拟按键的截图实现方式为发送
 `keycode 120`，安卓官方([keycodes.h#349](https://android.googlesource.com/platform/frameworks/native/+/master/include/android/keycodes.h#349))的定义为
 `System Request / Print Screen key.`，不同的厂商有不同的实现，在某些类原生(`AxionOS`) 上的行为是软重启
