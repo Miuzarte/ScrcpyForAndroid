@@ -1069,14 +1069,6 @@ fun SettingsPage(
                     }
                 }
                 SwitchPreference(
-                    title = stringResource(R.string.pref_title_auto_discovery),
-                    summary = stringResource(R.string.pref_summary_auto_discovery),
-                    checked = asBundle.adbPairingAutoDiscoverOnDialogOpen,
-                    onCheckedChange = {
-                        asBundle = asBundle.copy(adbPairingAutoDiscoverOnDialogOpen = it)
-                    },
-                )
-                SwitchPreference(
                     title = stringResource(R.string.pref_title_auto_reconnect),
                     summary = stringResource(R.string.pref_summary_auto_reconnect),
                     checked = asBundle.adbAutoReconnectPairedDevice,

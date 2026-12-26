@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import io.github.miuzarte.scrcpyforandroid.i18n.AppLocale
 import io.github.miuzarte.scrcpyforandroid.models.ConnectionTarget
-import io.github.miuzarte.scrcpyforandroid.nativecore.AdbMdnsDiscoverer
+import io.github.miuzarte.scrcpyforandroid.nativecore.AdbMdns
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +21,7 @@ object AppRuntime {
 
     fun init(context: Context) {
         appContext = context.applicationContext
-        AdbMdnsDiscoverer.init(appContext)
+        AdbMdns.init(appContext)
         AppForegroundTracker.install(appContext)
     }
 
@@ -92,6 +92,7 @@ object AppRuntime {
     internal fun releaseSession() {
         synchronized(sessionLock) {
             sessionServices?.autoReconnectManager?.close()
+            AdbMdns.shutdown()
             AppScreenOn.release()
             sessionServices = null
             scrcpy = null

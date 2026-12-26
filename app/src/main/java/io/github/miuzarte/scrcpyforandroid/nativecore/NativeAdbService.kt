@@ -59,42 +59,6 @@ object NativeAdbService {
         }
     }
 
-    // 服务发现不触碰 ADB 连接, 故不取连接锁 (否则长时间发现会阻塞连接与心跳);
-    // 同类服务的并发发现由 AdbMdnsDiscoverer 内部串行化
-    suspend fun discoverPairingService(
-        timeoutMs: Long = 12_000,
-        includeLanDevices: Boolean = true,
-        matchInstanceName: String? = null,
-    ): Pair<String, Int>? =
-        withContext(Dispatchers.IO) {
-            try {
-                transport.discoverPairingService(timeoutMs, includeLanDevices, matchInstanceName)
-            } catch (e: Exception) {
-                Log.w(TAG, "discoverPairingService(): failed", e)
-                null
-            }
-        }
-
-    suspend fun discoverConnectService(
-        timeoutMs: Long = 12_000,
-        includeLanDevices: Boolean = true,
-        matchInstanceName: String? = null,
-        matchHostAddress: String? = null,
-    ): Pair<String, Int>? =
-        withContext(Dispatchers.IO) {
-            try {
-                transport.discoverConnectService(
-                    timeoutMs,
-                    includeLanDevices,
-                    matchInstanceName,
-                    matchHostAddress,
-                )
-            } catch (e: Exception) {
-                Log.w(TAG, "discoverConnectService(): failed", e)
-                null
-            }
-        }
-
     /**
      * Connect to a remote ADB endpoint. If an existing connection points to the same host:port it is reused; otherwise the previous
      * connection is closed before attempting the new connect.

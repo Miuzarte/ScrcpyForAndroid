@@ -9,10 +9,15 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.StreamActivity
+import io.github.miuzarte.scrcpyforandroid.models.AdbMdnsServiceType
 import io.github.miuzarte.scrcpyforandroid.models.ConnectionTarget
+import io.github.miuzarte.scrcpyforandroid.models.DeviceAddress
 import io.github.miuzarte.scrcpyforandroid.models.DeviceConnectionType
 import io.github.miuzarte.scrcpyforandroid.models.DeviceShortcut
 import io.github.miuzarte.scrcpyforandroid.models.DeviceShortcuts
+import io.github.miuzarte.scrcpyforandroid.models.ResolvedEndpoint
+import io.github.miuzarte.scrcpyforandroid.nativecore.AdbMdns
+import io.github.miuzarte.scrcpyforandroid.nativecore.MdnsServiceInstance
 import io.github.miuzarte.scrcpyforandroid.nativecore.QrPairingCredentials
 import io.github.miuzarte.scrcpyforandroid.nativecore.UsbAdbSession
 import io.github.miuzarte.scrcpyforandroid.nativecore.UsbDeviceInfo
@@ -29,6 +34,8 @@ import io.github.miuzarte.scrcpyforandroid.storage.Storage.scrcpyProfiles
 import io.github.miuzarte.scrcpyforandroid.widgets.VirtualButtonAction
 import io.github.miuzarte.scrcpyforandroid.widgets.VirtualButtonActions
 import io.github.miuzarte.scrcpyforandroid.widgets.VirtualButtonSurface
+import java.io.Closeable
+import java.util.Collections
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -50,18 +57,22 @@ private const val QR_PAIRING_DISCOVERY_WINDOW_MS = 4_000L
 private const val QR_PAIRING_RETRY_MIN_MS = 1_000L
 private const val QR_PAIRING_RETRY_MAX_MS = 3_000L
 private const val QR_PAIRING_CONNECT_DISCOVERY_MS = 8_000L
+private const val ADB_ADDRESS_RESOLVE_TIMEOUT_MS = 4_000L
+private const val ADB_AUTO_RECONNECT_RESOLVE_TIMEOUT_MS = 2_500L
 
 /**
- * State of the QR code pairing dialog.
+ * State of the QR code pairing page.
  *
- * [payload] is the QR content; [statusRes] (with optional [statusArg]) is shown under the dialog title. The dialog stays open on failure so
- * the reason remains readable.
+ * [payload] is the QR content; [statusRes] (with optional [statusArg]) is shown at the top. The page stays open on failure so the reason
+ * remains readable.
  */
 internal data class QrPairingUiState(
     val visible: Boolean = false,
     val payload: String = "",
     @field:StringRes val statusRes: Int = R.string.device_pairing_qr_waiting,
     val statusArg: String? = null,
+    val completed: Boolean = false,
+    val timedOut: Boolean = false,
 )
 
 @OptIn(FlowPreview::class)
@@ -114,8 +125,15 @@ internal class DeviceTabViewModel(
     private val _pendingScrollToPreview = MutableStateFlow(false)
     val pendingScrollToPreview: StateFlow<Boolean> = _pendingScrollToPreview.asStateFlow()
 
-    private val _quickConnectInput = MutableStateFlow(_qdBundle.value.quickConnectInput)
-    val quickConnectInput: StateFlow<String> = _quickConnectInput.asStateFlow()
+    private val _mdnsServices = MutableStateFlow<List<MdnsServiceInstance>>(emptyList())
+    val mdnsServices: StateFlow<List<MdnsServiceInstance>> = _mdnsServices.asStateFlow()
+
+    private val _lastResolved = MutableStateFlow<Map<String, ResolvedEndpoint>>(emptyMap())
+    val lastResolved: StateFlow<Map<String, ResolvedEndpoint>> = _lastResolved.asStateFlow()
+
+    private val mdnsScanLock = Any()
+    private var mdnsScanSession = 0
+    private var mdnsScanHandle: Closeable? = null
 
     private val _savedShortcuts = MutableStateFlow(DeviceShortcuts.unmarshalFrom(_qdBundle.value.quickDevicesList))
     val savedShortcuts: StateFlow<DeviceShortcuts> = _savedShortcuts.asStateFlow()
@@ -123,7 +141,7 @@ internal class DeviceTabViewModel(
     private val _isAppInForeground = MutableStateFlow(true)
     val isAppInForeground: StateFlow<Boolean> = _isAppInForeground.asStateFlow()
 
-    private val sessionReconnectBlacklistHosts = mutableSetOf<String>()
+    private val sessionReconnectBlacklistHosts: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
 
     // 防止快速多次点击 USB 卡片 (1 秒 debounce)
     private val lastUsbClickMs = AtomicLong(0L)
@@ -327,6 +345,7 @@ internal class DeviceTabViewModel(
     override fun onCleared() {
         // 显式停止健康检查循环 (viewModelScope 取消亦可终止, 这里同步复位标志)
         stopConnectionHealthCheckLoop()
+        stopMdnsScan()
         runBlocking(Dispatchers.IO) {
             appSettings.saveBundle(_asBundle.value)
             quickDevices.saveBundle(_qdBundle.value)
@@ -344,12 +363,118 @@ internal class DeviceTabViewModel(
         return scrcpyProfilesState.value.profiles.firstOrNull { it.id == profileId }?.bundle ?: soBundle.value
     }
 
-    fun setQuickConnectInput(value: String) {
-        _quickConnectInput.value = value
+    fun startMdnsScan() {
+        val session =
+            synchronized(mdnsScanLock) {
+                if (mdnsScanHandle != null) return
+                ++mdnsScanSession
+            }
+        viewModelScope.launch(Dispatchers.IO) {
+            val handle = runCatching {
+                AdbMdns.browse(
+                    types = setOf(AdbMdnsServiceType.Connect, AdbMdnsServiceType.Pairing),
+                    includeLanDevices = _asBundle.value.adbMdnsLanDiscovery,
+                ) { services ->
+                    if (synchronized(mdnsScanLock) { mdnsScanSession == session }) {
+                        _mdnsServices.value = services
+                    }
+                }
+            }
+                .onFailure { Log.w(TAG, "mDNS scan start failed", it) }
+                .getOrNull()
+            val shouldClose =
+                synchronized(mdnsScanLock) {
+                    if (mdnsScanSession != session) {
+                        true
+                    } else {
+                        mdnsScanHandle = handle
+                        handle == null
+                    }
+                }
+            if (handle == null) {
+                if (synchronized(mdnsScanLock) { mdnsScanSession == session }) {
+                    _mdnsServices.value = emptyList()
+                }
+            } else if (shouldClose) {
+                runCatching { handle.close() }
+            }
+        }
     }
 
-    fun saveQuickConnectInput() {
-        _qdBundle.update { it.copy(quickConnectInput = _quickConnectInput.value) }
+    fun stopMdnsScan() {
+        val handle =
+            synchronized(mdnsScanLock) {
+                ++mdnsScanSession
+                mdnsScanHandle.also { mdnsScanHandle = null }
+            }
+        runCatching { handle?.close() }
+        _mdnsServices.value = emptyList()
+    }
+
+    private fun recordResolved(address: DeviceAddress, endpoint: ResolvedEndpoint) {
+        if (address is DeviceAddress.Usb) return
+        _lastResolved.update { it + (address.identityKey() to endpoint) }
+    }
+
+    private fun recordResolved(target: ConnectionTarget) {
+        recordResolved(target.address, ResolvedEndpoint(target.host, target.port))
+    }
+
+    private fun blacklistAddress(address: DeviceAddress) {
+        sessionReconnectBlacklistHosts += address.reconnectBlacklistKeys()
+    }
+
+    private fun isBlacklistedAddress(address: DeviceAddress): Boolean = address.isReconnectBlocked(sessionReconnectBlacklistHosts)
+
+    /**
+     * 点击 mDNS 的连接服务
+     *
+     * 未保存时以 mDNS 服务名新增快捷设备; 已保存时更新直连地址的端口并直接连接; 已连接该设备时只关闭抽屉
+     *
+     * @return true 表示新增了设备
+     */
+    fun onMdnsConnectServiceClick(service: MdnsServiceInstance): Boolean {
+        val address = service.address
+        val endpoint = service.endpoints.firstOrNull()
+        endpoint?.let { recordResolved(address, it) }
+        val existing =
+            _savedShortcuts.value.firstOrNull { device ->
+                device.matchesAddress(address) || service.hostAddresses.any { host -> device.matchesHost(host.hostAddress.orEmpty()) }
+            }
+        if (existing == null) {
+            _savedShortcuts.update { it.addIfAbsent(address) }
+            return true
+        }
+        val current = currentTarget.value
+        if (
+            adbConnected.value &&
+                current != null &&
+                (existing.matchesAddress(current) ||
+                    current.address.identityKey() == address.identityKey() ||
+                    service.matchesHost(current.host))
+        ) {
+            return false
+        }
+        val port = endpoint?.port ?: service.port
+        _savedShortcuts.update { shortcuts ->
+            service.hostAddresses
+                .mapNotNull { it.hostAddress }
+                .filter { host -> existing.matchesHost(host) }
+                .fold(shortcuts) { acc, host -> acc.upsertByHost(host, port) }
+        }
+        val updated = _savedShortcuts.value.get(existing.id) ?: existing
+        onDeviceAction(updated)
+        return false
+    }
+
+    /** 手动输入地址添加设备; 已存在的地址保持原条目不变 */
+    fun addManualDevice(addressText: String): Boolean {
+        val address = DeviceAddress.parse(addressText) ?: return false
+        if (address is DeviceAddress.Usb) return false
+        if (address is DeviceAddress.Mdns && address.serviceType != AdbMdnsServiceType.Connect) return false
+        if (_savedShortcuts.value.any { it.matchesAddress(address) }) return false
+        _savedShortcuts.update { it.addIfAbsent(address) }
+        return true
     }
 
     fun setEditingDeviceId(id: String?) {
@@ -386,34 +511,24 @@ internal class DeviceTabViewModel(
 
     fun updateShortcut(
         id: String? = null,
-        host: String? = null,
-        port: Int? = null,
         name: String? = null,
         startScrcpyOnConnect: Boolean? = null,
         openFullscreenOnStart: Boolean? = null,
         scrcpyProfileId: String? = null,
-        newPort: Int? = null,
         updateNameOnlyWhenEmpty: Boolean = false,
         addresses: List<String>? = null,
     ) {
         _savedShortcuts.update {
             it.update(
                 id = id,
-                host = host,
-                port = port,
                 name = name,
                 startScrcpyOnConnect = startScrcpyOnConnect,
                 openFullscreenOnStart = openFullscreenOnStart,
                 scrcpyProfileId = scrcpyProfileId,
-                newPort = newPort,
                 updateNameOnlyWhenEmpty = updateNameOnlyWhenEmpty,
                 addresses = addresses,
             )
         }
-    }
-
-    fun upsertShortcut(shortcut: DeviceShortcut) {
-        _savedShortcuts.update { it.upsert(shortcut) }
     }
 
     fun removeShortcut(id: String) {
@@ -568,13 +683,9 @@ internal class DeviceTabViewModel(
         logMessage?.let { logEvent(it) }
     }
 
-    suspend fun disconnectCurrentTargetBeforeConnecting(newHost: String, newPort: Int) {
-        val disconnected = connectionController.disconnectCurrentTargetBeforeConnecting(newHost, newPort) ?: return
-        sessionReconnectBlacklistHosts += disconnected.host
-    }
-
-    suspend fun connectWithTimeout(host: String, port: Int) {
-        connectionController.connectWithTimeout(host, port, ADB_CONNECT_TIMEOUT_MS)
+    suspend fun disconnectCurrentTargetBeforeConnecting(address: DeviceAddress) {
+        val disconnected = connectionController.disconnectCurrentTargetBeforeConnecting(address) ?: return
+        blacklistAddress(disconnected.address)
     }
 
     suspend fun connectAddresses(addresses: List<String>): ConnectionTarget {
@@ -584,6 +695,12 @@ internal class DeviceTabViewModel(
             ADB_TCP_PROBE_TIMEOUT_MS,
         )
     }
+
+    suspend fun connectAddress(address: DeviceAddress): ConnectionTarget =
+        connectionController.connectAddress(address, ADB_CONNECT_TIMEOUT_MS, ADB_ADDRESS_RESOLVE_TIMEOUT_MS)
+
+    suspend fun connectResolved(address: DeviceAddress, endpoint: ResolvedEndpoint): ConnectionTarget =
+        connectionController.connectResolved(address, endpoint, ADB_CONNECT_TIMEOUT_MS)
 
     /**
      * 连接 USB 设备
@@ -623,7 +740,7 @@ internal class DeviceTabViewModel(
                 // 与 LAN 快捷方式切换 (disconnectCurrentTargetBeforeConnecting) 行为一致;
                 // 避免 connectUsb 内部静默丢弃旧连接后 stateStore 仍显示旧 target 已连接
                 // (界面假连接 / 触发对旧目标的意外自动回连)
-                disconnectCurrentTargetBeforeConnecting(vidPid, 0)
+                disconnectCurrentTargetBeforeConnecting(DeviceAddress.Usb(vidPid, deviceInfo.device.deviceId))
 
                 // 隧道由 App 级单例 UsbAdbSession 统一管理 (关旧开新, 幂等)
                 // open() 含权限等待与 USB 枚举等阻塞操作, 且持有连接共用锁,
@@ -645,10 +762,12 @@ internal class DeviceTabViewModel(
                 )
 
                 handleAdbConnected(
-                    host = vidPid,
-                    port = 0,
-                    deviceId = deviceInfo.device.deviceId,
-                    connectionType = DeviceConnectionType.USB,
+                    ConnectionTarget(
+                        host = vidPid,
+                        port = 0,
+                        deviceId = deviceInfo.device.deviceId,
+                        connectionType = DeviceConnectionType.USB,
+                    )
                 )
 
                 logEvent("USB connected to ${deviceInfo.getDisplayName()}")
@@ -720,7 +839,7 @@ internal class DeviceTabViewModel(
 
     suspend fun disconnectCurrentTargetBeforeConnectingAny(addresses: List<String>) {
         val disconnected = connectionController.disconnectCurrentTargetBeforeConnectingAny(addresses) ?: return
-        sessionReconnectBlacklistHosts += disconnected.host
+        blacklistAddress(disconnected.address)
     }
 
     fun applyConnectedDeviceCapabilities(sdkInt: Int) {
@@ -728,32 +847,22 @@ internal class DeviceTabViewModel(
     }
 
     suspend fun handleAdbConnected(
-        host: String,
-        port: Int,
+        target: ConnectionTarget,
         autoStartScrcpy: Boolean = false,
         autoEnterFullScreen: Boolean = false,
         scrcpyProfileId: String = ScrcpyOptions.GLOBAL_PROFILE_ID,
-        deviceId: Int? = null,
-        connectionType: DeviceConnectionType = DeviceConnectionType.LAN,
     ) {
-        val connected =
-            connectionController.handleAdbConnected(
-                host,
-                port,
-                scrcpyProfileId,
-                deviceId,
-                connectionType,
-            )
+        val connected = connectionController.handleAdbConnected(target, scrcpyProfileId)
         val info = connected.info
         val fullLabel = if (info.serial.isNotBlank()) "${info.model} (${info.serial})" else info.model
+        recordResolved(target)
+        sessionReconnectBlacklistHosts.removeAll(target.address.reconnectBlacklistKeys())
 
         applyConnectedDeviceCapabilities(info.sdkInt)
 
-        // 端口是临时的: 按 host 定位条目, 否则端口不一致时 (如 mDNS 换了端口) 名字会静默写不进去
-        // USB 的 host 是 VID/PID; 快捷方式地址本身带 usb: 前缀 (解析后 host 即 VID/PID), 同样按 host 命中
         _savedShortcuts.update {
-            it.updateNameByHost(
-                host = host,
+            it.updateNameByAddress(
+                address = target.address,
                 name = fullLabel,
                 updateNameOnlyWhenEmpty = true,
             )
@@ -870,7 +979,7 @@ internal class DeviceTabViewModel(
         val options = scrcpyOptions.toClientOptions(activeBundle).fix()
 
         if (options.killAdbOnClose) {
-            currentTarget.value?.host?.let { sessionReconnectBlacklistHosts += it }
+            currentTarget.value?.address?.let { blacklistAddress(it) }
             connectionController.stopScrcpySession(killAdbOnClose = true)
             logEvent(R.string.vm_scrcpy_stopped_adb_disconnected_log)
             AppRuntime.snackbar(R.string.vm_scrcpy_stopped_adb_disconnected)
@@ -970,13 +1079,14 @@ internal class DeviceTabViewModel(
                 try {
                     val matched = connectAddresses(device.addresses)
                     handleAdbConnected(
-                        host = matched.host,
-                        port = matched.port,
+                        target = matched,
                         autoStartScrcpy = device.startScrcpyOnConnect,
                         autoEnterFullScreen = device.startScrcpyOnConnect && device.openFullscreenOnStart,
                         scrcpyProfileId = device.scrcpyProfileId,
                     )
                     connectionController.updateQuickConnected(false)
+                } catch (cancel: CancellationException) {
+                    throw cancel
                 } catch (error: Exception) {
                     connectionController.markConnectionFailed(error)
                     logEvent(R.string.vm_adb_connection_failed, level = Log.ERROR, error = error)
@@ -991,64 +1101,57 @@ internal class DeviceTabViewModel(
             onStarted = { _activeDeviceActionId.value = device.id },
             onFinished = { _activeDeviceActionId.value = null },
         ) {
-            sessionReconnectBlacklistHosts += device.host
+            val currentTarget = currentTarget.value ?: ConnectionTarget(device.host, device.port)
+            blacklistAddress(currentTarget.address)
             disconnectAdbConnection(
-                ConnectionTarget(device.host, device.port),
+                currentTarget,
                 logMessage = "ADB disconnected: ${device.name}",
             )
-        }
-    }
-
-    fun onQuickConnect(target: ConnectionTarget) {
-        runAdbConnect(
-            label = EventLogMessage.Resource(R.string.vm_connect_adb),
-            onStarted = { _activeDeviceActionId.value = target.toString() },
-            onFinished = { _activeDeviceActionId.value = null },
-        ) {
-            disconnectCurrentTargetBeforeConnecting(target.host, target.port)
-            try {
-                connectWithTimeout(target.host, target.port)
-                handleAdbConnected(
-                    host = target.host,
-                    port = target.port,
-                    autoStartScrcpy = false,
-                    autoEnterFullScreen = false,
-                    scrcpyProfileId = ScrcpyOptions.GLOBAL_PROFILE_ID,
-                )
-                connectionController.updateQuickConnected(true)
-            } catch (error: Exception) {
-                connectionController.markConnectionFailed(error)
-                logEvent(R.string.vm_adb_connection_failed, level = Log.ERROR, error = error)
-                AppRuntime.snackbar(R.string.vm_adb_connection_failed)
-            }
         }
     }
 
     fun onDisconnectCurrent(target: ConnectionTarget?) {
         runAdbConnect(EventLogMessage.Resource(R.string.vm_disconnect_adb)) {
             target?.let {
-                sessionReconnectBlacklistHosts += it.host
+                blacklistAddress(it.address)
                 disconnectAdbConnection(it, logMessage = "ADB disconnected")
             }
         }
     }
 
-    fun onPair(host: String, port: String, code: String) {
+    fun onPair(address: String, code: String) {
         runBusy(EventLogMessage.Resource(R.string.vm_execute_pairing)) {
-            val h = host.trim()
-            val p = port.trim().toIntOrNull() ?: return@runBusy
+            val parsed = DeviceAddress.parse(address) ?: throw IllegalArgumentException("Invalid pairing address: $address")
+            if (parsed is DeviceAddress.Mdns && parsed.serviceType != AdbMdnsServiceType.Pairing) {
+                throw IllegalArgumentException("Not an ADB pairing service: ${parsed.toDeviceString()}")
+            }
+            if (parsed is DeviceAddress.Usb) throw IllegalArgumentException("USB targets do not use pairing codes")
             val c = code.trim()
-            val ok = adbCoordinator.pair(h, p, c).success
+            val endpoints = adbCoordinator.resolveAddress(parsed, ADB_ADDRESS_RESOLVE_TIMEOUT_MS)
+            if (endpoints.isEmpty()) {
+                throw IllegalStateException("No endpoint resolved for ${parsed.toDeviceString()}")
+            }
+            var ok = false
+            var lastError: Throwable? = null
+            for (endpoint in endpoints) {
+                try {
+                    if (adbCoordinator.pair(endpoint.host, endpoint.port, c).success) {
+                        ok = true
+                        break
+                    }
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    lastError = error
+                }
+            }
+            if (!ok && lastError != null) throw lastError
             logEvent(
                 if (ok) R.string.vm_pairing_succeeded else R.string.vm_pairing_failed,
                 level = if (ok) Log.INFO else Log.ERROR,
             )
             AppRuntime.snackbar(if (ok) R.string.vm_pairing_succeeded else R.string.vm_pairing_failed)
         }
-    }
-
-    suspend fun onDiscoverPairingTarget(): Pair<String, Int>? {
-        return adbCoordinator.discoverPairingService(includeLanDevices = _asBundle.value.adbMdnsLanDiscovery)
     }
 
     private val _qrPairingState = MutableStateFlow(QrPairingUiState())
@@ -1071,93 +1174,93 @@ internal class DeviceTabViewModel(
 
     /** Dismiss the dialog and stop discovery/pairing. */
     fun cancelQrPairing() {
+        val wasActive = qrPairingJob?.isActive == true || _qrPairingState.value.visible
         qrPairingJob?.cancel()
         qrPairingJob = null
-        // 协程取消打断不了阻塞中的 socket.connect, 这里显式中断在途连接
-        adbCoordinator.cancelPendingConnect()
+        // 只有本次二维码会话拥有在途连接时才中断, 避免关闭抽屉时取消其他连接
+        if (wasActive) adbCoordinator.cancelPendingConnect()
         _qrPairingState.value = QrPairingUiState()
     }
 
     private suspend fun pairScannedDevice(credentials: QrPairingCredentials) {
-        // 整个扫码配对会话期间置忙: 既阻止用户并发操作, 也让自动重连循环让位
-        // (runAutoReconnectLoop 的 isBusy 门控), 否则它会周期性争抢服务发现
-        _busy.value = true
-        try {
-            val deadline = SystemClock.elapsedRealtime() + QR_PAIRING_TOTAL_TIMEOUT_MS
-            var retryDelayMs = QR_PAIRING_RETRY_MIN_MS
-            while (SystemClock.elapsedRealtime() < deadline) {
-                // 手机把配对服务以二维码里的服务名原样广播, 因此只接受同名实例,
-                // 避免配对上附近正在配对的其它设备
-                val target =
-                    adbCoordinator.discoverPairingService(
-                        timeoutMs = QR_PAIRING_DISCOVERY_WINDOW_MS,
-                        includeLanDevices = true,
-                        matchInstanceName = credentials.serviceName,
-                    )
-                if (target == null) {
-                    delay(retryDelayMs)
-                    retryDelayMs = (retryDelayMs * 2).coerceAtMost(QR_PAIRING_RETRY_MAX_MS)
-                    continue
-                }
-                retryDelayMs = QR_PAIRING_RETRY_MIN_MS
+        val deadline = SystemClock.elapsedRealtime() + QR_PAIRING_TOTAL_TIMEOUT_MS
+        var retryDelayMs = QR_PAIRING_RETRY_MIN_MS
+        while (SystemClock.elapsedRealtime() < deadline) {
+            // 手机把配对服务以二维码里的服务名原样广播, 因此只接受同名实例,
+            // 避免配对上附近正在配对的其它设备
+            val target =
+                adbCoordinator.findService(
+                    type = AdbMdnsServiceType.Pairing,
+                    timeoutMs = QR_PAIRING_DISCOVERY_WINDOW_MS,
+                    includeLanDevices = true,
+                    matchInstanceName = credentials.serviceName,
+                )
+            if (target == null) {
+                delay(retryDelayMs)
+                retryDelayMs = (retryDelayMs * 2).coerceAtMost(QR_PAIRING_RETRY_MAX_MS)
+                continue
+            }
+            retryDelayMs = QR_PAIRING_RETRY_MIN_MS
 
-                val (host, port) = target
-                updateQrPairingStatus(credentials, R.string.device_pairing_qr_pairing, host)
-                // 失败后继续监听: 手机重新进入扫码页会以同样的服务名/密码再次广播,
-                // 因此用户重新扫同一个二维码即可重试, 无需换码
-                val paired =
-                    try {
-                        adbCoordinator.pair(host, port, credentials.password)
-                    } catch (cancel: CancellationException) {
-                        throw cancel
-                    } catch (error: Exception) {
-                        val detail = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
-                        logEvent(
-                            R.string.vm_pairing_failed,
-                            detail,
-                            level = Log.ERROR,
-                            error = error,
-                        )
-                        updateQrPairingStatus(
-                            credentials,
-                            R.string.device_pairing_qr_failed,
-                            detail,
-                        )
-                        delay(retryDelayMs)
-                        continue
-                    }
-                if (!paired.success) {
-                    logEvent(R.string.vm_pairing_failed, level = Log.ERROR)
+            val endpoint = target.endpoints.firstOrNull()
+            if (endpoint == null) {
+                delay(retryDelayMs)
+                continue
+            }
+            val host = endpoint.host
+            updateQrPairingStatus(credentials, R.string.device_pairing_qr_pairing, host)
+            // 失败后继续监听: 手机重新进入扫码页会以同样的服务名/密码再次广播,
+            // 因此用户重新扫同一个二维码即可重试, 无需换码
+            val paired =
+                try {
+                    adbCoordinator.pair(endpoint.host, endpoint.port, credentials.password)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    val detail = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+                    logEvent(
+                        R.string.vm_pairing_failed,
+                        detail,
+                        level = Log.ERROR,
+                        error = error,
+                    )
                     updateQrPairingStatus(
                         credentials,
-                        R.string.device_pairing_qr_failed_unknown,
-                        null,
+                        R.string.device_pairing_qr_failed,
+                        detail,
                     )
                     delay(retryDelayMs)
                     continue
                 }
-
-                logEvent(R.string.vm_pairing_succeeded)
-                updateQrPairingStatus(credentials, R.string.device_pairing_qr_connecting, host)
-                if (connectPairedDevice(host, paired.deviceGuid)) {
-                    AppRuntime.snackbar(R.string.device_pairing_qr_connected)
-                    // 配对并连接成功: 收起对话框
-                    _qrPairingState.update {
-                        if (it.payload == credentials.payload) QrPairingUiState() else it
-                    }
-                    return
-                }
+            if (!paired.success) {
+                logEvent(R.string.vm_pairing_failed, level = Log.ERROR)
                 updateQrPairingStatus(
                     credentials,
-                    R.string.device_pairing_qr_connect_failed,
-                    host,
+                    R.string.device_pairing_qr_failed_unknown,
+                    null,
                 )
                 delay(retryDelayMs)
+                continue
             }
-            updateQrPairingStatus(credentials, R.string.device_pairing_qr_timeout, null)
-        } finally {
-            _busy.value = false
+
+            logEvent(R.string.vm_pairing_succeeded)
+            updateQrPairingStatus(credentials, R.string.device_pairing_qr_connecting, host)
+            if (connectPairedDevice(host, paired.deviceGuid)) {
+                AppRuntime.snackbar(R.string.device_pairing_qr_connected)
+                // 配对并连接成功: 页面显示完成状态, 抽屉关闭或切页时再重置
+                _qrPairingState.update {
+                    if (it.payload == credentials.payload) QrPairingUiState(completed = true) else it
+                }
+                return
+            }
+            updateQrPairingStatus(
+                credentials,
+                R.string.device_pairing_qr_connect_failed,
+                host,
+            )
+            delay(retryDelayMs)
         }
+        updateQrPairingStatus(credentials, R.string.device_pairing_qr_timeout, null, timedOut = true)
     }
 
     /** 只在本次会话的二维码仍在显示时写入状态: 取消后立刻重开会生成新的 S/P, 迟到的写入不应污染新会话 */
@@ -1165,10 +1268,11 @@ internal class DeviceTabViewModel(
         credentials: QrPairingCredentials,
         @StringRes statusRes: Int,
         statusArg: String?,
+        timedOut: Boolean = false,
     ) {
         _qrPairingState.update {
             if (it.payload == credentials.payload) {
-                it.copy(statusRes = statusRes, statusArg = statusArg)
+                it.copy(statusRes = statusRes, statusArg = statusArg, timedOut = timedOut)
             } else {
                 it
             }
@@ -1177,15 +1281,14 @@ internal class DeviceTabViewModel(
 
     /** 配对成功后立即连接: 手机把 `_adb-tls-connect._tcp` 以设备 GUID 为实例名广播, 因此优先按 GUID 精确发现, 失败再按配对时用的地址兜底 */
     private suspend fun connectPairedDevice(pairHost: String, deviceGuid: String?): Boolean {
-        val (host, port) = findConnectTarget(pairHost, deviceGuid) ?: return false
+        val service = findConnectTarget(pairHost, deviceGuid) ?: return false
+        val endpoint = service.endpoints.firstOrNull() ?: return false
         return try {
-            disconnectCurrentTargetBeforeConnecting(host, port)
-            // 先登记为快速设备 (同 IP 只更新端口), 这样 handleAdbConnected 能把设备名写进去
-            rememberPairedDevice(host, port)
-            connectWithTimeout(host, port)
+            val connectionAddress = rememberPairedDevice(service, endpoint)
+            disconnectCurrentTargetBeforeConnecting(connectionAddress)
+            val connectedTarget = connectResolved(connectionAddress, endpoint)
             handleAdbConnected(
-                host = host,
-                port = port,
+                target = connectedTarget,
                 autoStartScrcpy = false,
                 autoEnterFullScreen = false,
                 scrcpyProfileId = ScrcpyOptions.GLOBAL_PROFILE_ID,
@@ -1202,18 +1305,39 @@ internal class DeviceTabViewModel(
         }
     }
 
-    /** 扫码配对得到的设备直接进快速设备列表: 同 IP 更新端口, 无条目则新增 */
-    private fun rememberPairedDevice(host: String, port: Int) {
-        _savedShortcuts.update { it.upsertByHost(host, port) }
+    /** 扫码配对得到的设备直接进快速设备列表: 已保存同一 mDNS 服务时沿用该条目; 已保存同一主机的直连条目时更新其端口; 否则新增 mDNS 服务名条目 */
+    private fun rememberPairedDevice(service: MdnsServiceInstance, endpoint: ResolvedEndpoint): DeviceAddress {
+        val mdnsAddress = service.address
+        val shortcuts = _savedShortcuts.value
+        if (shortcuts.any { it.matchesAddress(mdnsAddress) }) {
+            recordResolved(mdnsAddress, endpoint)
+            return mdnsAddress
+        }
+        val directMatch = shortcuts.firstOrNull { device ->
+            device.addresses.any { raw ->
+                val parsed = DeviceAddress.parse(raw)
+                parsed is DeviceAddress.Direct && parsed.host.equals(endpoint.host, ignoreCase = true)
+            }
+        }
+        if (directMatch != null) {
+            _savedShortcuts.update { it.upsertByHost(endpoint.host, endpoint.port) }
+            val directAddress = DeviceAddress.Direct(endpoint.host, endpoint.port)
+            recordResolved(directAddress, endpoint)
+            return directAddress
+        }
+        _savedShortcuts.update { it.addIfAbsent(mdnsAddress) }
+        recordResolved(mdnsAddress, endpoint)
+        return mdnsAddress
     }
 
     private suspend fun findConnectTarget(
         pairHost: String,
         deviceGuid: String?,
-    ): Pair<String, Int>? {
+    ): MdnsServiceInstance? {
         if (deviceGuid != null) {
             adbCoordinator
-                .discoverConnectService(
+                .findService(
+                    type = AdbMdnsServiceType.Connect,
                     timeoutMs = QR_PAIRING_CONNECT_DISCOVERY_MS,
                     includeLanDevices = true,
                     matchInstanceName = deviceGuid,
@@ -1222,16 +1346,12 @@ internal class DeviceTabViewModel(
                     return it
                 }
         }
-        return adbCoordinator.discoverConnectService(
+        return adbCoordinator.findService(
+            type = AdbMdnsServiceType.Connect,
             timeoutMs = QR_PAIRING_CONNECT_DISCOVERY_MS,
             includeLanDevices = true,
             matchHostAddress = pairHost,
         )
-    }
-
-    // TODO: unused
-    fun blacklistHost(host: String) {
-        sessionReconnectBlacklistHosts += host
     }
 
     fun startKeepAliveLoop() {
@@ -1244,8 +1364,9 @@ internal class DeviceTabViewModel(
                     intervalMs = ADB_KEEPALIVE_INTERVAL_MS,
                     connectTimeoutMs = ADB_CONNECT_TIMEOUT_MS,
                     keepAliveTimeoutMs = ADB_KEEPALIVE_TIMEOUT_MS,
-                    onReconnectSuccess = { host, port ->
-                        logEvent(R.string.vm_quick_probe_success, host, port)
+                    onReconnectSuccess = { target ->
+                        recordResolved(target)
+                        logEvent(R.string.vm_quick_probe_success, target.host, target.port)
                         AppRuntime.snackbar(R.string.vm_auto_reconnect_succeeded)
                     },
                     onReconnectFailure = { error ->
@@ -1278,31 +1399,23 @@ internal class DeviceTabViewModel(
             autoReconnectManager.runAutoReconnectLoop(
                 isForeground = { _isAppInForeground.value },
                 isAutoReconnectEnabled = { _asBundle.value.adbAutoReconnectPairedDevice },
-                isBusy = { _busy.value },
+                // 扫码配对会话期间让自动重连循环让位, 但不把设备页置为全局 busy
+                isBusy = { _busy.value || _qrPairingState.value.visible },
                 isAdbConnecting = { _adbConnecting.value },
                 hasActiveSession = { sessionInfo.value != null },
                 savedShortcuts = { _savedShortcuts.value.toList() },
-                isBlacklisted = { host -> sessionReconnectBlacklistHosts.contains(host) },
+                isBlacklisted = { address -> isBlacklistedAddress(address) },
                 connectTimeoutMs = ADB_CONNECT_TIMEOUT_MS,
                 probeTimeoutMs = ADB_TCP_PROBE_TIMEOUT_MS,
-                discoverConnectService = {
-                    adbCoordinator.discoverConnectService(
-                        ADB_AUTO_RECONNECT_DISCOVER_TIMEOUT_MS,
-                        _asBundle.value.adbMdnsLanDiscovery,
-                    )
-                },
-                onMdnsPortChanged = { host, oldPort, newPort ->
+                discoverTimeoutMs = ADB_AUTO_RECONNECT_DISCOVER_TIMEOUT_MS,
+                resolveTimeoutMs = ADB_AUTO_RECONNECT_RESOLVE_TIMEOUT_MS,
+                onDirectPortChanged = { host, oldPort, newPort ->
                     _savedShortcuts.update { it.upsertByHost(host, newPort) }
                     logEvent(R.string.vm_mdns_updated, host, oldPort, newPort)
                 },
-                onKnownDeviceReconnected = { target ->
-                    _savedShortcuts.update { it.update(host = target.host, port = target.port) }
+                onReconnected = { _, target, _ ->
+                    recordResolved(target)
                     logEvent(R.string.vm_quick_probe_success, target.host, target.port)
-                },
-                onDiscoveredDeviceReconnected = { host, port, _ ->
-                    // 列表里存的是旧端口, 按 host 覆盖端口
-                    _savedShortcuts.update { it.upsertByHost(host, port) }
-                    logEvent(R.string.vm_quick_probe_success, host, port)
                 },
                 retryIntervalMs = ADB_AUTO_RECONNECT_RETRY_INTERVAL_MS,
             )
@@ -1436,18 +1549,20 @@ internal class DeviceTabViewModel(
             }
             Log.w(TAG, "ADB连接已断开，尝试自动重连到 ${target.host}:${target.port}")
             try {
-                connectionController.connectWithTimeout(
-                    target.host,
-                    target.port,
-                    ADB_CONNECT_TIMEOUT_MS,
-                )
+                val reconnected =
+                    connectionController.connectAddress(
+                        target.address,
+                        ADB_CONNECT_TIMEOUT_MS,
+                    )
                 connectionController.handleAdbConnected(
-                    target.host,
-                    target.port,
+                    reconnected,
                     state.connectedScrcpyProfileId,
                 )
+                recordResolved(reconnected)
                 Log.i(TAG, "ADB自动重连成功")
                 AppRuntime.snackbar(R.string.vm_auto_reconnect_succeeded)
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (e: Exception) {
                 // 重连失败, 更新状态为断开
                 connectionController.disconnectAdbConnection(
@@ -1509,19 +1624,21 @@ internal class DeviceTabViewModel(
                                     } else {
                                         // LAN 连接尝试自动重连
                                         try {
-                                            connectionController.connectWithTimeout(
-                                                target.host,
-                                                target.port,
-                                                ADB_CONNECT_TIMEOUT_MS,
-                                            )
+                                            val reconnected =
+                                                connectionController.connectAddress(
+                                                    target.address,
+                                                    ADB_CONNECT_TIMEOUT_MS,
+                                                )
                                             connectionController.handleAdbConnected(
-                                                target.host,
-                                                target.port,
+                                                reconnected,
                                                 state.connectedScrcpyProfileId,
                                             )
+                                            recordResolved(reconnected)
                                             Log.i(TAG, "定时检测：ADB自动重连成功")
                                             // ADB 重连成功后, 智能处理 scrcpy session
                                             restartScrcpySessionIfNeeded()
+                                        } catch (cancel: CancellationException) {
+                                            throw cancel
                                         } catch (e: Exception) {
                                             connectionController.disconnectAdbConnection(
                                                 clearQuickOnlineForTarget = target,
@@ -1539,6 +1656,8 @@ internal class DeviceTabViewModel(
                                 }
                             }
                         }
+                    } catch (cancel: CancellationException) {
+                        throw cancel
                     } catch (_: Exception) {
                         // 忽略检测过程中的异常
                     }

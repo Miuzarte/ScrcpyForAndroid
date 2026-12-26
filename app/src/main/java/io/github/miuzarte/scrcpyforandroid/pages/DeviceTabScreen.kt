@@ -27,9 +27,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
-import io.github.miuzarte.scrcpyforandroid.models.ConnectionTarget
 import io.github.miuzarte.scrcpyforandroid.models.DeviceConnectionType
-import io.github.miuzarte.scrcpyforandroid.models.DeviceShortcut
 import io.github.miuzarte.scrcpyforandroid.nativecore.UsbAdbDeviceWatcher
 import io.github.miuzarte.scrcpyforandroid.nativecore.UsbDeviceEvent
 import io.github.miuzarte.scrcpyforandroid.nativecore.UsbDeviceInfo
@@ -59,6 +57,7 @@ import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.SwapSmallWindows
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -89,6 +88,7 @@ internal fun DeviceTabScreen(
     val blurBackdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     val blurActive = blurBackdrop != null
     var showMenu by remember { mutableStateOf(false) }
+    var showAddDeviceSheet by rememberSaveable { mutableStateOf(false) }
     val menuAnchor = rememberGlassPopupAnchor()
     val menuEntries =
         listOf(
@@ -182,6 +182,26 @@ internal fun DeviceTabScreen(
                 contentDescription = stringResource(R.string.cd_more),
                 backdrop = blurBackdrop,
             )
+            GlassFloatingActionButton(
+                onClick = {
+                    haptic.contextClick()
+                    showAddDeviceSheet = true
+                },
+                modifier =
+                    Modifier.align(Alignment.BottomEnd)
+                        .padding(end = UiSpacing.PageHorizontal, bottom = bottomInnerPadding + UiSpacing.PageVertical),
+                backdrop = blurBackdrop,
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.Add.toImageVector(),
+                    contentDescription = stringResource(R.string.add_device_title),
+                )
+            }
+            AddDeviceSheet(
+                show = showAddDeviceSheet,
+                viewModel = viewModel,
+                onDismiss = { showAddDeviceSheet = false },
+            )
         }
     }
 }
@@ -212,8 +232,7 @@ internal fun DeviceTabPage(
     val imeRequestToken by viewModel.imeRequestToken.collectAsState()
     val pendingScrollToPreview by viewModel.pendingScrollToPreview.collectAsState()
     val savedShortcuts by viewModel.savedShortcuts.collectAsState()
-    val quickConnectInputTemp by viewModel.quickConnectInput.collectAsState()
-    val qrPairingState by viewModel.qrPairingState.collectAsState()
+    val lastResolved by viewModel.lastResolved.collectAsState()
 
     val adbConnected by viewModel.adbConnected.collectAsState()
     val statusLine by viewModel.statusLine.collectAsState()
@@ -523,6 +542,7 @@ internal fun DeviceTabPage(
         DeviceTileList(
             devices = savedShortcuts,
             currentTarget = currentTarget,
+            resolvedAddresses = lastResolved,
             isConnected = { device ->
                 adbConnected && currentTarget?.let { device.matchesAddress(it) } == true
             },
@@ -552,8 +572,6 @@ internal fun DeviceTabPage(
                 viewModel.updateShortcut(
                     id = device.id,
                     name = updated.name,
-                    host = updated.host,
-                    port = updated.port,
                     startScrcpyOnConnect = updated.startScrcpyOnConnect,
                     openFullscreenOnStart = updated.openFullscreenOnStart,
                     scrcpyProfileId = updated.scrcpyProfileId,
@@ -565,43 +583,6 @@ internal fun DeviceTabPage(
                 viewModel.setEditingDeviceId(null)
             },
             onEditorCancel = { viewModel.setEditingDeviceId(null) },
-        )
-    }
-
-    @Composable
-    fun QuickConnectSection() {
-        QuickConnectCard(
-            input = quickConnectInputTemp,
-            onValueChange = { viewModel.setQuickConnectInput(it) },
-            onFocusLost = { viewModel.saveQuickConnectInput() },
-            enabled = !adbConnecting,
-            connecting = adbConnecting,
-            onAddDevice = {
-                val target = ConnectionTarget.unmarshalFrom(quickConnectInputTemp) ?: return@QuickConnectCard
-                viewModel.upsertShortcut(DeviceShortcut(addresses = listOf(target.toString())))
-                AppRuntime.snackbar(R.string.device_added, target.host, target.port)
-            },
-            onConnect = {
-                val target = ConnectionTarget.unmarshalFrom(quickConnectInputTemp) ?: return@QuickConnectCard
-                viewModel.onQuickConnect(target)
-            },
-            onCancelConnect = {
-                viewModel.cancelAdbConnect()
-            },
-            onShowQrPairing = {
-                viewModel.startQrPairing()
-            },
-        )
-    }
-
-    @Composable
-    fun PairingSection() {
-        SectionSmallTitle(stringResource(R.string.device_section_wireless_pairing))
-        PairingCard(
-            busy = busy,
-            autoDiscoverOnDialogOpen = asBundle.adbPairingAutoDiscoverOnDialogOpen,
-            onDiscoverTarget = { viewModel.onDiscoverPairingTarget() },
-            onPair = viewModel::onPair,
         )
     }
 
@@ -880,11 +861,6 @@ internal fun DeviceTabPage(
             item { StatusSection() }
             item { DeviceListSection() }
 
-            if (!adbConnected) {
-                item { QuickConnectSection() }
-                item { PairingSection() }
-            }
-
             if (adbConnected) {
                 if (includeInlinePreviewControls && canShowPreviewControls && asBundle.previewCardOnTop) {
                     item(key = PREVIEW_CARD_ITEM_KEY) {
@@ -1065,10 +1041,5 @@ internal fun DeviceTabPage(
         refreshBusy = listingsRefreshBusy,
         onDismissRequest = { viewModel.hideAllApps() },
         onRefresh = { scope.launch(Dispatchers.IO) { viewModel.refreshApps() } },
-    )
-
-    QrPairingDialog(
-        state = qrPairingState,
-        onDismiss = { viewModel.cancelQrPairing() },
     )
 }

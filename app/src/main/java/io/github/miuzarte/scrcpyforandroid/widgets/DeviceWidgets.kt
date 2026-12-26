@@ -15,25 +15,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -50,6 +44,7 @@ import io.github.miuzarte.scrcpyforandroid.constants.ScrcpyPresets
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.models.ConnectionTarget
 import io.github.miuzarte.scrcpyforandroid.models.DeviceShortcut
+import io.github.miuzarte.scrcpyforandroid.models.ResolvedEndpoint
 import io.github.miuzarte.scrcpyforandroid.scaffolds.GlassArrowSlider
 import io.github.miuzarte.scrcpyforandroid.scaffolds.SuperTextField
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
@@ -63,7 +58,6 @@ import io.github.miuzarte.scrcpyforandroid.storage.Storage
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.scrcpyOptions
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPreviewTextureView
-import io.github.miuzarte.scrcpyforandroid.ui.confirm
 import io.github.miuzarte.scrcpyforandroid.ui.contextClick
 import kotlin.math.roundToInt
 import kotlinx.coroutines.*
@@ -78,10 +72,8 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AddCircle
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.FullScreen
-import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.MoreConnections
 import top.yukonga.miuix.kmp.icon.symbol.NoNetwork1
-import top.yukonga.miuix.kmp.icon.symbol.Scan
 import top.yukonga.miuix.kmp.icon.symbol.Wlan
 import top.yukonga.miuix.kmp.preference.*
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -208,44 +200,6 @@ internal fun StatusCard(
         }
 
     StatusCardLayout(spec = spec, busyLabel = busyLabel)
-}
-
-@Composable
-internal fun PairingCard(
-    busy: Boolean,
-    autoDiscoverOnDialogOpen: Boolean,
-    onDiscoverTarget: (suspend () -> Pair<String, Int>?)? = null,
-    onPair: (host: String, port: String, code: String) -> Unit,
-) {
-    val haptic = LocalHapticFeedback.current
-
-    val showPairDialog = remember { mutableStateOf(false) }
-    val holdDownState = remember { mutableStateOf(false) }
-
-    Card {
-        ArrowPreference(
-            title = stringResource(R.string.device_pairing_title),
-            onClick = {
-                haptic.contextClick()
-                showPairDialog.value = true
-                holdDownState.value = true
-            },
-            holdDownState = holdDownState.value,
-            enabled = !busy,
-        )
-    }
-
-    PairingDialog(
-        showDialog = showPairDialog.value,
-        enabled = !busy,
-        autoDiscoverOnDialogOpen = autoDiscoverOnDialogOpen,
-        onDiscoverTarget = onDiscoverTarget,
-        onDismissRequest = { showPairDialog.value = false },
-        onDismissFinished = { holdDownState.value = false },
-    ) { host, port, code ->
-        showPairDialog.value = false
-        onPair(host, port, code)
-    }
 }
 
 @Composable
@@ -753,158 +707,6 @@ internal fun ConfigPanel(
 }
 
 /**
- * PairingDialog
- *
- * Purpose:
- * - A small helper dialog UI that optionally performs an asynchronous discovery step (`onDiscoverTarget`) to pre-fill host/port fields.
- *
- * Behavior:
- * - Discovery runs on [Dispatchers.IO] to avoid blocking the UI and updates local `host`/`port` state on success.
- * - Input validation is simple (non-empty checks) and the final `onConfirm` callback receives trimmed values.
- */
-@Composable
-private fun PairingDialog(
-    showDialog: Boolean,
-    enabled: Boolean,
-    autoDiscoverOnDialogOpen: Boolean,
-    onDiscoverTarget: (suspend () -> Pair<String, Int>?)?,
-    onDismissRequest: () -> Unit,
-    onDismissFinished: () -> Unit,
-    onConfirm: (host: String, port: String, code: String) -> Unit,
-) {
-    val haptic = LocalHapticFeedback.current
-
-    var host by rememberSaveable(showDialog) { mutableStateOf("") }
-    var port by rememberSaveable(showDialog) { mutableStateOf("") }
-    var code by rememberSaveable(showDialog) { mutableStateOf("") }
-    var discoveringPort by rememberSaveable(showDialog) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val focusManager = LocalFocusManager.current
-
-    suspend fun doDiscover() {
-        if (!(enabled && onDiscoverTarget != null && !discoveringPort)) return
-        discoveringPort = true
-        val found = withContext(Dispatchers.IO) { onDiscoverTarget.invoke() }
-        if (found != null) {
-            host = found.first
-            port = found.second.toString()
-        }
-        discoveringPort = false
-    }
-
-    LaunchedEffect(showDialog, autoDiscoverOnDialogOpen, onDiscoverTarget, enabled) {
-        if (showDialog && autoDiscoverOnDialogOpen && onDiscoverTarget != null && !discoveringPort) {
-            doDiscover()
-        }
-    }
-
-    GlassDialog(
-        show = showDialog,
-        backdrop = LocalPageBackdrop.current,
-        title = stringResource(R.string.device_pairing_title),
-        summary = stringResource(R.string.device_pairing_desc),
-        onDismissRequest = {
-            onDismissRequest()
-        },
-        onDismissFinished = {
-            onDismissFinished()
-        },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical)) {
-            GlassTextField(
-                value = host,
-                onValueChange = { host = it },
-                label = stringResource(R.string.label_ip_address),
-                singleLine = true,
-                keyboardOptions =
-                    KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Next,
-                    ),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            GlassTextField(
-                value = port,
-                onValueChange = { port = it.filter(Char::isDigit) },
-                label = stringResource(R.string.label_port),
-                singleLine = true,
-                keyboardOptions =
-                    KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Next,
-                    ),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            GlassTextField(
-                value = code,
-                onValueChange = { code = it },
-                label = stringResource(R.string.label_wlan_pairing_code),
-                singleLine = true,
-                keyboardOptions =
-                    KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done,
-                    ),
-                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-
-        Spacer(Modifier.height(UiSpacing.ContentVertical * 2))
-
-        Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical)) {
-            GlassDialogButton(
-                onClick = {
-                    haptic.contextClick()
-                    if (enabled && onDiscoverTarget != null && !discoveringPort) scope.launch { doDiscover() }
-                },
-                enabled = enabled && onDiscoverTarget != null && !discoveringPort,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = stringResource(if (!discoveringPort) R.string.button_auto_discover else R.string.button_discovering),
-                    style = textStyles.button,
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
-            ) {
-                GlassDialogButton(
-                    onClick = {
-                        haptic.contextClick()
-                        onDismissRequest()
-                    },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        text = stringResource(R.string.button_cancel),
-                        style = textStyles.button,
-                    )
-                }
-                GlassDialogButton(
-                    onClick = {
-                        haptic.confirm()
-                        onConfirm(host.trim(), port.trim(), code.trim())
-                        onDismissRequest()
-                    },
-                    enabled = enabled && host.trim().isNotBlank() && port.trim().isNotBlank() && code.trim().isNotBlank(),
-                    modifier = Modifier.weight(1f),
-                    role = GlassDialogButtonRole.Primary,
-                ) {
-                    Text(
-                        text = stringResource(R.string.button_pair),
-                        style = textStyles.button,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
  * ScrcpyVideoSurface
  *
  * Purpose:
@@ -1122,6 +924,7 @@ internal fun DeviceTile(
     actionEnabled: Boolean,
     actionInProgress: Boolean,
     editing: Boolean,
+    resolvedAddresses: Map<String, ResolvedEndpoint> = emptyMap(),
     connectedAddress: String? = null,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -1178,6 +981,18 @@ internal fun DeviceTile(
 
     val currentDraft = draft ?: device
     val currentOriginalDraft = originalDraft ?: device
+    val draftResolvedText =
+        currentDraft.primaryAddress
+            ?.let { address ->
+                resolvedAddresses[address.identityKey()]?.toString()
+            }
+            .orEmpty()
+    val savedAddress = device.displayAddress
+    val lastResolvedText =
+        device.primaryAddress?.let { address ->
+            resolvedAddresses[address.identityKey()]?.toString()
+        }
+    val extraAddress = connectedAddress ?: lastResolvedText
     val profileDropdownIndex =
         remember(currentDraft.scrcpyProfileId, scrcpyProfilesState.profiles) {
             scrcpyProfilesState.profiles.indexOfFirst { it.id == currentDraft.scrcpyProfileId }.coerceAtLeast(0)
@@ -1242,19 +1057,28 @@ internal fun DeviceTile(
                 // device name/address
                 Column {
                     Text(
-                        device.name.ifBlank { device.host },
+                        device.name.ifBlank { device.host.ifBlank { savedAddress } },
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = colorScheme.onSurface,
                     )
                     Text(
-                        connectedAddress ?: "${device.host}:${device.port}",
+                        savedAddress,
                         fontSize = 13.sp,
                         color = colorScheme.onSurfaceVariantSummary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (!extraAddress.isNullOrBlank() && extraAddress != savedAddress) {
+                        Text(
+                            extraAddress,
+                            fontSize = 13.sp,
+                            color = colorScheme.onSurfaceVariantSummary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 
@@ -1341,6 +1165,14 @@ internal fun DeviceTile(
                             },
                         )
                     }
+                    SuperTextField(
+                        value = draftResolvedText,
+                        onValueChange = {},
+                        label = stringResource(R.string.label_last_resolved),
+                        readOnly = true,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     CheckboxPreference(
                         title = stringResource(R.string.device_config_start_immediately),
                         checkboxLocation = CheckboxLocation.End,
@@ -1407,6 +1239,7 @@ internal fun DeviceTileList(
     actionInProgress: (DeviceShortcut) -> Boolean,
     editingDeviceId: String?,
     currentTarget: ConnectionTarget? = null,
+    resolvedAddresses: Map<String, ResolvedEndpoint> = emptyMap(),
     onClick: (DeviceShortcut) -> Unit,
     onLongClick: (DeviceShortcut) -> Unit,
     onAction: (DeviceShortcut) -> Unit,
@@ -1426,6 +1259,7 @@ internal fun DeviceTileList(
                 actionEnabled = actionEnabled,
                 actionInProgress = actionInProgress(device),
                 editing = editingDeviceId == device.id,
+                resolvedAddresses = resolvedAddresses,
                 connectedAddress =
                     currentTarget?.let {
                         if (device.matchesAddress(it)) it.toString() else null
@@ -1438,112 +1272,6 @@ internal fun DeviceTileList(
                 onEditorDelete = { onEditorDelete(device) },
                 onEditorCancel = onEditorCancel,
             )
-        }
-    }
-}
-
-@Composable
-internal fun QuickConnectCard(
-    input: String,
-    onValueChange: (String) -> Unit,
-    onFocusLost: (() -> Unit)? = null,
-    onConnect: () -> Unit,
-    onCancelConnect: () -> Unit,
-    onAddDevice: () -> Unit,
-    onShowQrPairing: (() -> Unit)? = null,
-    connecting: Boolean = false,
-    enabled: Boolean = true,
-) {
-    val haptic = LocalHapticFeedback.current
-    val focusManager = LocalFocusManager.current
-
-    Card(
-        colors = CardDefaults.defaultColors(color = colorScheme.primaryContainer),
-        pressFeedbackType = if (enabled) PressFeedbackType.Tilt else PressFeedbackType.None,
-        insideMargin = PaddingValues(UiSpacing.Content),
-        onClick = haptic::contextClick,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical)) {
-            Row(
-                modifier = Modifier.padding(horizontal = UiSpacing.Small),
-                horizontalArrangement = Arrangement.spacedBy(UiSpacing.Medium),
-            ) {
-                Icon(
-                    imageVector = MiuixIcons.Symbol.Link.toImageVector(),
-                    contentDescription = stringResource(R.string.device_quick_connect_title),
-                    tint = colorScheme.onPrimaryContainer,
-                )
-                Text(
-                    stringResource(R.string.device_quick_connect_title),
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.onPrimaryContainer,
-                )
-            }
-            SuperTextField(
-                value = input,
-                onValueChange = onValueChange,
-                label = "IP:PORT",
-                enabled = enabled,
-                useLabelAsPlaceholder = true,
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                onFocusLost = onFocusLost,
-                trailingIcon =
-                    onShowQrPairing?.let { onShowQr ->
-                        {
-                            Row(modifier = Modifier.padding(end = UiSpacing.Medium)) {
-                                IconButton(
-                                    onClick = {
-                                        haptic.contextClick()
-                                        focusManager.clearFocus()
-                                        onShowQr()
-                                    },
-                                    enabled = enabled,
-                                ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Symbol.Scan.toImageVector(),
-                                        contentDescription = stringResource(R.string.cd_show_qr_pairing),
-                                    )
-                                }
-                            }
-                        }
-                    },
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(UiSpacing.ContentHorizontal),
-            ) {
-                TextButton(
-                    text = stringResource(R.string.button_add_device),
-                    onClick = {
-                        haptic.contextClick()
-                        onAddDevice()
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = enabled,
-                )
-                if (connecting) {
-                    TextButton(
-                        text = stringResource(R.string.button_cancel),
-                        onClick = onCancelConnect,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColors(),
-                    )
-                } else {
-                    TextButton(
-                        text = stringResource(R.string.button_direct_connect),
-                        onClick = {
-                            haptic.confirm()
-                            onConnect()
-                        },
-                        modifier = Modifier.weight(1f),
-                        enabled = enabled,
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                    )
-                }
-            }
         }
     }
 }

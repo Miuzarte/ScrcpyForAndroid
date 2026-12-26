@@ -1,7 +1,10 @@
 package io.github.miuzarte.scrcpyforandroid.services
 
+import io.github.miuzarte.scrcpyforandroid.models.AdbMdnsServiceType
 import io.github.miuzarte.scrcpyforandroid.models.ConnectionTarget
-import io.github.miuzarte.scrcpyforandroid.models.DeviceConnectionType
+import io.github.miuzarte.scrcpyforandroid.models.DeviceAddress
+import io.github.miuzarte.scrcpyforandroid.models.ResolvedEndpoint
+import io.github.miuzarte.scrcpyforandroid.nativecore.MdnsServiceInstance
 import io.github.miuzarte.scrcpyforandroid.nativecore.UsbAdbSession
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
 import io.github.miuzarte.scrcpyforandroid.storage.ScrcpyOptions
@@ -44,13 +47,10 @@ internal class ConnectionController(
         return ConnectionDisconnectResult(clearedTarget = clearQuickOnlineForTarget)
     }
 
-    suspend fun disconnectCurrentTargetBeforeConnecting(
-        newHost: String,
-        newPort: Int,
-    ): ConnectionTarget? {
+    suspend fun disconnectCurrentTargetBeforeConnecting(newAddress: DeviceAddress): ConnectionTarget? {
         val current = state.adbSession.currentTarget ?: return null
         if (!state.adbSession.isConnected) return null
-        if (current.host == newHost && current.port == newPort) return null
+        if (current.address.identityKey() == newAddress.identityKey()) return null
 
         disconnectAdbConnection(
             clearQuickOnlineForTarget = current,
@@ -68,9 +68,36 @@ internal class ConnectionController(
         }
     }
 
-    suspend fun connectWithTimeout(host: String, port: Int, timeoutMs: Long) {
-        adbCoordinator.connectWithTimeout(host, port, timeoutMs)
-    }
+    suspend fun connectAddress(address: DeviceAddress, timeoutMs: Long): ConnectionTarget =
+        adbCoordinator.connectAddress(address, timeoutMs)
+
+    suspend fun connectAddress(
+        address: DeviceAddress,
+        timeoutMs: Long,
+        resolveTimeoutMs: Long,
+    ): ConnectionTarget = adbCoordinator.connectAddress(address, timeoutMs, resolveTimeoutMs)
+
+    suspend fun connectResolved(
+        address: DeviceAddress,
+        endpoint: ResolvedEndpoint,
+        timeoutMs: Long,
+    ): ConnectionTarget = adbCoordinator.connectResolved(address, endpoint, timeoutMs)
+
+    suspend fun resolveAddress(address: DeviceAddress, timeoutMs: Long): List<ResolvedEndpoint> =
+        adbCoordinator.resolveAddress(address, timeoutMs)
+
+    suspend fun findService(
+        type: AdbMdnsServiceType,
+        timeoutMs: Long,
+        includeLanDevices: Boolean = true,
+        matchInstanceName: String? = null,
+        matchHostAddress: String? = null,
+    ): MdnsServiceInstance? = adbCoordinator.findService(type, timeoutMs, includeLanDevices, matchInstanceName, matchHostAddress)
+
+    suspend fun listConnectServices(
+        timeoutMs: Long,
+        includeLanDevices: Boolean = true,
+    ): List<MdnsServiceInstance> = adbCoordinator.listConnectServices(timeoutMs, includeLanDevices)
 
     suspend fun connectAddresses(
         addresses: List<String>,
@@ -85,8 +112,7 @@ internal class ConnectionController(
         if (!state.adbSession.isConnected) return null
         if (
             addresses.any { addr ->
-                val ct = ConnectionTarget.unmarshalFrom(addr)
-                ct != null && ct.host == current.host && ct.port == current.port
+                DeviceAddress.parse(addr)?.identityKey() == current.address.identityKey()
             }
         )
             return null
@@ -107,39 +133,15 @@ internal class ConnectionController(
         return adbCoordinator.probeTcpReachable(host, port, timeoutMs)
     }
 
-    suspend fun runAutoAdbConnect(
-        host: String,
-        port: Int,
-        timeoutMs: Long,
-    ): Boolean {
-        return runCatching {
-            connectWithTimeout(host, port, timeoutMs)
-            true
-        }
-            .getOrElse { error ->
-                stateStore.update {
-                    it.copy(
-                        disconnectCause = DisconnectCause.AutoReconnectFailed,
-                        lastError = error.message,
-                    )
-                }
-                false
-            }
-    }
-
     suspend fun handleAdbConnected(
-        host: String,
-        port: Int,
+        target: ConnectionTarget,
         scrcpyProfileId: String = ScrcpyOptions.GLOBAL_PROFILE_ID,
-        deviceId: Int? = null,
-        connectionType: DeviceConnectionType = DeviceConnectionType.LAN,
     ): ConnectedAdbResult {
-        val target = ConnectionTarget(host, port, deviceId, connectionType)
         stateStore.markConnected(target = target, scrcpyProfileId = scrcpyProfileId)
         AppRuntime.currentConnectionTarget = target
         AppRuntime.currentConnectionProfileId.value = scrcpyProfileId
 
-        val info = adbCoordinator.fetchConnectedDeviceInfo(host, port)
+        val info = adbCoordinator.fetchConnectedDeviceInfo(target.host, target.port)
         stateStore.updateSession {
             it.copy(connectedDeviceLabel = info.model)
         }
@@ -172,20 +174,6 @@ internal class ConnectionController(
 
     fun markConnectionFailed(error: Throwable) {
         stateStore.markConnectionFailed(error.message)
-    }
-
-    fun markKeepAliveReconnectSuccess(host: String, port: Int) {
-        stateStore.update {
-            it.copy(
-                adbSession =
-                    it.adbSession.copy(
-                        isConnected = true,
-                        statusLine = "$host:$port",
-                    ),
-                disconnectCause = null,
-                lastError = null,
-            )
-        }
     }
 
     fun markScrcpyStarted() {

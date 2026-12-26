@@ -24,21 +24,24 @@ import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.util.QrCodeEncoder
 import io.github.miuzarte.scrcpyforandroid.util.QrMatrix
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.layout.DialogDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * Shows the pairing QR code for the ADB "pair with QR code" flow.
- *
- * There are no buttons on purpose: the dialog closes on success, and on failure it stays open with the reason in the summary so the user
- * knows what to fix. Reopening it always generates fresh credentials.
+ * Inline QR pairing page. The QR code stays on screen while the phone scans it; the page keeps the display awake until pairing finishes or
+ * the page is closed.
  */
 @Composable
-internal fun QrPairingDialog(
+internal fun QrPairingPage(
     state: QrPairingUiState,
-    onDismiss: () -> Unit,
+    onRestart: () -> Unit,
 ) {
     val view = LocalView.current
     val matrix =
@@ -47,7 +50,6 @@ internal fun QrPairingDialog(
         }
     val statusText = state.statusArg?.let { stringResource(state.statusRes, it) } ?: stringResource(state.statusRes)
 
-    // 扫码期间保持屏幕常亮, 否则平板息屏后二维码不可见
     DisposableEffect(state.visible) {
         if (state.visible) view.keepScreenOn = true
         onDispose {
@@ -55,21 +57,40 @@ internal fun QrPairingDialog(
         }
     }
 
-    GlassDialog(
-        show = state.visible,
-        backdrop = LocalPageBackdrop.current,
-        title = stringResource(R.string.device_pairing_qr_title),
-        summary = statusText,
-        onDismissRequest = onDismiss,
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = UiSpacing.Content),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
         ) {
+            if (state.completed) {
+                Text(
+                    text = stringResource(R.string.device_pairing_qr_connected),
+                    style = MiuixTheme.textStyles.body1,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                GlassDialogButton(
+                    onClick = onRestart,
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.button_regenerate_qr),
+                        style = MiuixTheme.textStyles.button,
+                    )
+                }
+                return@Column
+            }
+
+            Text(
+                text = statusText,
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
             if (matrix != null) {
-                // 二维码取可用宽度; 短窗口下对话框不限高, 因此再按窗口高度收一次,
-                // 配合纵向滚动保证标题/二维码/提示都不会被裁掉
                 BoxWithConstraints(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
@@ -84,11 +105,23 @@ internal fun QrPairingDialog(
             }
             Text(
                 text = stringResource(R.string.device_pairing_qr_hint),
-                style = MiuixTheme.textStyles.footnote1,
-                color = DialogDefaults.summaryColor(),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        if (state.timedOut) {
+            GlassFloatingActionButton(
+                onClick = onRestart,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = UiSpacing.Content, bottom = UiSpacing.Content * 2),
+                backdrop = LocalPageBackdrop.current,
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.Refresh.toImageVector(),
+                    contentDescription = stringResource(R.string.button_regenerate_qr),
+                )
+            }
         }
     }
 }

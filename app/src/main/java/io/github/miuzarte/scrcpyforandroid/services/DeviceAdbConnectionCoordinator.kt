@@ -2,9 +2,14 @@ package io.github.miuzarte.scrcpyforandroid.services
 
 import android.hardware.usb.UsbDevice
 import android.os.Parcelable
+import io.github.miuzarte.scrcpyforandroid.models.AdbMdnsServiceType
 import io.github.miuzarte.scrcpyforandroid.models.ConnectionTarget
+import io.github.miuzarte.scrcpyforandroid.models.DeviceAddress
 import io.github.miuzarte.scrcpyforandroid.models.DeviceConnectionType
+import io.github.miuzarte.scrcpyforandroid.models.ResolvedEndpoint
+import io.github.miuzarte.scrcpyforandroid.nativecore.AdbMdns
 import io.github.miuzarte.scrcpyforandroid.nativecore.AdbPairingResult
+import io.github.miuzarte.scrcpyforandroid.nativecore.MdnsServiceInstance
 import io.github.miuzarte.scrcpyforandroid.nativecore.NativeAdbService
 import io.github.miuzarte.scrcpyforandroid.storage.ScrcpyOptions
 import java.io.InputStream
@@ -12,8 +17,13 @@ import java.io.OutputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.UnknownHostException
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -32,6 +42,8 @@ internal data class DeviceAdbSessionState(
 ) : Parcelable
 
 internal class DeviceAdbConnectionCoordinator(private val adbService: NativeAdbService = NativeAdbService) {
+    private val addressResolver = DeviceAddressResolver()
+
     suspend fun connectWithTimeout(host: String, port: Int, timeoutMs: Long) {
         withContext(Dispatchers.IO) {
             val resolved = resolveHost(host)
@@ -40,6 +52,48 @@ internal class DeviceAdbConnectionCoordinator(private val adbService: NativeAdbS
             // NativeAdbService.cancelPendingConnect() 处理
             adbService.connect(resolved, port, timeout = timeoutMs.milliseconds)
         }
+    }
+
+    suspend fun resolveAddress(address: DeviceAddress, timeoutMs: Long): List<ResolvedEndpoint> =
+        addressResolver.resolve(address, timeoutMs)
+
+    /** Connect to an already resolved endpoint while keeping [address] as the stable identity recorded in the connected target. */
+    suspend fun connectResolved(
+        address: DeviceAddress,
+        endpoint: ResolvedEndpoint,
+        timeoutMs: Long,
+    ): ConnectionTarget {
+        connectWithTimeout(endpoint.host, endpoint.port, timeoutMs)
+        return ConnectionTarget(
+            host = endpoint.host,
+            port = endpoint.port,
+            deviceId = null,
+            connectionType = DeviceConnectionType.LAN,
+            address = address,
+        )
+    }
+
+    /** Resolve [address] and connect, trying IPv4 endpoints before IPv6 ones. Each endpoint gets the full connect timeout. */
+    suspend fun connectAddress(
+        address: DeviceAddress,
+        timeoutMs: Long,
+        resolveTimeoutMs: Long = DEFAULT_RESOLVE_TIMEOUT_MS,
+    ): ConnectionTarget {
+        require(address !is DeviceAddress.Usb) { "USB targets use connectUsb" }
+        val endpoints = resolveAddress(address, resolveTimeoutMs)
+        if (endpoints.isEmpty()) throw UnknownHostException("No endpoint resolved for ${address.toDeviceString()}")
+        var lastError: Throwable? = null
+        for (endpoint in endpoints) {
+            currentCoroutineContext().ensureActive()
+            try {
+                return connectResolved(address, endpoint, timeoutMs)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                lastError = error
+            }
+        }
+        throw lastError ?: IllegalStateException("ADB connect failed for ${address.toDeviceString()}")
     }
 
     /**
@@ -93,22 +147,38 @@ internal class DeviceAdbConnectionCoordinator(private val adbService: NativeAdbS
         addresses: List<String>,
         connectTimeoutMs: Long,
         probeTimeoutMs: Int,
+        resolveTimeoutMs: Long = DEFAULT_RESOLVE_TIMEOUT_MS,
     ): ConnectionTarget {
-        val targets = addresses.mapNotNull { ConnectionTarget.unmarshalFrom(it) }
+        val targets = addresses.mapNotNull { DeviceAddress.parse(it) }.filter { it !is DeviceAddress.Usb }
+        var lastError: Throwable? = null
 
         // USB 走独立连接入口 (connectUsbDevice), 快捷方式中不会也不应包含 usb: 地址;
         // 若因历史残留数据混入会被过滤跳过, 最终报 No reachable address
-        val tcpTargets = targets.filter { it.connectionType == DeviceConnectionType.LAN }
-
-        // 尝试 TCP 连接
-        for (target in tcpTargets) {
-            if (probeTcpReachable(target.host, target.port, probeTimeoutMs)) {
-                connectWithTimeout(target.host, target.port, connectTimeoutMs)
-                return target
+        for (address in targets) {
+            val endpoints =
+                try {
+                    resolveAddress(address, resolveTimeoutMs)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    lastError = error
+                    continue
+                }
+            for (endpoint in endpoints) {
+                currentCoroutineContext().ensureActive()
+                if (!probeTcpReachable(endpoint.host, endpoint.port, probeTimeoutMs)) continue
+                try {
+                    return connectResolved(address, endpoint, connectTimeoutMs)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    lastError = error
+                }
             }
         }
 
-        throw NoSuchElementException("No reachable address found among: $addresses")
+        val suffix = lastError?.message?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+        throw NoSuchElementException("No reachable address found among: $addresses$suffix")
     }
 
     suspend fun disconnect() {
@@ -152,38 +222,33 @@ internal class DeviceAdbConnectionCoordinator(private val adbService: NativeAdbS
         }
     }
 
-    suspend fun fetchConnectedDeviceInfo(host: String, port: Int): ConnectedDeviceInfo {
-        return fetchConnectedDeviceInfo(adbService, host, port)
-    }
-
-    suspend fun discoverPairingService(
-        timeoutMs: Long = 12_000,
-        includeLanDevices: Boolean = true,
-        matchInstanceName: String? = null,
-    ): Pair<String, Int>? {
-        return withContext(Dispatchers.IO) {
-            adbService.discoverPairingService(
-                timeoutMs = timeoutMs,
-                includeLanDevices = includeLanDevices,
-                matchInstanceName = matchInstanceName,
-            )
-        }
-    }
-
-    suspend fun discoverConnectService(
-        timeoutMs: Long = 12_000,
+    suspend fun findService(
+        type: AdbMdnsServiceType,
+        timeoutMs: Long,
         includeLanDevices: Boolean = true,
         matchInstanceName: String? = null,
         matchHostAddress: String? = null,
-    ): Pair<String, Int>? {
-        return withContext(Dispatchers.IO) {
-            adbService.discoverConnectService(
+    ): MdnsServiceInstance? =
+        runInterruptible(Dispatchers.IO) {
+            AdbMdns.findService(
+                type = type,
                 timeoutMs = timeoutMs,
                 includeLanDevices = includeLanDevices,
                 matchInstanceName = matchInstanceName,
                 matchHostAddress = matchHostAddress,
             )
         }
+
+    suspend fun listConnectServices(
+        timeoutMs: Long,
+        includeLanDevices: Boolean = true,
+    ): List<MdnsServiceInstance> =
+        runInterruptible(Dispatchers.IO) {
+            AdbMdns.listServices(AdbMdnsServiceType.Connect, timeoutMs, includeLanDevices)
+        }
+
+    suspend fun fetchConnectedDeviceInfo(host: String, port: Int): ConnectedDeviceInfo {
+        return fetchConnectedDeviceInfo(adbService, host, port)
     }
 
     suspend fun pair(host: String, port: Int, pairingCode: String): AdbPairingResult {
@@ -207,3 +272,5 @@ internal class DeviceAdbConnectionCoordinator(private val adbService: NativeAdbS
         }
     }
 }
+
+private const val DEFAULT_RESOLVE_TIMEOUT_MS = 5_000L

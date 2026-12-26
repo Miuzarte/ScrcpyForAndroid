@@ -23,6 +23,7 @@ androidxCorePip = "1.0.0-alpha04"
 androidxBiometric = "1.4.0"
 androidxSecurityCrypto = "1.1.0"
 zxing = "3.5.4"
+jmdns = "3.6.5"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -59,6 +60,7 @@ reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reo
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 # Unit tests only: decodes generated QR symbols to verify the vendored encoder
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+jmdns = { module = "org.jmdns:jmdns", version.ref = "jmdns" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

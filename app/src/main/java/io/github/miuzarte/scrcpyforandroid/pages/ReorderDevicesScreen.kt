@@ -79,7 +79,7 @@ fun ReorderDevicesScreen(
                             ReorderableList.Item(
                                 id = device.id,
                                 title = device.name.ifBlank { device.host },
-                                subtitle = "${device.host}:${device.port}",
+                                subtitle = device.displayAddress,
                             )
                         }
                     },

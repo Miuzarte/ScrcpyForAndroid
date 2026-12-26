@@ -126,25 +126,6 @@ internal object DirectAdbTransport {
         }
     }
 
-    fun discoverPairingService(
-        timeoutMs: Long = 12_000,
-        includeLanDevices: Boolean = true,
-        matchInstanceName: String? = null,
-    ): Pair<String, Int>? = AdbMdnsDiscoverer.discoverPairingService(timeoutMs, includeLanDevices, matchInstanceName)
-
-    fun discoverConnectService(
-        timeoutMs: Long = 12_000,
-        includeLanDevices: Boolean = true,
-        matchInstanceName: String? = null,
-        matchHostAddress: String? = null,
-    ): Pair<String, Int>? =
-        AdbMdnsDiscoverer.discoverConnectService(
-            timeoutMs,
-            includeLanDevices,
-            matchInstanceName,
-            matchHostAddress,
-        )
-
     data class ImportedKeyInfo(val fingerprint: String)
 
     data class KeyResetInfo(

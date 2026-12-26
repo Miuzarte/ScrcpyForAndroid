@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.9.0
+
+- 新增: 支持 mDNS 服务发现与 `.local` 主机名解析, 局域网设备可直接使用完整服务名 (`实例名._adb-tls-connect._tcp` / `_adb-tls-pairing._tcp`) 或 `.local` 地址连接
+- 重构: 添加设备 UX 改为独立的设备页抽屉, 包含 mDNS 服务发现、配对码配对与二维码配对
+- 重构: 使用 JmDNS 统一 mDNS 发现与 `.local` 解析, 移除 NsdManager 发现、旧的连接/添加设备卡片与配对时自动发现开关
+
 ## 0.8.6
 
 - 修复: `--list-display` 输出解析

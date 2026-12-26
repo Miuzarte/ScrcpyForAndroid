@@ -107,59 +107,34 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
 
     private fun getIndex(id: String) = devices.indexOfFirst { it.id == id }
 
-    private fun getIndex(host: String, port: Int) = devices.indexOfFirst {
-        it.host == host && it.port == port
+    private fun getIndex(address: DeviceAddress?): Int {
+        if (address == null) return -1
+        val key = address.identityKey()
+        return devices.indexOfFirst { device ->
+            device.addresses.any { addr -> DeviceAddress.parse(addr)?.identityKey() == key }
+        }
     }
 
     fun get(id: String) = devices.firstOrNull { it.id == id }
 
-    fun get(host: String, port: Int) = devices.firstOrNull {
-        it.host == host && it.port == port
-    }
-
     fun update(
         id: String? = null,
-        host: String? = null,
-        port: Int? = null,
         name: String? = null,
         startScrcpyOnConnect: Boolean? = null,
         openFullscreenOnStart: Boolean? = null,
         scrcpyProfileId: String? = null,
-        newPort: Int? = null,
         updateNameOnlyWhenEmpty: Boolean = false,
         addresses: List<String>? = null,
     ): DeviceShortcuts {
-        val idx = if (id != null) getIndex(id) else if (host != null && port != null) getIndex(host, port) else -1
+        val idx = if (id != null) getIndex(id) else -1
 
         if (idx < 0) return this
         val old = devices[idx]
-        val updateById = id != null
 
         val updatedAddresses =
             when {
                 // 地址列表是编辑器的完整快照, 必须整体写入 (备选地址不能在这里被丢掉)
                 addresses != null -> addresses.map { it.trim() }.filter { it.isNotBlank() }.ifEmpty { listOf("") }
-
-                updateById && host != null -> {
-                    // 只换主地址, 其余备选地址原样保留
-                    val p = port ?: old.port
-                    if (old.addresses.isEmpty()) listOf("$host:$p") else old.addresses.toMutableList().apply { this[0] = "$host:$p" }
-                }
-
-                updateById -> old.addresses
-
-                newPort != null -> {
-                    old.addresses.map { addr ->
-                        val parsed = ConnectionTarget.unmarshalFrom(addr)
-                        if (parsed != null && parsed.host == host && parsed.port == port) {
-                            // 根据连接类型生成正确的地址格式
-                            when (parsed.connectionType) {
-                                DeviceConnectionType.LAN -> "${parsed.host}:$newPort"
-                                DeviceConnectionType.USB -> parsed.toString() // USB 地址保持不变
-                            }
-                        } else addr
-                    }
-                }
 
                 else -> old.addresses
             }
@@ -185,11 +160,7 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
             devices.toMutableList().apply {
                 this[idx] = updated
             }
-        return DeviceShortcuts(
-            if ((updateById && (updated.addresses != old.addresses)) || (newPort != null && newPort != old.port))
-                newList.distinctBy { it.id }
-            else newList
-        )
+        return DeviceShortcuts(newList)
     }
 
     fun upsert(
@@ -202,7 +173,7 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
             if (existingById >= 0) {
                 existingById
             } else {
-                getIndex(normalizedShortcut.host, normalizedShortcut.port)
+                getIndex(normalizedShortcut.primaryAddress)
             }
         val newList = devices.toMutableList()
         if (existingIdx >= 0) {
@@ -214,21 +185,21 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
         return DeviceShortcuts(newList)
     }
 
-    /** 记录一次连接/配对得到的 LAN 地址: 同一 host 的条目只更新端口 (端口是临时的, 且保留该条目的其它地址与用户配置), 没有该 host 的条目时新增一条 */
+    /** 记录一次 mDNS 发现得到的直连主机端口: 只更新同一 host 的直连地址 (保留名称、其它地址与用户配置), 没有该 host 的条目时新增一条 */
     fun upsertByHost(host: String, port: Int): DeviceShortcuts {
         if (host.isBlank()) return this
         val idx = devices.indexOfFirst { it.matchesHost(host) }
         if (idx < 0) {
-            val address = ConnectionTarget(host = host, port = port).toString()
+            val address = DeviceAddress.Direct(host = host, port = port).toDeviceString()
             return upsert(DeviceShortcut(addresses = listOf(address)))
         }
 
         val old = devices[idx]
         val updatedAddresses =
             old.addresses.map { addr ->
-                val parsed = ConnectionTarget.unmarshalFrom(addr)
-                if (parsed != null && parsed.host == host && parsed.connectionType == DeviceConnectionType.LAN) {
-                    ConnectionTarget(host = host, port = port).toString()
+                val parsed = DeviceAddress.parse(addr)
+                if (parsed is DeviceAddress.Direct && parsed.host.equals(host, ignoreCase = true)) {
+                    DeviceAddress.Direct(host = host, port = port).toDeviceString()
                 } else {
                     addr
                 }
@@ -242,14 +213,19 @@ class DeviceShortcuts(val devices: List<DeviceShortcut>) : List<DeviceShortcut> 
         return DeviceShortcuts(newList)
     }
 
-    /** 按 host 定位条目并写回设备名: 端口是临时的, 用 (host, port) 定位时一旦端口不一致 就会静默找不到条目 (`update` 直接返回原值), 名字写不进去 */
-    fun updateNameByHost(
-        host: String,
+    /** 新增一个以稳定地址标识的设备; 已存在同一地址时保持原条目 (名称与备选地址) 不变 */
+    fun addIfAbsent(address: DeviceAddress): DeviceShortcuts {
+        if (devices.any { it.matchesAddress(address) }) return this
+        return upsert(DeviceShortcut(addresses = listOf(address.toDeviceString())))
+    }
+
+    /** 按稳定地址定位条目并写回设备名, mDNS 名称与解析出的 IP/端口无关 */
+    fun updateNameByAddress(
+        address: DeviceAddress,
         name: String,
         updateNameOnlyWhenEmpty: Boolean = false,
     ): DeviceShortcuts {
-        if (host.isBlank()) return this
-        val idx = devices.indexOfFirst { it.matchesHost(host) }
+        val idx = getIndex(address)
         if (idx < 0) return this
 
         val old = devices[idx]
@@ -299,30 +275,168 @@ data class DeviceShortcut(
     val openFullscreenOnStart: Boolean = false,
     val scrcpyProfileId: String = ScrcpyOptions.GLOBAL_PROFILE_ID,
 ) {
+    val primaryAddress: DeviceAddress?
+        get() = addresses.firstNotNullOfOrNull { DeviceAddress.parse(it) }
+
+    val displayAddress: String
+        get() = primaryAddress?.toDeviceString() ?: addresses.firstOrNull().orEmpty()
+
     val host: String
-        get() {
-            val first = addresses.firstOrNull() ?: return ""
-            return ConnectionTarget.unmarshalFrom(first)?.host ?: ""
-        }
+        get() =
+            when (val address = primaryAddress) {
+                is DeviceAddress.Direct -> address.host
+                is DeviceAddress.Mdns -> address.instanceName
+                is DeviceAddress.Usb -> address.vidPid
+                null -> ""
+            }
 
     val port: Int
-        get() {
-            val first = addresses.firstOrNull() ?: return Defaults.ADB_PORT
-            return ConnectionTarget.unmarshalFrom(first)?.port ?: Defaults.ADB_PORT
-        }
+        get() = (primaryAddress as? DeviceAddress.Direct)?.port ?: Defaults.ADB_PORT
 
-    fun matchesAddress(target: ConnectionTarget) = addresses.any { addr ->
-        val ct = ConnectionTarget.unmarshalFrom(addr)
-        ct != null && ct.host == target.host && ct.port == target.port
+    fun matchesAddress(target: ConnectionTarget) = matchesAddress(target.address)
+
+    fun matchesAddress(address: DeviceAddress): Boolean = addresses.any { addr ->
+        DeviceAddress.parse(addr)?.identityKey() == address.identityKey()
     }
 
-    fun matchesHost(host: String) = addresses.any { addr ->
-        ConnectionTarget.unmarshalFrom(addr)?.host == host
+    /** 仅匹配以直连地址保存的条目, 用于 mDNS 发现结果按解析出的主机更新端口 */
+    fun matchesHost(host: String): Boolean = addresses.any { addr ->
+        val parsed = DeviceAddress.parse(addr)
+        parsed is DeviceAddress.Direct && parsed.host.equals(host, ignoreCase = true)
     }
 
     companion object {
         val json = Json { ignoreUnknownKeys = true }
     }
+}
+
+/** ADB 通过 mDNS 广播的服务类型 */
+enum class AdbMdnsServiceType(val serviceType: String) {
+    Connect("_adb-tls-connect._tcp"),
+    Pairing("_adb-tls-pairing._tcp");
+
+    val qualifiedType: String
+        get() = "$serviceType.local."
+
+    companion object {
+        fun fromServiceType(value: String): AdbMdnsServiceType? {
+            var normalized = value.trim().trimEnd('.')
+            if (normalized.endsWith(".local", ignoreCase = true)) normalized = normalized.dropLast(6).trimEnd('.')
+            return entries.firstOrNull { it.serviceType.equals(normalized, ignoreCase = true) }
+        }
+    }
+}
+
+private fun encodeHostPort(host: String, port: Int): String = if (':' in host) "[$host]:$port" else "$host:$port"
+
+/** 设备地址的稳定表示; 连接前解析出的 IP 与端口记录在 [ConnectionTarget] 中 */
+@Parcelize
+sealed class DeviceAddress : Parcelable {
+    data class Direct(val host: String, val port: Int = Defaults.ADB_PORT) : DeviceAddress()
+
+    data class Mdns(val instanceName: String, val serviceType: AdbMdnsServiceType) : DeviceAddress()
+
+    data class Usb(val vidPid: String, val deviceId: Int? = null) : DeviceAddress()
+
+    val isLocalHost: Boolean
+        get() = this is Direct && host.trimEnd('.').endsWith(".local", ignoreCase = true)
+
+    /** 用于比较的稳定身份, 域名与 mDNS 实例名不区分大小写, 解析端点不参与 */
+    fun identityKey(): String =
+        when (this) {
+            is Direct -> "direct:${host.trimEnd('.').lowercase()}:$port"
+            is Mdns -> "mdns:${serviceType.serviceType.lowercase()}:${instanceName.lowercase()}"
+            is Usb -> "usb:${vidPid.lowercase()}#${deviceId ?: ""}"
+        }
+
+    /** 手动断开后用于阻止自动重连的键; 直连地址额外按主机匹配, 端口变化后仍生效 */
+    fun reconnectBlacklistKeys(): Set<String> = buildSet {
+        add(identityKey())
+        if (this@DeviceAddress is Direct) add("host:${host.trimEnd('.').lowercase()}")
+    }
+
+    fun isReconnectBlocked(blockedKeys: Set<String>): Boolean = reconnectBlacklistKeys().any { it in blockedKeys }
+
+    fun toDeviceString(): String =
+        when (this) {
+            is Direct -> encodeHostPort(host, port)
+            is Mdns -> "$instanceName.${serviceType.serviceType}"
+            is Usb -> "usb:$vidPid" + (deviceId?.let { "#$it" } ?: "")
+        }
+
+    override fun toString(): String = toDeviceString()
+
+    companion object {
+        /** 解析地址输入: host:port, [host]:port, xxx.local, mDNS 服务全名, usb:0x{VID}/0x{PID}#{deviceId} */
+        fun parse(input: String): DeviceAddress? {
+            val text = input.trim().replace('：', ':')
+            if (text.isBlank()) return null
+            if (text.startsWith("usb:", ignoreCase = true)) return parseUsb(text.substring(4))
+            parseMdns(text)?.let {
+                return it
+            }
+            return parseDirect(text)
+        }
+
+        private fun parseUsb(text: String): Usb? {
+            val hashIndex = text.indexOf('#')
+            val vidPidPart = if (hashIndex >= 0) text.substring(0, hashIndex).trim() else text.trim()
+            val deviceId = if (hashIndex >= 0) text.substring(hashIndex + 1).trim().toIntOrNull() else null
+            if (!vidPidPart.matches(Regex("^0x[0-9A-Fa-f]{4}/0x[0-9A-Fa-f]{4}$"))) return null
+            return Usb(vidPidPart, deviceId)
+        }
+
+        private fun parseMdns(text: String): Mdns? {
+            var normalized = text.trim().trimEnd('.')
+            if (normalized.endsWith(".local", ignoreCase = true)) {
+                normalized = normalized.dropLast(6).trimEnd('.')
+            }
+            for (type in AdbMdnsServiceType.entries) {
+                val suffix = ".${type.serviceType}"
+                if (normalized.endsWith(suffix, ignoreCase = true)) {
+                    val instance = normalized.substring(0, normalized.length - suffix.length).trim()
+                    if (instance.isNotEmpty()) return Mdns(instance, type)
+                }
+            }
+            return null
+        }
+
+        private fun parseDirect(input: String): Direct? {
+            val host: String
+            val port: Int
+            if (input.startsWith('[')) {
+                val closeBracket = input.indexOf(']')
+                if (closeBracket < 1) return null
+                host = input.substring(1, closeBracket).trim()
+                port =
+                    if (input.length > closeBracket + 1 && input[closeBracket + 1] == ':') {
+                        input.substring(closeBracket + 2).trim().toIntOrNull() ?: Defaults.ADB_PORT
+                    } else {
+                        Defaults.ADB_PORT
+                    }
+            } else {
+                val colonCount = input.count { it == ':' }
+                if (colonCount > 1) {
+                    host = input.trim()
+                    port = Defaults.ADB_PORT
+                } else {
+                    val parts = input.split(":", limit = 2)
+                    host = parts[0].trim()
+                    port = if (parts.size >= 2) parts[1].trim().toIntOrNull() ?: Defaults.ADB_PORT else Defaults.ADB_PORT
+                }
+            }
+            if (host.isBlank() || host.startsWith('.')) return null
+            return Direct(host, port)
+        }
+    }
+}
+
+/** 解析地址后得到的连接端点 */
+data class ResolvedEndpoint(
+    val host: String,
+    val port: Int,
+) {
+    override fun toString(): String = encodeHostPort(host, port)
 }
 
 @Parcelize
@@ -331,102 +445,41 @@ data class ConnectionTarget(
     val port: Int = Defaults.ADB_PORT,
     val deviceId: Int? = null, // USB 设备 ID, LAN 连接时为 null
     val connectionType: DeviceConnectionType = DeviceConnectionType.LAN,
+    /** 产生本次连接的稳定地址, mDNS 名称或 .local 主机名在重连时重新解析 */
+    val address: DeviceAddress =
+        if (connectionType == DeviceConnectionType.USB) DeviceAddress.Usb(host, deviceId) else DeviceAddress.Direct(host, port),
 ) : Parcelable {
     /** 输出连接目标的字符串表示 LAN 格式: host:port 或 [host]:port USB 格式: usb:0x{VID}/0x{PID}#{deviceId} */
     override fun toString(): String =
         when (connectionType) {
-            DeviceConnectionType.LAN -> {
-                if (':' in host) "[$host]:$port" else "$host:$port"
-            }
-
-            DeviceConnectionType.USB -> {
-                // USB 格式: usb:0x{VID}/0x{PID}#{deviceId}
-                // host 存储 VID:PID 格式, deviceId 单独存储
-                val devicePart = if (deviceId != null) "#$deviceId" else ""
-                "usb:$host$devicePart"
-            }
+            DeviceConnectionType.LAN -> encodeHostPort(host, port)
+            DeviceConnectionType.USB -> "usb:$host" + (deviceId?.let { "#$it" } ?: "")
         }
 
     companion object {
-        /**
-         * 从字符串解析连接目标 支持格式:
-         * - LAN: host:port, [host]:port
-         * - USB: usb:0x{VID}/0x{PID}#{deviceId}
-         */
-        fun unmarshalFrom(s: String): ConnectionTarget? {
-            val input = s.trim()
+        /** 从字符串解析已解析端点的连接目标, 支持 host:port, [host]:port 和 USB 格式. mDNS 服务名需要先解析成端点, 不属于已解析目标, 返回 null. */
+        fun unmarshalFrom(s: String): ConnectionTarget? =
+            when (val address = DeviceAddress.parse(s)) {
+                is DeviceAddress.Direct ->
+                    ConnectionTarget(
+                        host = address.host,
+                        port = address.port,
+                        deviceId = null,
+                        connectionType = DeviceConnectionType.LAN,
+                        address = address,
+                    )
 
-            // 检测 USB 格式
-            if (input.startsWith("usb:", ignoreCase = true)) {
-                return parseUsbTarget(input)
+                is DeviceAddress.Usb ->
+                    ConnectionTarget(
+                        host = address.vidPid,
+                        port = 0,
+                        deviceId = address.deviceId,
+                        connectionType = DeviceConnectionType.USB,
+                        address = address,
+                    )
+
+                is DeviceAddress.Mdns,
+                null -> null
             }
-
-            // 解析 LAN 格式
-            return parseLanTarget(input)
-        }
-
-        /** 解析 USB 连接目标 格式: usb:0x{VID}/0x{PID}#{deviceId} */
-        private fun parseUsbTarget(input: String): ConnectionTarget? {
-            // 移除 "usb:" 前缀
-            val usbPart = input.substring(4)
-
-            // 分离 deviceId 部分 (#后面的部分)
-            val hashIndex = usbPart.indexOf('#')
-            val vidPidPart: String
-            val deviceId: Int?
-
-            if (hashIndex >= 0) {
-                vidPidPart = usbPart.substring(0, hashIndex)
-                deviceId = usbPart.substring(hashIndex + 1).toIntOrNull()
-            } else {
-                vidPidPart = usbPart
-                deviceId = null
-            }
-
-            // 验证 VID/PID 格式 (0x{VID}/0x{PID})
-            if (!vidPidPart.matches(Regex("^0x[0-9A-Fa-f]{4}/0x[0-9A-Fa-f]{4}$"))) {
-                return null
-            }
-
-            return ConnectionTarget(
-                host = vidPidPart, // 存储 VID:PID 格式
-                port = 0, // USB 连接不使用端口
-                deviceId = deviceId,
-                connectionType = DeviceConnectionType.USB,
-            )
-        }
-
-        /** 解析 LAN 连接目标 格式: host:port, [host]:port */
-        private fun parseLanTarget(input: String): ConnectionTarget? {
-            val host: String
-            val port: Int
-
-            if (input.startsWith('[')) {
-                val closeBracket = input.indexOf(']')
-                if (closeBracket < 1) return null
-                host = input.substring(1, closeBracket)
-                port =
-                    if (input.length > closeBracket + 1 && input[closeBracket + 1] == ':')
-                        input.substring(closeBracket + 2).toIntOrNull() ?: Defaults.ADB_PORT
-                    else Defaults.ADB_PORT
-            } else {
-                val colonCount = input.count { it == ':' }
-                if (colonCount > 1) {
-                    host = input
-                    port = Defaults.ADB_PORT
-                } else {
-                    val parts = input.split(":", limit = 2)
-                    host = parts[0].trim()
-                    port = if (parts.size >= 2) parts[1].trim().toIntOrNull() ?: Defaults.ADB_PORT else Defaults.ADB_PORT
-                }
-            }
-
-            return ConnectionTarget(
-                host = host,
-                port = port,
-                deviceId = null,
-                connectionType = DeviceConnectionType.LAN,
-            )
-        }
     }
 }

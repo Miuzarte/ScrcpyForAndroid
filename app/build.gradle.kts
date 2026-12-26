@@ -54,8 +54,8 @@ android {
         applicationId = "io.github.miuzarte.scrcpyforandroid"
         minSdk = 26
         targetSdk = 37
-        versionCode = 61
-        versionName = "0.8.6"
+        versionCode = 62
+        versionName = "0.9.0"
 
         externalNativeBuild {
             cmake {
@@ -162,6 +162,7 @@ dependencies {
     implementation(libs.bcpkix.jdk18on)
     implementation(libs.conscrypt.android)
     implementation(libs.reorderable)
+    implementation(libs.jmdns)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.compose.runtime)

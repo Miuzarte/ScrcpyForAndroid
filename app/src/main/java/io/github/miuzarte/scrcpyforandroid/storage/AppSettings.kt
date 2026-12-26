@@ -344,11 +344,6 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
                 stringPreferencesKey("adb_key_name"),
                 "scrcpy",
             )
-        val ADB_PAIRING_AUTO_DISCOVER_ON_DIALOG_OPEN =
-            Pair(
-                booleanPreferencesKey("adb_pairing_auto_discover_on_dialog_open"),
-                true,
-            )
         val ADB_AUTO_RECONNECT_PAIRED_DEVICE =
             Pair(
                 booleanPreferencesKey("adb_auto_reconnect_paired_device"),
@@ -482,7 +477,6 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
 
         // ADB
         val adbKeyName: String,
-        val adbPairingAutoDiscoverOnDialogOpen: Boolean,
         val adbAutoReconnectPairedDevice: Boolean,
         val adbMdnsLanDiscovery: Boolean,
         val adbAutoLoadAppListOnConnect: Boolean,
@@ -577,9 +571,6 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
 
             // ADB
             bundleField(ADB_KEY_NAME) { it.adbKeyName },
-            bundleField(ADB_PAIRING_AUTO_DISCOVER_ON_DIALOG_OPEN) {
-                it.adbPairingAutoDiscoverOnDialogOpen
-            },
             bundleField(ADB_AUTO_RECONNECT_PAIRED_DEVICE) { it.adbAutoReconnectPairedDevice },
             bundleField(ADB_MDNS_LAN_DISCOVERY) { it.adbMdnsLanDiscovery },
             bundleField(ADB_AUTO_LOAD_APP_LIST_ON_CONNECT) { it.adbAutoLoadAppListOnConnect },
@@ -664,7 +655,6 @@ class AppSettings(context: Context) : Settings(context, "AppSettings") {
 
             // ADB
             adbKeyName = preferences.read(ADB_KEY_NAME),
-            adbPairingAutoDiscoverOnDialogOpen = preferences.read(ADB_PAIRING_AUTO_DISCOVER_ON_DIALOG_OPEN),
             adbAutoReconnectPairedDevice = preferences.read(ADB_AUTO_RECONNECT_PAIRED_DEVICE),
             adbMdnsLanDiscovery = preferences.read(ADB_MDNS_LAN_DISCOVERY),
             adbAutoLoadAppListOnConnect = preferences.read(ADB_AUTO_LOAD_APP_LIST_ON_CONNECT),

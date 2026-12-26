@@ -125,7 +125,7 @@ internal fun ScrcpyAllOptionsScreen(
                     }
                     ?.takeIf { it.isNotBlank() }
                     ?: DeviceShortcuts.unmarshalFrom(qdBundleShared.quickDevicesList)
-                        .get(currentTarget.host, currentTarget.port)
+                        .firstOrNull { it.matchesAddress(currentTarget) }
                         ?.name
                         ?.ifBlank { currentTarget.host }
                     ?: currentTarget.host
