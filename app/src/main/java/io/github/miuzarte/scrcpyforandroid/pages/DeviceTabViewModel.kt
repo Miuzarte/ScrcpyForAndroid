@@ -158,15 +158,6 @@ internal class DeviceTabViewModel(
                 connectionState.value.adbSession.isConnected,
             )
 
-    val statusLine: StateFlow<String> =
-        connectionState
-            .map { it.adbSession.statusLine }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.Eagerly,
-                connectionState.value.adbSession.statusLine,
-            )
-
     val isQuickConnected: StateFlow<Boolean> =
         connectionState
             .map { it.adbSession.isQuickConnected }
@@ -185,7 +176,7 @@ internal class DeviceTabViewModel(
                 connectionState.value.adbSession.currentTarget,
             )
 
-    val connectedDeviceLabel: StateFlow<String> =
+    val connectedDeviceLabel: StateFlow<String?> =
         connectionState
             .map { it.adbSession.connectedDeviceLabel }
             .stateIn(

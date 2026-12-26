@@ -34,7 +34,7 @@ internal data class DeviceAdbSessionState(
     val isConnected: Boolean = false,
     val statusLine: String = "Disconnected",
     val currentTarget: ConnectionTarget? = null,
-    val connectedDeviceLabel: String = "Disconnected",
+    val connectedDeviceLabel: String? = null,
     val isQuickConnected: Boolean = false,
     val connectedScrcpyProfileId: String = ScrcpyOptions.GLOBAL_PROFILE_ID,
     val audioForwardingSupported: Boolean = true,

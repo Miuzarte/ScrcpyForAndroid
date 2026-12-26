@@ -10,7 +10,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -72,135 +71,11 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AddCircle
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.FullScreen
-import top.yukonga.miuix.kmp.icon.symbol.MoreConnections
-import top.yukonga.miuix.kmp.icon.symbol.NoNetwork1
-import top.yukonga.miuix.kmp.icon.symbol.Wlan
 import top.yukonga.miuix.kmp.preference.*
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.theme.MiuixTheme.isDynamicColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
-
-@Composable
-internal fun StatusCard(
-    // TODO: unused
-    statusLine: String,
-    adbConnected: Boolean,
-    streaming: Boolean,
-    sessionInfo: Scrcpy.Session.SessionInfo?,
-    busyLabel: String?,
-    connectedDeviceLabel: String,
-) {
-    val appSettings = Storage.appSettings
-    val appSettingsBundle by appSettings.bundleState.collectAsState()
-    val themeBaseIndex = appSettingsBundle.themeBaseIndex
-
-    // 根据应用主题设置决定是否使用深色模式
-    val isDarkTheme =
-        when (themeBaseIndex) {
-            0 -> isSystemInDarkTheme() // 跟随系统
-            1 -> false // 浅色
-            2 -> true // 深色
-            else -> isSystemInDarkTheme()
-        }
-
-    val spec =
-        when {
-            streaming && sessionInfo != null -> {
-                val streamCardColor =
-                    when {
-                        isDynamicColor -> colorScheme.secondaryContainer
-                        isDarkTheme -> Color(0xFF1A3825)
-                        else -> Color(0xFFDFFAE4)
-                    }
-                val streamTextColor =
-                    when {
-                        isDynamicColor -> colorScheme.onSecondaryContainer
-                        isDarkTheme -> Color.White
-                        else -> Color(0xFF111111)
-                    }
-                val streamIconColor =
-                    if (isDynamicColor) {
-                        colorScheme.primary.copy(alpha = 0.8f)
-                    } else {
-                        Color(0xFF36D167)
-                    }
-                StatusCardSpec(
-                    big =
-                        StatusBigCardSpec(
-                            title = stringResource(R.string.device_status_mirroring),
-                            subtitle = sessionInfo.deviceName,
-                            containerColor = streamCardColor,
-                            titleColor = streamTextColor,
-                            subtitleColor = streamTextColor,
-                            icon = MiuixIcons.Symbol.MoreConnections.toImageVector(),
-                            iconTint = streamIconColor,
-                        ),
-                    firstSmall =
-                        StatusSmallCardSpec(
-                            stringResource(R.string.device_status_resolution),
-                            "${sessionInfo.width}×${sessionInfo.height}",
-                        ),
-                    secondSmall =
-                        StatusSmallCardSpec(
-                            stringResource(R.string.device_status_codec),
-                            sessionInfo.codec?.displayName ?: "null",
-                        ),
-                )
-            }
-
-            adbConnected ->
-                StatusCardSpec(
-                    big =
-                        StatusBigCardSpec(
-                            title = stringResource(R.string.device_status_adb_connected),
-                            subtitle = connectedDeviceLabel,
-                            containerColor = colorScheme.primaryContainer,
-                            titleColor = colorScheme.onPrimaryContainer,
-                            subtitleColor = colorScheme.onPrimaryContainer,
-                            icon = MiuixIcons.Symbol.Wlan.toImageVector(),
-                            iconTint = colorScheme.primary.copy(alpha = 0.6f),
-                        ),
-                    firstSmall =
-                        StatusSmallCardSpec(
-                            stringResource(R.string.device_status_current),
-                            connectedDeviceLabel,
-                        ),
-                    secondSmall =
-                        StatusSmallCardSpec(
-                            stringResource(R.string.label_status),
-                            stringResource(R.string.device_status_idle),
-                        ),
-                )
-
-            else ->
-                StatusCardSpec(
-                    big =
-                        StatusBigCardSpec(
-                            title = stringResource(R.string.device_status_adb_disconnected),
-                            subtitle = "",
-                            containerColor = colorScheme.secondaryContainer,
-                            titleColor = colorScheme.onSecondaryContainer,
-                            subtitleColor = colorScheme.onSecondaryContainer,
-                            icon = MiuixIcons.Symbol.NoNetwork1.toImageVector(),
-                            iconTint = colorScheme.onSecondaryContainer.copy(alpha = 0.6f),
-                        ),
-                    firstSmall =
-                        StatusSmallCardSpec(
-                            stringResource(R.string.device_status_current),
-                            "N/A",
-                        ),
-                    secondSmall =
-                        StatusSmallCardSpec(
-                            stringResource(R.string.label_status),
-                            "N/A",
-                        ),
-                )
-        }
-
-    StatusCardLayout(spec = spec, busyLabel = busyLabel)
-}
 
 @Composable
 internal fun PreviewCard(

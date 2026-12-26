@@ -235,7 +235,6 @@ internal fun DeviceTabPage(
     val lastResolved by viewModel.lastResolved.collectAsState()
 
     val adbConnected by viewModel.adbConnected.collectAsState()
-    val statusLine by viewModel.statusLine.collectAsState()
     val isQuickConnected by viewModel.isQuickConnected.collectAsState()
     val currentTarget by viewModel.currentTarget.collectAsState()
     val connectedDeviceLabel by viewModel.connectedDeviceLabel.collectAsState()
@@ -392,15 +391,10 @@ internal fun DeviceTabPage(
 
     @Composable
     fun StatusSection() {
-
-        StatusCard(
-            statusLine = statusLine,
-            adbConnected = adbConnected,
-            streaming = sessionInfo != null,
-            sessionInfo = sessionInfo,
-            busyLabel = null,
-            connectedDeviceLabel = connectedDeviceLabel,
-        )
+        val state =
+            sessionInfo?.let { DeviceStatusCardState.Streaming(it) }
+                ?: if (adbConnected) DeviceStatusCardState.Connected(connectedDeviceLabel) else DeviceStatusCardState.Disconnected
+        DeviceStatusCard(state)
     }
 
     @Composable

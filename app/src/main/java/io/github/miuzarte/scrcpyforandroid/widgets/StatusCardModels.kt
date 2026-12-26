@@ -46,10 +46,7 @@ internal data class StatusCardSpec(
 )
 
 @Composable
-internal fun StatusCardLayout(
-    spec: StatusCardSpec,
-    busyLabel: String?,
-) {
+internal fun StatusCardLayout(spec: StatusCardSpec) {
     val haptic = LocalHapticFeedback.current
 
     Row(
@@ -91,14 +88,6 @@ internal fun StatusCardLayout(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (busyLabel != null) {
-                        Spacer(Modifier.height(UiSpacing.Small))
-                        Text(
-                            text = busyLabel,
-                            fontSize = 12.sp,
-                            color = colorScheme.primary,
-                        )
-                    }
                 }
             }
         }

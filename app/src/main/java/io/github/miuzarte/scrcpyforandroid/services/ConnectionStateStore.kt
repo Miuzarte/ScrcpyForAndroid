@@ -40,6 +40,7 @@ internal class ConnectionStateStore {
     fun markConnected(
         target: ConnectionTarget,
         scrcpyProfileId: String = ScrcpyOptions.GLOBAL_PROFILE_ID,
+        connectedDeviceLabel: String,
     ) {
         update {
             it.copy(
@@ -48,6 +49,7 @@ internal class ConnectionStateStore {
                         isConnected = true,
                         currentTarget = target,
                         connectedScrcpyProfileId = scrcpyProfileId,
+                        connectedDeviceLabel = connectedDeviceLabel,
                         statusLine = "${target.host}:${target.port}",
                     ),
                 disconnectCause = null,
@@ -59,15 +61,10 @@ internal class ConnectionStateStore {
     fun markDisconnected(
         cause: DisconnectCause,
         statusLine: String = "Disconnected",
-        connectedDeviceLabel: String = "Disconnected",
     ) {
         update {
             it.copy(
-                adbSession =
-                    DeviceAdbSessionState(
-                        statusLine = statusLine,
-                        connectedDeviceLabel = connectedDeviceLabel,
-                    ),
+                adbSession = DeviceAdbSessionState(statusLine = statusLine),
                 disconnectCause = cause,
                 lastError = null,
             )

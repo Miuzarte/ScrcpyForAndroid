@@ -137,14 +137,15 @@ internal class ConnectionController(
         target: ConnectionTarget,
         scrcpyProfileId: String = ScrcpyOptions.GLOBAL_PROFILE_ID,
     ): ConnectedAdbResult {
-        stateStore.markConnected(target = target, scrcpyProfileId = scrcpyProfileId)
+        val info = adbCoordinator.fetchConnectedDeviceInfo(target.host, target.port)
+        stateStore.markConnected(
+            target = target,
+            scrcpyProfileId = scrcpyProfileId,
+            connectedDeviceLabel = info.model,
+        )
         AppRuntime.currentConnectionTarget = target
         AppRuntime.currentConnectionProfileId.value = scrcpyProfileId
 
-        val info = adbCoordinator.fetchConnectedDeviceInfo(target.host, target.port)
-        stateStore.updateSession {
-            it.copy(connectedDeviceLabel = info.model)
-        }
         AppRuntime.currentConnectedDevice = info
         applyConnectedDeviceCapabilities(info.sdkInt)
         return ConnectedAdbResult(
