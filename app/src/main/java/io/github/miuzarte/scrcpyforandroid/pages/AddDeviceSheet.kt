@@ -17,6 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
@@ -31,6 +33,7 @@ import io.github.miuzarte.scrcpyforandroid.widgets.QrPairingPage
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
@@ -105,6 +108,7 @@ internal fun AddDeviceSheet(
         progressiveBlur = true,
         title = stringResource(R.string.add_device_title),
         onDismissRequest = dismissSheet,
+        insideMargin = DpSize(0.dp, 0.dp),
         headerBottomContent = {
             GlassTabRow(
                 tabs =
@@ -119,7 +123,13 @@ internal fun AddDeviceSheet(
                     scope.launch { pagerState.animateScrollToPage(index) }
                 },
                 backdrop = backdrop,
-                modifier = Modifier.fillMaxWidth().padding(bottom = UiSpacing.ContentVertical),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(
+                            start = GlassBottomSheetDefaults.InsideMargin.width,
+                            end = GlassBottomSheetDefaults.InsideMargin.width,
+                            bottom = UiSpacing.ContentVertical,
+                        ),
                 colors = GlassTabRowDefaults.primaryColors(),
             )
         },
@@ -128,6 +138,8 @@ internal fun AddDeviceSheet(
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(horizontal = GlassBottomSheetDefaults.InsideMargin.width),
+                pageSpacing = GlassBottomSheetDefaults.InsideMargin.width * 2,
             ) { page ->
                 when (page) {
                     PAGE_MDNS ->

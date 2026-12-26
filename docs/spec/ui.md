@@ -15,6 +15,8 @@
 - `MainScreen` 和 `ThemeSettingsScreen` 从 `bundleState` 提供 `LocalEnableBlur` 与 `LocalTopAppBarStyle`; `BlurredBar` 提供 `LocalTopAppBarBackdrop`, 页面通过 `CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop)` 提供页面 backdrop
 - `rememberBlurBackdrop` 在关闭模糊或设备不支持 runtime shader 时返回 `null`; Glass 组件用不透明回退色, 不能按 SDK 版本另写非 Glass 分支
 - 底部悬浮栏使用 `GlassNavigationBar`; 普通底栏使用 `NavigationBar`
+- `NavigationBar` 与 `GlassNavigationBar` 都放在 `MainScreen` 内层 `Scaffold` 的 `bottomBar` 中并使用默认 `defaultWindowInsetsPadding`, 底部间距由 Miuix 按系统底部 inset 与屏幕圆角计算
+- 设备页的加号 `GlassFloatingActionButton` 叠在列表上方, `DeviceTabPage` 收到的 `bottomInnerPadding` 额外包含 FAB 高度与间距, 列表最后一项可以滚到 FAB 上方
 - `ApplySystemBarsAppearance(window)` 根据当前主题设置系统栏图标颜色; `MainActivity` 调用 `enableEdgeToEdge()` 后由 `MainScreen` 应用, `LockscreenPasswordActivity` 直接调用, `StreamActivity` 不使用 edge-to-edge, 全屏控制页自行用 `WindowInsetsControllerCompat` 控制系统栏
 
 ## 顶栏与滚动
@@ -34,6 +36,7 @@
 - `GlassIconButton` 只用于顶栏操作和 BottomSheet 头部操作; `ReorderableList` 的拖动手柄和行内按钮使用普通 `IconButton`
 - 项目内 `GlassBottomSheet` 统一开启 `progressiveBlur = true`, 内容按顶部 `innerPadding` 留白; 可滚动内容把 `innerPadding` 作为滚动内容的内边距 (`LazyColumn(contentPadding = innerPadding)` 或 `verticalScroll` 之后的 `.padding(innerPadding)`), 让内容从标题栏下方经过并触发渐进模糊
 - `GlassBottomSheet` 的 `startAction` / `endAction` 使用 `GlassIconButton` 或 `AppGlassIconButton`, 由 `progressiveBlur` 提供的 header context 在未滚动时显示无底图标, 滚动后切换为玻璃圆钮
+- 含 `HorizontalPager` 的 `GlassBottomSheet` 把 `insideMargin` 的水平值设为 0, 标题栏下方的分页控件自行补水平内边距; 分页的每页边距由 `contentPadding` 承担, `pageSpacing` 取两倍边距, 页面切换时内容滑到抽屉边缘且相邻页保持间隔
 - `GlassBottomSheet` 内的列表卡片使用 `GlassCard`; `ReorderableList` 在抽屉内传 `glass = true`, 普通页面保持 `Card`
 - `GlassDialog` 或 `GlassBottomSheet` 内的输入框用 `GlassTextField`, 操作按钮用 `GlassDialogButton`
 - 下拉选项统一用 Miuix 的 `DropdownEntry` / `DropdownItem` 构造

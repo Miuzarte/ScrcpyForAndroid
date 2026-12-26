@@ -23,7 +23,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,7 +51,6 @@ import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
-import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AppSettings
@@ -518,7 +516,17 @@ fun MainScreen() {
 
             Scaffold(
                 bottomBar = {
-                    if (!asBundle.floatingBottomBar) {
+                    if (asBundle.floatingBottomBar) {
+                        GlassNavigationBar(
+                            items = bottomBarItems,
+                            selectedIndex = selectedTabIndex,
+                            onSelect = { index ->
+                                navigateToTab(tabs[index])
+                            },
+                            backdrop = blurBackdrop,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        )
+                    } else {
                         BlurredBar(backdrop = blurBackdrop, blurTexture = true) {
                             NavigationBar(color = if (blurBackdrop != null) Color.Transparent else colorScheme.surface) {
                                 tabs.forEach { tab ->
@@ -537,20 +545,10 @@ fun MainScreen() {
                     }
                 },
                 snackbarHost = {
-                    SnackbarHost(
-                        state = snackHostState,
-                        modifier =
-                            if (asBundle.floatingBottomBar) {
-                                Modifier.padding(bottom = GlassNavigationBarDefaults.Height + 12.dp)
-                            } else {
-                                Modifier
-                            },
-                    )
+                    SnackbarHost(state = snackHostState)
                 },
             ) { contentPadding ->
-                val bottomInnerPadding =
-                    if (asBundle.floatingBottomBar) 12.dp + 64.dp + contentPadding.calculateBottomPadding()
-                    else contentPadding.calculateBottomPadding()
+                val bottomInnerPadding = contentPadding.calculateBottomPadding()
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     Box(
@@ -609,23 +607,6 @@ fun MainScreen() {
                                 }
                             }
                         }
-                    }
-
-                    if (asBundle.floatingBottomBar) {
-                        GlassNavigationBar(
-                            items = bottomBarItems,
-                            selectedIndex = selectedTabIndex,
-                            onSelect = { index ->
-                                navigateToTab(tabs[index])
-                            },
-                            backdrop = blurBackdrop,
-                            modifier =
-                                Modifier.align(Alignment.BottomCenter)
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp)
-                                    .padding(bottom = 12.dp + contentPadding.calculateBottomPadding()),
-                            defaultWindowInsetsPadding = false,
-                        )
                     }
 
                     CompositionLocalProvider(LocalPageBackdrop provides blurBackdrop) {

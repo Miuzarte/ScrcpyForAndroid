@@ -446,7 +446,9 @@ private fun TerminalPage(
                 .padding(
                     start = UiSpacing.PageHorizontal,
                     end = UiSpacing.PageHorizontal,
-                    bottom = (maxOf(bottomInnerPadding, imeBottomDp) - contentPadding.calculateBottomPadding()).coerceAtLeast(0.dp),
+                    bottom =
+                        (maxOf(bottomInnerPadding + UiSpacing.PageVertical, imeBottomDp) - contentPadding.calculateBottomPadding())
+                            .coerceAtLeast(0.dp),
                 )
     ) {
         AndroidView(

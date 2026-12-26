@@ -89,6 +89,8 @@ internal fun DeviceTabScreen(
     val blurActive = blurBackdrop != null
     var showMenu by remember { mutableStateOf(false) }
     var showAddDeviceSheet by rememberSaveable { mutableStateOf(false) }
+    val fabBottomPadding = bottomInnerPadding + UiSpacing.PageVertical
+    val pageBottomInnerPadding = bottomInnerPadding + GlassFloatingActionButtonDefaults.Size + UiSpacing.PageItem
     val menuAnchor = rememberGlassPopupAnchor()
     val menuEntries =
         listOf(
@@ -161,7 +163,7 @@ internal fun DeviceTabScreen(
                         viewModel = viewModel,
                         contentPadding = pagePadding,
                         scrollBehavior = scrollBehavior,
-                        bottomInnerPadding = bottomInnerPadding,
+                        bottomInnerPadding = pageBottomInnerPadding,
                         twoPaneSideToggleRequest = twoPaneSideToggleRequest,
                         onPreviewGestureLockChanged = onPreviewGestureLockChanged,
                         onOpenFullscreenCompat = onOpenFullscreenCompat,
@@ -187,9 +189,7 @@ internal fun DeviceTabScreen(
                     haptic.contextClick()
                     showAddDeviceSheet = true
                 },
-                modifier =
-                    Modifier.align(Alignment.BottomEnd)
-                        .padding(end = UiSpacing.PageHorizontal, bottom = bottomInnerPadding + UiSpacing.PageVertical),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = UiSpacing.PageHorizontal, bottom = fabBottomPadding),
                 backdrop = blurBackdrop,
             ) {
                 Icon(
@@ -590,6 +590,7 @@ internal fun DeviceTabPage(
     fun ScrcpyConfigSection() {
         ConfigPanel(
             busy = busy,
+            deviceConnected = adbConnected,
             activeProfileId = connectedScrcpyProfileId,
             activeBundle = connectedScrcpyBundle,
             hideSimpleConfigItems = asBundle.hideSimpleConfigItems,
@@ -706,6 +707,7 @@ internal fun DeviceTabPage(
     fun ScrcpyConfigSectionForTwoPane() {
         ConfigPanel(
             busy = busy,
+            deviceConnected = adbConnected,
             activeProfileId = connectedScrcpyProfileId,
             activeBundle = connectedScrcpyBundle,
             hideSimpleConfigItems = asBundle.hideSimpleConfigItems,
@@ -822,12 +824,14 @@ internal fun DeviceTabPage(
                     if (device != null) {
                         viewModel.updateShortcut(id = device.id, scrcpyProfileId = newProfileId)
                     }
-                    val profileName = profileTabs.getOrElse(index) { textGlobal }
-                    AppRuntime.snackbar(
-                        R.string.device_switched_profile,
-                        device?.name ?: "",
-                        profileName,
-                    )
+                    if (adbConnected) {
+                        val profileName = profileTabs.getOrElse(index) { textGlobal }
+                        AppRuntime.snackbar(
+                            R.string.device_switched_profile,
+                            device?.name ?: "",
+                            profileName,
+                        )
+                    }
                 }
             },
             backdrop = tabBackdrop,
@@ -861,27 +865,24 @@ internal fun DeviceTabPage(
             item { StatusSection() }
             item { DeviceListSection() }
 
-            if (adbConnected) {
-                if (includeInlinePreviewControls && canShowPreviewControls && asBundle.previewCardOnTop) {
-                    item(key = PREVIEW_CARD_ITEM_KEY) {
-                        SectionSmallTitle(stringResource(R.string.device_section_scrcpy))
-                        PreviewSection()
-                    }
+            val previewVisible = adbConnected && includeInlinePreviewControls && canShowPreviewControls
+            if (previewVisible && asBundle.previewCardOnTop) {
+                item { SectionSmallTitle(stringResource(R.string.device_section_scrcpy)) }
+                item(key = PREVIEW_CARD_ITEM_KEY) { PreviewSection() }
+                item { VirtualButtonsSection() }
+                item {
+                    if (sessionInfo == null) ProfilesTabRow()
+                    if (useTwoPaneConfigPanel) ScrcpyConfigSectionForTwoPane() else ScrcpyConfigSection()
+                }
+            } else {
+                item {
+                    SectionSmallTitle(stringResource(R.string.device_section_scrcpy))
+                    if (sessionInfo == null) ProfilesTabRow()
+                    if (adbConnected && useTwoPaneConfigPanel) ScrcpyConfigSectionForTwoPane() else ScrcpyConfigSection()
+                }
+                if (previewVisible) {
+                    item(key = PREVIEW_CARD_ITEM_KEY) { PreviewSection() }
                     item { VirtualButtonsSection() }
-                    item {
-                        if (sessionInfo == null) ProfilesTabRow()
-                        if (useTwoPaneConfigPanel) ScrcpyConfigSectionForTwoPane() else ScrcpyConfigSection()
-                    }
-                } else {
-                    item {
-                        SectionSmallTitle(stringResource(R.string.device_section_scrcpy))
-                        if (sessionInfo == null) ProfilesTabRow()
-                        if (useTwoPaneConfigPanel) ScrcpyConfigSectionForTwoPane() else ScrcpyConfigSection()
-                    }
-                    if (includeInlinePreviewControls && canShowPreviewControls) {
-                        item(key = PREVIEW_CARD_ITEM_KEY) { PreviewSection() }
-                        item { VirtualButtonsSection() }
-                    }
                 }
             }
 

@@ -398,6 +398,7 @@ internal fun VirtualButtonCard(
 @Composable
 internal fun ConfigPanel(
     busy: Boolean,
+    deviceConnected: Boolean,
     activeProfileId: String,
     activeBundle: ScrcpyOptions.Bundle,
     hideSimpleConfigItems: Boolean,
@@ -611,7 +612,7 @@ internal fun ConfigPanel(
                 haptic.contextClick()
                 onOpenAllApps()
             },
-            enabled = !busy && !adbConnecting,
+            enabled = deviceConnected && !busy && !adbConnecting,
         )
         ArrowPreference(
             title = stringResource(R.string.bottomsheet_recent_tasks),
@@ -626,7 +627,7 @@ internal fun ConfigPanel(
                 haptic.contextClick()
                 onOpenRecentTasks()
             },
-            enabled = !busy && !adbConnecting,
+            enabled = deviceConnected && !busy && !adbConnecting,
         )
 
         Row(
@@ -664,7 +665,7 @@ internal fun ConfigPanel(
                             onStart()
                         },
                         modifier = Modifier.weight(mainButtonWeight),
-                        enabled = !busy,
+                        enabled = deviceConnected && !busy,
                         colors = ButtonDefaults.textButtonColorsPrimary(),
                     )
                 if (sessionStarted)
