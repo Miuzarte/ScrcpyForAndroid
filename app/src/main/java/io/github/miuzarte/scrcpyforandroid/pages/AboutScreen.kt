@@ -3,7 +3,6 @@ package io.github.miuzarte.scrcpyforandroid.pages
 import android.content.Intent
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,7 +13,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -33,6 +31,7 @@ import androidx.core.net.toUri
 import io.github.miuzarte.scrcpyforandroid.BuildConfig
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.pages.effect.BgEffectBackground
+import io.github.miuzarte.scrcpyforandroid.scaffolds.LazyColumn
 import io.github.miuzarte.scrcpyforandroid.services.AppUpdateChecker
 import io.github.miuzarte.scrcpyforandroid.storage.AppSettings
 import io.github.miuzarte.scrcpyforandroid.ui.*
@@ -91,7 +90,6 @@ internal fun AboutScreen() {
                     navigationIcon = {
                         AdaptiveBackButton(
                             onClick = {
-                                haptic.contextClick()
                                 navigator.pop()
                             },
                             contentDescription = stringResource(R.string.cd_back),
@@ -319,16 +317,18 @@ private fun AboutContent(
 
         LazyColumn(
             state = lazyListState,
-            modifier =
-                Modifier.fillMaxSize()
-                    // 只把滚动量喂给顶栏的渐进模糊, 不参与顶栏塌陷 (见 AboutScreen)
-                    .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+            modifier = Modifier.fillMaxSize(),
             contentPadding =
                 PaddingValues(
                     top = padding.calculateTopPadding(),
                     bottom = padding.calculateBottomPadding() + 16.dp,
                 ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            scrollBehavior = topAppBarScrollBehavior,
+            itemSpacing = 12.dp,
+            horizontalPadding = 0.dp,
+            verticalPadding = 0.dp,
+            clearFocusOnTap = false,
+            limitLandscapeWidth = false,
         ) {
             item(key = "logoSpacer") {
                 Box(

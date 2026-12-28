@@ -36,6 +36,9 @@ fun LazyColumn(
     clearFocusOnTap: Boolean = true,
     limitLandscapeWidth: Boolean = true,
     landscapeMaxWidth: Dp = 640.dp,
+    imePadding: Boolean = true,
+    overScrollEnabled: Boolean = true,
+    scrollEndHapticEnabled: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
@@ -68,8 +71,7 @@ fun LazyColumn(
         modifier =
             modifier
                 .fillMaxSize()
-                .imePadding()
-                .consumeWindowInsets(WindowInsets.ime)
+                .then(if (imePadding) Modifier.imePadding().consumeWindowInsets(WindowInsets.ime) else Modifier)
                 .then(
                     if (clearFocusOnTap)
                         Modifier.pointerInput(Unit) {
@@ -89,8 +91,8 @@ fun LazyColumn(
                 modifier =
                     contentWidthModifier
                         .fillMaxSize()
-                        .overScrollVertical(onOffsetChanged = onOverscrollChanged)
-                        .scrollEndHaptic()
+                        .then(if (overScrollEnabled) Modifier.overScrollVertical(onOffsetChanged = onOverscrollChanged) else Modifier)
+                        .then(if (scrollEndHapticEnabled) Modifier.scrollEndHaptic() else Modifier)
                         .then(if (scrollBehavior != null) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
                 state = state,
                 contentPadding = mergedContentPadding,
@@ -104,3 +106,6 @@ fun LazyColumn(
         }
     }
 }
+
+/** Returns the scroll offset consumed by [GlassBottomSheet] for a lazily loaded sheet list. */
+fun LazyListState.sheetScrollOffset(): Float = if (firstVisibleItemIndex > 0) Float.MAX_VALUE else firstVisibleItemScrollOffset.toFloat()

@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.scaffolds.LazyColumn
+import io.github.miuzarte.scrcpyforandroid.scaffolds.sheetScrollOffset
 import io.github.miuzarte.scrcpyforandroid.services.*
 import io.github.miuzarte.scrcpyforandroid.ui.*
 import top.yukonga.miuix.kmp.basic.*
@@ -229,7 +230,6 @@ fun FileManagerScreen(
                             navigationIcon = {
                                 AdaptiveBackButton(
                                     onClick = {
-                                        haptic.contextClick()
                                         viewModel.navigateUp()
                                     },
                                     enabled = canNavigateUp,
@@ -323,7 +323,7 @@ fun FileManagerScreen(
 
         val entry = selectedEntry
         if (entry != null || showDetailsSheet) {
-            FileDetailsBottomSheet(
+            FileDetailsSheet(
                 show = showDetailsSheet,
                 content =
                     when {
@@ -538,7 +538,7 @@ private fun FileManagerItemCard(
 }
 
 @Composable
-private fun FileDetailsBottomSheet(
+private fun FileDetailsSheet(
     show: Boolean,
     content: String,
     onDismissRequest: () -> Unit,
@@ -549,6 +549,7 @@ private fun FileDetailsBottomSheet(
     downloadEnabled: Boolean,
 ) {
     val haptic = LocalHapticFeedback.current
+    val listState = rememberLazyListState()
 
     GlassBottomSheet(
         show = show,
@@ -557,6 +558,7 @@ private fun FileDetailsBottomSheet(
         title = stringResource(R.string.fm_file_details),
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
+        scrollOffset = { listState.sheetScrollOffset() },
         startAction = {
             GlassIconButton(
                 onClick = {
@@ -589,8 +591,11 @@ private fun FileDetailsBottomSheet(
         },
     ) { innerPadding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxWidth().fillMaxHeight(2f / 3f),
             contentPadding = innerPadding,
+            horizontalPadding = 0.dp,
+            imePadding = false,
         ) {
             item {
                 GlassTextField(

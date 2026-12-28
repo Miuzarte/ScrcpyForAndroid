@@ -535,7 +535,7 @@ fun FullscreenControlScreen(
                     )
                 }
 
-                AppListBottomSheet(
+                AppSheet(
                     show = showRecentTasksSheet,
                     title = stringResource(R.string.bottomsheet_recent_tasks),
                     loadingText = stringResource(R.string.bottomsheet_loading_tasks),
@@ -543,17 +543,15 @@ fun FullscreenControlScreen(
                     entries =
                         recentTasks.map { task ->
                             val app = scrcpy.listings.findCachedApp(task.packageName)
-                            AppListEntry(
-                                key = task.packageName,
-                                title = app?.label?.takeIf { it.isNotBlank() } ?: task.packageName,
-                                summary = if (app?.label != null) task.packageName else null,
-                                system = app?.system,
+                            appSheetEntry(
+                                packageName = task.packageName,
+                                app = app,
                                 onClick = {
-                                    showRecentTasksSheet = false
                                     taskScope.launch { startApp(task.packageName) }
                                 },
                             )
                         },
+                    loading = listingsRefreshBusy && recentTasks.isEmpty(),
                     refreshBusy = listingsRefreshBusy,
                     onDismissRequest = { showRecentTasksSheet = false },
                     onDismissFinished = { recentTasksSheetActive = false },
@@ -565,24 +563,22 @@ fun FullscreenControlScreen(
                     },
                 )
 
-                AppListBottomSheet(
+                AppSheet(
                     show = showAllAppsSheet,
                     title = stringResource(R.string.bottomsheet_all_apps),
                     loadingText = stringResource(R.string.bottomsheet_loading_apps),
                     emptyText = stringResource(R.string.bottomsheet_no_apps),
                     entries =
                         apps.map { app ->
-                            AppListEntry(
-                                key = app.packageName,
-                                title = app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
-                                summary = if (app.label != null) app.packageName else null,
-                                system = app.system,
+                            appSheetEntry(
+                                packageName = app.packageName,
+                                app = app,
                                 onClick = {
-                                    showAllAppsSheet = false
                                     taskScope.launch { startApp(app.packageName) }
                                 },
                             )
                         },
+                    loading = listingsRefreshBusy && apps.isEmpty(),
                     refreshBusy = listingsRefreshBusy,
                     onDismissRequest = { showAllAppsSheet = false },
                     onDismissFinished = { allAppsSheetActive = false },

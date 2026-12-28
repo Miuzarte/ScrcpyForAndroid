@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
@@ -18,13 +19,16 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.ScrcpyPresets
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
+import io.github.miuzarte.scrcpyforandroid.miuix.BasicComponent
 import io.github.miuzarte.scrcpyforandroid.models.DeviceShortcuts
 import io.github.miuzarte.scrcpyforandroid.models.ScrcpyOptions.Crop
 import io.github.miuzarte.scrcpyforandroid.models.ScrcpyOptions.NewDisplay
@@ -42,7 +46,10 @@ import io.github.miuzarte.scrcpyforandroid.storage.Storage.scrcpyOptions
 import io.github.miuzarte.scrcpyforandroid.storage.Storage.scrcpyProfiles
 import io.github.miuzarte.scrcpyforandroid.ui.*
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
+import io.github.miuzarte.scrcpyforandroid.widgets.AppSheet
+import io.github.miuzarte.scrcpyforandroid.widgets.AppSheetEntry
 import io.github.miuzarte.scrcpyforandroid.widgets.RecordPreferences
+import io.github.miuzarte.scrcpyforandroid.widgets.appSheetEntry
 import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 import top.yukonga.miuix.kmp.basic.*
@@ -54,8 +61,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.Security1
-import top.yukonga.miuix.kmp.icon.symbol.Store
 import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -208,7 +213,6 @@ internal fun ScrcpyAllOptionsScreen(
                             navigationIcon = {
                                 AdaptiveBackButton(
                                     onClick = {
-                                        haptic.contextClick()
                                         navigator.pop()
                                     },
                                     contentDescription = stringResource(R.string.cd_back),
@@ -217,7 +221,6 @@ internal fun ScrcpyAllOptionsScreen(
                             actions = {
                                 AdaptiveTopAppBarIconButton(
                                     onClick = {
-                                        haptic.contextClick()
                                         searchExpanded = true
                                     },
                                     imageVector = MiuixIcons.Symbol.Search.toImageVector(),
@@ -225,7 +228,6 @@ internal fun ScrcpyAllOptionsScreen(
                                 )
                                 AdaptiveTopAppBarIconButton(
                                     onClick = {
-                                        haptic.contextClick()
                                         showManageProfilesSheet = true
                                     },
                                     imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
@@ -392,9 +394,27 @@ internal fun ScrcpyAllOptionsPage(
     searchState: ScrcpyOptionsSearchState,
 ) {
     val focusManager = LocalFocusManager.current
+    val haptic = LocalHapticFeedback.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val taskScope = remember { CoroutineScope(Dispatchers.IO + SupervisorJob()) }
+
+    fun fetchApps(forceRefresh: Boolean) {
+        scope.launch {
+            AppRuntime.snackbar(R.string.text_fetching)
+            try {
+                withContext(Dispatchers.IO) {
+                    scrcpy.listings.getApps(forceRefresh = forceRefresh)
+                }
+                AppRuntime.snackbar(R.string.text_fetch_success)
+            } catch (e: Exception) {
+                AppRuntime.snackbar(
+                    R.string.text_fetch_failed,
+                    e.message ?: "",
+                )
+            }
+        }
+    }
 
     val refreshBusy by scrcpy.listings.refreshBusyState.collectAsState()
     val listRefreshVersion by scrcpy.listings.refreshVersionState.collectAsState()
@@ -873,61 +893,27 @@ internal fun ScrcpyAllOptionsPage(
         remember(scrcpy.listings.apps, listRefreshVersion) {
             scrcpy.listings.apps
         }
-    val appEntry by
-        remember(apps, listRefreshVersion) {
-            derivedStateOf {
-                DropdownEntry(
-                    buildList {
-                        add(DropdownItem(text = textNone))
-                        add(DropdownItem(text = textCustom))
-                        apps.forEach { app ->
-                            add(
-                                DropdownItem(
-                                    icon =
-                                        app.system?.let { system ->
-                                            {
-                                                Icon(
-                                                    imageVector =
-                                                        if (system) MiuixIcons.Symbol.Security1.toImageVector()
-                                                        else MiuixIcons.Symbol.Store.toImageVector(),
-                                                    contentDescription = app.label ?: app.packageName,
-                                                    modifier = Modifier.padding(end = UiSpacing.ContentVertical),
-                                                )
-                                            }
-                                        },
-                                    text = app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
-                                    summary = app.packageName,
-                                )
-                            )
-                        }
-                    }
-                )
-            }
-        }
-    val appDropdownIndex =
-        rememberSaveable(
-            soBundle.startApp,
-            soBundle.startAppCustom,
-            soBundle.startAppUseCustom,
-            apps,
-            listRefreshVersion,
-        ) {
-            when {
-                soBundle.startAppUseCustom -> 1
-                soBundle.startApp.isEmpty() -> 0
-                apps.any { it.packageName == soBundle.startApp } -> apps.indexOfFirst { it.packageName == soBundle.startApp } + 2
-
-                else -> 0
-            }
-        }
-    val startAppOverrideEndActionValue =
+    val startAppSelectedText =
         remember(
             apps,
             listRefreshVersion,
             soBundle.startApp,
+            soBundle.startAppUseCustom,
+            textNone,
+            textCustom,
         ) {
-            if (apps.isEmpty() && soBundle.startApp.isNotBlank()) soBundle.startApp else null
+            when {
+                soBundle.startAppUseCustom -> textCustom
+                soBundle.startApp.isEmpty() -> textNone
+                else ->
+                    apps
+                        .firstOrNull { it.packageName == soBundle.startApp }
+                        ?.let {
+                            it.label?.takeIf { label -> label.isNotBlank() } ?: it.packageName
+                        } ?: soBundle.startApp
+            }
         }
+    var showStartAppSheet by rememberSaveable { mutableStateOf(false) }
 
     var startAppCustomInput by
         rememberSaveable(soBundle.startAppCustom) {
@@ -2646,7 +2632,7 @@ internal fun ScrcpyAllOptionsPage(
             if (soBundle.videoSource == "display")
                 item(key = ScrcpyOptionsSection.StartApp.name) {
                     Card {
-                        GlassDropdownWithFallback(
+                        BasicComponent(
                             title = stringResource(R.string.scrcpyopt_start_app),
                             modifier =
                                 searchAnchorModifier(
@@ -2654,56 +2640,28 @@ internal fun ScrcpyAllOptionsPage(
                                     searchState.highlightedEntryId == "start_app",
                                 ),
                             summary = "--start-app",
-                            entry = appEntry,
-                            selectedIndex = appDropdownIndex,
-                            dataLoaded = apps.isNotEmpty(),
-                            dataLoading = refreshBusy,
-                            overrideEndActionValue = startAppOverrideEndActionValue,
-                            onExpandedChange = { expanded ->
-                                if (expanded && apps.isEmpty()) {
-                                    scope.launch {
-                                        AppRuntime.snackbar(R.string.text_fetching)
-                                        try {
-                                            withContext(Dispatchers.IO) {
-                                                scrcpy.listings.getApps(forceRefresh = false)
-                                            }
-                                            AppRuntime.snackbar(R.string.text_fetch_success)
-                                        } catch (e: Exception) {
-                                            AppRuntime.snackbar(
-                                                R.string.text_fetch_failed,
-                                                e.message ?: "",
-                                            )
-                                        }
-                                    }
+                            endActions = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = startAppSelectedText,
+                                        modifier = Modifier.padding(end = 8.dp),
+                                        fontSize = textStyles.body2.fontSize,
+                                        color = colorScheme.onSurfaceVariantActions,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    DropdownArrowEndAction(actionColor = colorScheme.onSurfaceVariantActions)
                                 }
                             },
-                            onSelectedIndexChange = {
-                                when (it) {
-                                    0 -> {
-                                        soBundle =
-                                            soBundle.copy(
-                                                startApp = "",
-                                                startAppUseCustom = false,
-                                            )
-                                        startAppCustomInput = ""
-                                    }
-
-                                    1 -> {
-                                        soBundle = soBundle.copy(startAppUseCustom = true)
-                                        startAppCustomInput = ""
-                                    }
-
-                                    else -> {
-                                        val selectedApp = apps[it - 2]
-                                        soBundle =
-                                            soBundle.copy(
-                                                startApp = selectedApp.packageName,
-                                                startAppUseCustom = false,
-                                            )
-                                        startAppCustomInput = ""
-                                    }
+                            onClick = {
+                                haptic.contextClick()
+                                showStartAppSheet = true
+                                if (apps.isEmpty()) {
+                                    fetchApps(forceRefresh = false)
                                 }
                             },
+                            role = Role.DropdownList,
+                            holdDownState = showStartAppSheet,
                         )
                         AnimatedVisibility(soBundle.startAppUseCustom) {
                             SuperTextField(
@@ -3060,6 +3018,84 @@ internal fun ScrcpyAllOptionsPage(
             }
         }
     }
+
+    AppSheet(
+        show = showStartAppSheet,
+        title = stringResource(R.string.scrcpyopt_start_app),
+        heightFraction = 1f,
+        entries =
+            buildList {
+                add(
+                    AppSheetEntry(
+                        key = "none",
+                        title = textNone,
+                        selected = !soBundle.startAppUseCustom && soBundle.startApp.isEmpty(),
+                        selectable = true,
+                        enabled = !refreshBusy,
+                        showIcon = false,
+                        searchable = false,
+                        onClick = {
+                            soBundle = soBundle.copy(startApp = "", startAppUseCustom = false)
+                            startAppCustomInput = ""
+                        },
+                    )
+                )
+                add(
+                    AppSheetEntry(
+                        key = "custom",
+                        title = textCustom,
+                        selected = soBundle.startAppUseCustom,
+                        selectable = true,
+                        enabled = !refreshBusy,
+                        showIcon = false,
+                        searchable = false,
+                        onClick = {
+                            soBundle = soBundle.copy(startAppUseCustom = true)
+                            startAppCustomInput = ""
+                        },
+                    )
+                )
+                if (apps.isEmpty() && soBundle.startApp.isNotBlank() && !soBundle.startAppUseCustom) {
+                    val selectedPackage = soBundle.startApp
+                    add(
+                        appSheetEntry(
+                            packageName = selectedPackage,
+                            app = null,
+                            key = "fallback",
+                            selected = true,
+                            selectable = true,
+                            enabled = !refreshBusy,
+                            onClick = {
+                                soBundle = soBundle.copy(startApp = selectedPackage, startAppUseCustom = false)
+                                startAppCustomInput = ""
+                            },
+                        )
+                    )
+                }
+                apps.forEach { app ->
+                    add(
+                        appSheetEntry(
+                            packageName = app.packageName,
+                            app = app,
+                            key = "app:${app.packageName}",
+                            selected = !soBundle.startAppUseCustom && soBundle.startApp == app.packageName,
+                            selectable = true,
+                            enabled = !refreshBusy,
+                            onClick = {
+                                soBundle = soBundle.copy(startApp = app.packageName, startAppUseCustom = false)
+                                startAppCustomInput = ""
+                            },
+                        )
+                    )
+                }
+            },
+        loadingText = stringResource(R.string.text_loading),
+        emptyText = stringResource(R.string.scrcpyopt_search_apps_no_result),
+        onDismissRequest = { showStartAppSheet = false },
+        loading = refreshBusy,
+        onRefresh = { fetchApps(forceRefresh = true) },
+        refreshBusy = refreshBusy,
+    )
 
     DisposableEffect(Unit) {
         onDispose {

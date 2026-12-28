@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -25,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.dp
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
+import io.github.miuzarte.scrcpyforandroid.scaffolds.LazyColumn
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
@@ -169,6 +169,12 @@ internal fun ScrcpyOptionSearchOverlay(
                     top = resultsTopPadding,
                     bottom = UiSpacing.PageBottom,
                 ),
+            itemSpacing = 0.dp,
+            horizontalPadding = 0.dp,
+            verticalPadding = 0.dp,
+            clearFocusOnTap = false,
+            limitLandscapeWidth = false,
+            imePadding = false,
         ) {
             items(results, key = { it.id }) { entry ->
                 Card(

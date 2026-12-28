@@ -214,7 +214,6 @@ private fun LockscreenPasswordScreen(
                             navigationIcon = {
                                 AdaptiveBackButton(
                                     onClick = {
-                                        haptic.contextClick()
                                         activity.onBackPressedDispatcher.onBackPressed()
                                     },
                                     contentDescription = stringResource(R.string.cd_back),

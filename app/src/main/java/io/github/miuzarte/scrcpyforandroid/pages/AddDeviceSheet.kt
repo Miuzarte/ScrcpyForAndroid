@@ -1,7 +1,6 @@
 package io.github.miuzarte.scrcpyforandroid.pages
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -25,6 +24,7 @@ import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.models.AdbMdnsServiceType
 import io.github.miuzarte.scrcpyforandroid.models.DeviceAddress
 import io.github.miuzarte.scrcpyforandroid.nativecore.MdnsServiceInstance
+import io.github.miuzarte.scrcpyforandroid.scaffolds.LazyColumn
 import io.github.miuzarte.scrcpyforandroid.services.AppRuntime
 import io.github.miuzarte.scrcpyforandroid.ui.LocalPageBackdrop
 import io.github.miuzarte.scrcpyforandroid.ui.confirm
@@ -213,7 +213,11 @@ private fun MdnsServicesPage(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = UiSpacing.ContentVertical),
-        verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical),
+        itemSpacing = UiSpacing.ContentVertical,
+        horizontalPadding = 0.dp,
+        verticalPadding = 0.dp,
+        limitLandscapeWidth = false,
+        imePadding = false,
     ) {
         item(key = "mdns_status") {
             Text(

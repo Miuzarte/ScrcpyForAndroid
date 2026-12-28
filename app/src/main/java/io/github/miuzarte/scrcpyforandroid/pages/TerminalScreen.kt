@@ -9,7 +9,7 @@ import android.view.MotionEvent
 import android.view.ViewConfiguration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -31,6 +31,8 @@ import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
 import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
+import io.github.miuzarte.scrcpyforandroid.scaffolds.LazyColumn
+import io.github.miuzarte.scrcpyforandroid.scaffolds.sheetScrollOffset
 import io.github.miuzarte.scrcpyforandroid.services.AppRuntime
 import io.github.miuzarte.scrcpyforandroid.services.LocalInputService
 import io.github.miuzarte.scrcpyforandroid.ui.AdaptiveTopAppBar
@@ -131,7 +133,7 @@ fun TerminalScreen(
                         output = output,
                         onOutputChange = { output = it },
                     )
-                    TerminalOutputBottomSheet(
+                    TerminalOutputSheet(
                         show = showOutputSheet,
                         output = output,
                         onDismissRequest = { showOutputSheet = false },
@@ -609,13 +611,14 @@ private fun TerminalExtraKeyButton(
 }
 
 @Composable
-private fun TerminalOutputBottomSheet(
+private fun TerminalOutputSheet(
     show: Boolean,
     output: String,
     onDismissRequest: () -> Unit,
     onCopyAll: () -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
     DisposableEffect(show, snackbarHostState) {
         if (!show) {
             onDispose {}
@@ -630,6 +633,7 @@ private fun TerminalOutputBottomSheet(
         progressiveBlur = true,
         title = stringResource(R.string.terminal_menu_free_copy),
         onDismissRequest = onDismissRequest,
+        scrollOffset = { listState.sheetScrollOffset() },
         endAction = {
             GlassIconButton(onClick = onCopyAll) {
                 Icon(
@@ -640,7 +644,16 @@ private fun TerminalOutputBottomSheet(
         },
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxWidth().fillMaxHeight(2f / 3f)) {
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = innerPadding) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = innerPadding,
+                itemSpacing = 0.dp,
+                horizontalPadding = 0.dp,
+                verticalPadding = 0.dp,
+                limitLandscapeWidth = false,
+                imePadding = false,
+            ) {
                 item {
                     GlassTextField(
                         value = output.ifBlank { stringResource(R.string.terminal_no_output) },

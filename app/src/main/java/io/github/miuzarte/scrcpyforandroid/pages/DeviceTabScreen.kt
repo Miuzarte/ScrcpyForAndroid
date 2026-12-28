@@ -130,7 +130,6 @@ internal fun DeviceTabScreen(
                             if (showTwoPaneSideAction) {
                                 AdaptiveTopAppBarIconButton(
                                     onClick = {
-                                        haptic.contextClick()
                                         twoPaneSideToggleRequest++
                                     },
                                     imageVector = MiuixIcons.Symbol.SwapSmallWindows.toImageVector(),
@@ -984,7 +983,7 @@ internal fun DeviceTabPage(
         }
     }
 
-    AppListBottomSheet(
+    AppSheet(
         show = showRecentTasksSheet,
         title = stringResource(R.string.bottomsheet_recent_tasks),
         loadingText = stringResource(R.string.bottomsheet_loading_tasks),
@@ -992,19 +991,16 @@ internal fun DeviceTabPage(
         entries =
             recentTasks.map { task ->
                 val app = viewModel.findCachedApp(task.packageName)
-                AppListEntry(
-                    key = task.packageName,
-                    title = app?.label?.takeIf { it.isNotBlank() } ?: task.packageName,
-                    summary = if (app?.label != null) task.packageName else null,
-                    system = app?.system,
+                appSheetEntry(
+                    packageName = task.packageName,
+                    app = app,
                     onClick = {
-                        haptic.contextClick()
-                        viewModel.hideRecentTasks()
                         if (sessionInfo == null) viewModel.startScrcpy(task.packageName)
                         else viewModel.launchAppWithFallback(task.packageName)
                     },
                 )
             },
+        loading = listingsRefreshBusy && recentTasks.isEmpty(),
         refreshBusy = listingsRefreshBusy,
         onDismissRequest = { viewModel.hideRecentTasks() },
         onRefresh = {
@@ -1014,25 +1010,23 @@ internal fun DeviceTabPage(
         },
     )
 
-    AppListBottomSheet(
+    AppSheet(
         show = showAllAppsSheet,
         title = stringResource(R.string.bottomsheet_all_apps),
         loadingText = stringResource(R.string.bottomsheet_loading_apps),
         emptyText = stringResource(R.string.bottomsheet_no_apps),
         entries =
             apps.map { app ->
-                AppListEntry(
-                    key = app.packageName,
-                    title = app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
-                    summary = if (app.label != null) app.packageName else null,
-                    system = app.system,
+                appSheetEntry(
+                    packageName = app.packageName,
+                    app = app,
                     onClick = {
-                        viewModel.hideAllApps()
                         if (sessionInfo == null) viewModel.startScrcpy(app.packageName)
                         else viewModel.launchAppWithFallback(app.packageName)
                     },
                 )
             },
+        loading = listingsRefreshBusy && apps.isEmpty(),
         refreshBusy = listingsRefreshBusy,
         onDismissRequest = { viewModel.hideAllApps() },
         onRefresh = { scope.launch(Dispatchers.IO) { viewModel.refreshApps() } },

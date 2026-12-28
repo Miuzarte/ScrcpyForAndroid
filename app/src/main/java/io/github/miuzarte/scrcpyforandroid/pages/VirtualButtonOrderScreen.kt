@@ -43,7 +43,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 @Composable
 internal fun VirtualButtonOrderScreen(scrollBehavior: ScrollBehavior) {
-    val haptic = LocalHapticFeedback.current
     val navigator = LocalRootNavigator.current
     val blurBackdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     val blurActive = blurBackdrop != null
@@ -58,7 +57,6 @@ internal fun VirtualButtonOrderScreen(scrollBehavior: ScrollBehavior) {
                     navigationIcon = {
                         AdaptiveBackButton(
                             onClick = {
-                                haptic.contextClick()
                                 navigator.pop()
                             },
                             contentDescription = stringResource(R.string.cd_back),

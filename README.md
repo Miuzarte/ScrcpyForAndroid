@@ -27,8 +27,8 @@
    <img src="https://github.com/user-attachments/assets/d5df2376-154f-4f6f-88c5-39d6118ea49b" width="20%" alt="Devices"/><!--
 --><img src="https://github.com/user-attachments/assets/9df8718a-e938-4be7-8d37-eed416a9256c" width="20%" alt="Paring"/><!--
 --><img src="https://github.com/user-attachments/assets/606f8442-a4b6-46c4-a455-acf034c4d0b0" width="20%" alt="Streaming"/><!--
---><img src="https://github.com/user-attachments/assets/087f86ba-8cae-457f-980e-24b89273079a" width="20%" alt="Recent Tasks"/><!--
---><img src="https://github.com/user-attachments/assets/95e961e8-be85-4ece-b638-a9d9de707389" width="20%" alt="Scrcpy All Options"/><br><!--
+--><img src="https://github.com/user-attachments/assets/2fa73338-20a6-4c92-a01c-6440a628106f" width="20%" alt="Recent Tasks"/><!--
+--><img src="https://github.com/user-attachments/assets/45766015-9aee-4cb1-b526-e8fa669ec289" width="20%" alt="Scrcpy All Options"/><br><!--
 --><img src="https://github.com/user-attachments/assets/7645d4a6-4530-493e-8885-16e8cc76e0be" width="20%" alt="Terminal"/><!--
 --><img src="https://github.com/user-attachments/assets/522fe284-90ec-4ea2-8f9b-32ef074a9fa6" width="20%" alt="Files"/><!--
 --><img src="https://github.com/user-attachments/assets/3c88d0d8-ab4a-4c4a-aaa1-d770343eb137" width="20%" alt="Settings"/><!--

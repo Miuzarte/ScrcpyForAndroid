@@ -29,7 +29,7 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
@@ -124,7 +124,7 @@ fun AdaptiveBackButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    imageVector: ImageVector = MiuixIcons.Symbol.Back.toImageVector(),
+    imageVector: ImageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
 ) {
     if (LocalTopAppBarStyle.current == AppSettings.TopAppBarStyle.GLASS) {
         AppGlassIconButton(

@@ -65,7 +65,6 @@ internal fun RecordPreferencesScreen(
                     navigationIcon = {
                         AdaptiveBackButton(
                             onClick = {
-                                haptic.contextClick()
                                 navigator.pop()
                             },
                             contentDescription = stringResource(R.string.cd_back),

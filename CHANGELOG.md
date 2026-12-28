@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.9.1
+
+- 依赖: miuix submodule 更新至 `fefae38`
+- 重构: 最近任务、所有应用和 `--start-app` 列表改为抽屉，并支持搜索
+- 修复: 顶栏返回按钮图标改为 `ChevronBackward`
+
 ## 0.9.0
 
 - 新增: 支持 mDNS 服务发现与 `.local` 主机名解析, 局域网设备可直接使用完整服务名 (`实例名._adb-tls-connect._tcp` / `_adb-tls-pairing._tcp`) 或 `.local` 地址连接

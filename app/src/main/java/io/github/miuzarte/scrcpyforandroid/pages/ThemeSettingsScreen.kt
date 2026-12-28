@@ -23,7 +23,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -74,7 +73,6 @@ private val fullscreenBlurFixOptions =
 
 @Composable
 internal fun ThemeSettingsScreen() {
-    val haptic = LocalHapticFeedback.current
     val navigator = LocalRootNavigator.current
     val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
@@ -122,7 +120,6 @@ internal fun ThemeSettingsScreen() {
                         navigationIcon = {
                             AdaptiveBackButton(
                                 onClick = {
-                                    haptic.contextClick()
                                     navigator.pop()
                                 },
                                 contentDescription = stringResource(R.string.cd_back),
