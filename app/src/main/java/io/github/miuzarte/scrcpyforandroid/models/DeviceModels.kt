@@ -3,6 +3,7 @@ package io.github.miuzarte.scrcpyforandroid.models
 import android.os.Parcelable
 import io.github.miuzarte.scrcpyforandroid.constants.Defaults
 import io.github.miuzarte.scrcpyforandroid.storage.ScrcpyOptions
+import java.net.URI
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -409,8 +410,9 @@ sealed class DeviceAddress : Parcelable {
                 if (closeBracket < 1) return null
                 host = input.substring(1, closeBracket).trim()
                 port =
-                    if (input.length > closeBracket + 1 && input[closeBracket + 1] == ':') {
-                        input.substring(closeBracket + 2).trim().toIntOrNull() ?: Defaults.ADB_PORT
+                    if (input.length > closeBracket + 1) {
+                        if (input[closeBracket + 1] != ':') return null
+                        input.substring(closeBracket + 2).trim().toIntOrNull() ?: return null
                     } else {
                         Defaults.ADB_PORT
                     }
@@ -422,10 +424,17 @@ sealed class DeviceAddress : Parcelable {
                 } else {
                     val parts = input.split(":", limit = 2)
                     host = parts[0].trim()
-                    port = if (parts.size >= 2) parts[1].trim().toIntOrNull() ?: Defaults.ADB_PORT else Defaults.ADB_PORT
+                    port = if (parts.size >= 2) parts[1].trim().toIntOrNull() ?: return null else Defaults.ADB_PORT
                 }
             }
-            if (host.isBlank() || host.startsWith('.')) return null
+            if (host.isBlank() || host.startsWith('.') || host.any { it.isWhitespace() }) return null
+            if (':' in host && runCatching { URI("//[$host]").host }.getOrNull() != "[$host]") return null
+            if ('.' in host && host.all { it in ".+-" || it in '0'..'9' }) {
+                if ('+' in host || '-' in host) return null
+                val octets = host.split('.')
+                if (octets.size != 4 || octets.any { it.length > 3 || it.toIntOrNull() !in 0..255 }) return null
+            }
+            if (port !in 1..65535) return null
             return Direct(host, port)
         }
     }

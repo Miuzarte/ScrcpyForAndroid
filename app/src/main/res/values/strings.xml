@@ -97,6 +97,7 @@
     <string name="add_device_tab_qr">QR code</string>
     <string name="add_device_mdns_searching">Searching for mDNS services on the local network...</string>
     <string name="label_device_address">Address (IP:port or mDNS name)</string>
+    <string name="invalid_device_address">Check the device address. Ports must be between 1 and 65535.</string>
     <string name="label_last_resolved">Last resolved result</string>
     <string name="manual_add_device_title">Add device manually</string>
     <string name="button_regenerate_qr">Generate a new QR code</string>

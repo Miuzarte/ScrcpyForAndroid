@@ -14,9 +14,28 @@ class DeviceModelsTest {
         assertEquals(DeviceAddress.Direct("192.168.1.103", 40445), DeviceAddress.parse(" 192.168.1.103：40445 "))
         assertEquals(DeviceAddress.Direct("192.168.1.103", 5555), DeviceAddress.parse("192.168.1.103"))
         assertEquals(DeviceAddress.Direct("fe80::1", 5555), DeviceAddress.parse("fe80::1"))
+        assertEquals(DeviceAddress.Direct("::ffff:192.168.1.1", 5555), DeviceAddress.parse("::ffff:192.168.1.1"))
         assertEquals(DeviceAddress.Direct("fe80::1", 40445), DeviceAddress.parse("[fe80::1]:40445"))
         assertEquals(DeviceAddress.Direct("android-device.local", 5555), DeviceAddress.parse("android-device.local"))
         assertNull(DeviceAddress.parse("  "))
+    }
+
+    @Test
+    fun rejectInvalidDirectAddresses() {
+        assertNull(DeviceAddress.parse("999.999.999.999:99999"))
+        assertNull(DeviceAddress.parse("999.999.999.999:99999:1"))
+        assertNull(DeviceAddress.parse("192.168.1.1:5555:1"))
+        assertNull(DeviceAddress.parse("[fe80:::1]:5555"))
+        assertNull(DeviceAddress.parse("192.168.1.256:5555"))
+        assertNull(DeviceAddress.parse("192.168.1.-1:5555"))
+        assertNull(DeviceAddress.parse("192.+1.1.1"))
+        assertNull(DeviceAddress.parse("-0.168.1.1"))
+        assertNull(DeviceAddress.parse("192.168.1.1:0"))
+        assertNull(DeviceAddress.parse("android-device.local:65536"))
+        assertNull(DeviceAddress.parse("android-device.local:"))
+        assertNull(DeviceAddress.parse("[fe80::1]:abc"))
+        assertEquals(DeviceAddress.Direct("10.0.0.255", 65535), DeviceAddress.parse("10.0.0.255:65535"))
+        assertEquals(DeviceAddress.Direct("fe80::1", 1), DeviceAddress.parse("[fe80::1]:1"))
     }
 
     @Test

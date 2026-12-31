@@ -307,6 +307,13 @@ private fun ManualAddDeviceDialog(
                 label = stringResource(R.string.label_device_address),
                 useLabelAsPlaceholder = true,
             )
+            if (input.isNotBlank() && !valid) {
+                Text(
+                    text = stringResource(R.string.invalid_device_address),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(UiSpacing.PageItem),
