@@ -878,7 +878,9 @@ internal fun DeviceTile(
         device.primaryAddress?.let { address ->
             resolvedAddresses[address.identityKey()]?.toString()
         }
-    val extraAddress = connectedAddress ?: lastResolvedText
+    val activeAddress = connectedAddress?.takeIf { isConnected && it.isNotBlank() }
+    val displayedAddress = activeAddress ?: savedAddress
+    val extraAddress = if (activeAddress != null) null else lastResolvedText
     val profileDropdownIndex =
         remember(currentDraft.scrcpyProfileId, scrcpyProfilesState.profiles) {
             scrcpyProfilesState.profiles.indexOfFirst { it.id == currentDraft.scrcpyProfileId }.coerceAtLeast(0)
@@ -950,7 +952,7 @@ internal fun DeviceTile(
                         color = colorScheme.onSurface,
                     )
                     Text(
-                        savedAddress,
+                        displayedAddress,
                         fontSize = 13.sp,
                         color = colorScheme.onSurfaceVariantSummary,
                         maxLines = 1,

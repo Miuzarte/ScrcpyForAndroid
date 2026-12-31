@@ -2,9 +2,12 @@
 
 ## 0.9.1
 
-- 依赖: miuix submodule 更新至 `fefae38`
+- 依赖: miuix submodule 更新至 `7065441`
 - 重构: 最近任务、所有应用和 `--start-app` 列表改为抽屉，并支持搜索
 - 修复: 顶栏返回按钮图标改为 `ChevronBackward`
+- 改进: 在新增设备与编辑设备地址时验证地址合法性
+  - [pr#162](https://github.com/Miuzarte/ScrcpyForAndroid/pull/162)
+- 修复: 设备卡下方不再同时显示首选地址与活跃地址, 改为连接后只显示当前活跃地址
 
 ## 0.9.0
 
