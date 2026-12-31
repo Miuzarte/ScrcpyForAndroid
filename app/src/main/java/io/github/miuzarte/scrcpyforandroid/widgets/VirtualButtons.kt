@@ -41,7 +41,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.HomeFill
 import top.yukonga.miuix.kmp.icon.symbol.Key
 import top.yukonga.miuix.kmp.icon.symbol.Keyboard
 import top.yukonga.miuix.kmp.icon.symbol.Menu
@@ -95,7 +95,7 @@ enum class VirtualButtonAction(
     HOME(
         id = "home",
         titleResId = R.string.vb_home,
-        icon = MiuixIcons.Symbol.HomeScreen.toImageVector(),
+        icon = MiuixIcons.Symbol.HomeFill.toImageVector(),
         keycode = UiAndroidKeycodes.HOME,
         behavior = VirtualButtonBehavior.INJECT_KEYCODE,
     ),

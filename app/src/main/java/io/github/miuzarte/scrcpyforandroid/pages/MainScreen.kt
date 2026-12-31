@@ -53,10 +53,10 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.AppSettings
 import top.yukonga.miuix.kmp.icon.symbol.Computer
 import top.yukonga.miuix.kmp.icon.symbol.Device
 import top.yukonga.miuix.kmp.icon.symbol.FolderFill
+import top.yukonga.miuix.kmp.icon.symbol.SettingsFill
 import top.yukonga.miuix.kmp.nav.core.*
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
@@ -112,7 +112,7 @@ private enum class MainBottomTabDestination(
     ),
     Settings(
         labelResId = R.string.main_tab_settings,
-        icon = MiuixIcons.Symbol.AppSettings.toImageVector(),
+        icon = MiuixIcons.Symbol.SettingsFill.toImageVector(),
     ),
 }
 

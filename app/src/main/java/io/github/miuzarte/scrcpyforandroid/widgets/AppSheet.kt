@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Clear
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.Security1
+import top.yukonga.miuix.kmp.icon.symbol.SecurityBolt
 import top.yukonga.miuix.kmp.icon.symbol.Store
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
@@ -312,7 +312,8 @@ private fun AppSheetItem(
             Box(modifier = Modifier.padding(end = 12.dp), contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector =
-                        if (entry.system == true) MiuixIcons.Symbol.Security1.toImageVector() else MiuixIcons.Symbol.Store.toImageVector(),
+                        if (entry.system == true) MiuixIcons.Symbol.SecurityBolt.toImageVector()
+                        else MiuixIcons.Symbol.Store.toImageVector(),
                     contentDescription = entry.title.ifBlank { entry.summary ?: "" },
                     modifier = Modifier.size(26.dp),
                 )

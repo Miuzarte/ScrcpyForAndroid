@@ -30,7 +30,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -154,7 +154,7 @@ internal fun ScrcpyOptionSearchOverlay(
         searchTopPadding = { UiSpacing.MediumLarge },
         blurEnabled = blurEnabled,
         searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
-        closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
+        closeIcon = MiuixIcons.Symbol.Close.toImageVector(),
         queryState = queryState,
     ) { query ->
         val results =

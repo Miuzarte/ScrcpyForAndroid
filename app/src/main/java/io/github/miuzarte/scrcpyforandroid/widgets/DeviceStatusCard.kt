@@ -8,7 +8,7 @@ import io.github.miuzarte.scrcpyforandroid.R
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.MoreConnections
-import top.yukonga.miuix.kmp.icon.symbol.NoNetwork1
+import top.yukonga.miuix.kmp.icon.symbol.WifiOff
 import top.yukonga.miuix.kmp.icon.symbol.Wlan
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -114,7 +114,7 @@ private fun deviceStatusCardSpec(state: DeviceStatusCardState): StatusCardSpec {
                         containerColor = colorScheme.secondaryContainer,
                         titleColor = colorScheme.onSecondaryContainer,
                         subtitleColor = colorScheme.onSecondaryContainer,
-                        icon = MiuixIcons.Symbol.NoNetwork1.toImageVector(),
+                        icon = MiuixIcons.Symbol.WifiOff.toImageVector(),
                         iconTint = colorScheme.onSecondaryContainer.copy(alpha = 0.6f),
                     ),
                 firstSmall =
