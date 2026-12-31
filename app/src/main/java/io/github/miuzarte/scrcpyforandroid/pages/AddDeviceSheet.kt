@@ -288,11 +288,7 @@ private fun ManualAddDeviceDialog(
     val haptic = LocalHapticFeedback.current
     val addressState = rememberTextFieldState()
     val input = addressState.text.toString()
-    val parsed = DeviceAddress.parse(input)
-    val valid =
-        parsed != null &&
-            parsed !is DeviceAddress.Usb &&
-            (parsed !is DeviceAddress.Mdns || parsed.serviceType == AdbMdnsServiceType.Connect)
+    val valid = DeviceAddress.parse(input)?.isSupportedDeviceAddress() == true
 
     GlassDialog(
         show = true,
@@ -301,19 +297,21 @@ private fun ManualAddDeviceDialog(
         onDismissRequest = onDismissRequest,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.ContentVertical)) {
+            if (input.isNotBlank() && !valid) {
+                Text(
+                    text = stringResource(R.string.invalid_device_address),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             GlassTextField(
                 state = addressState,
                 modifier = Modifier.fillMaxWidth(),
                 label = stringResource(R.string.label_device_address),
                 useLabelAsPlaceholder = true,
             )
-            if (input.isNotBlank() && !valid) {
-                Text(
-                    text = stringResource(R.string.invalid_device_address),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(UiSpacing.PageItem),

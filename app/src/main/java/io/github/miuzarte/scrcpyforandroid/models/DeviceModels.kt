@@ -342,6 +342,14 @@ sealed class DeviceAddress : Parcelable {
     val isLocalHost: Boolean
         get() = this is Direct && host.trimEnd('.').endsWith(".local", ignoreCase = true)
 
+    /** 是否可作为设备列表地址保存, 排除 USB 与配对用 mDNS 服务 */
+    fun isSupportedDeviceAddress(): Boolean =
+        when (this) {
+            is Direct -> true
+            is Mdns -> serviceType == AdbMdnsServiceType.Connect
+            is Usb -> false
+        }
+
     /** 用于比较的稳定身份, 域名与 mDNS 实例名不区分大小写, 解析端点不参与 */
     fun identityKey(): String =
         when (this) {
@@ -402,6 +410,35 @@ sealed class DeviceAddress : Parcelable {
             return null
         }
 
+        private fun parsePort(value: String): Int? {
+            if (value.isEmpty() || value.any { it !in '0'..'9' }) return null
+            return value.toIntOrNull()?.takeIf { it in 1..65535 }
+        }
+
+        private fun isValidIpv4(host: String): Boolean {
+            val octets = host.split('.')
+            return octets.size == 4 &&
+                octets.all { octet ->
+                    octet.isNotEmpty() && octet.length <= 3 && octet.all { it in '0'..'9' } && octet.toInt() in 0..255
+                }
+        }
+
+        private fun isValidIpv6(host: String): Boolean = ':' in host && runCatching { URI("//[$host]").host }.getOrNull() == "[$host]"
+
+        private fun isValidHostname(host: String): Boolean {
+            val name = host.removeSuffix(".")
+            if (name.isEmpty() || name.length > 253) return false
+            val labels = name.split('.')
+            val validLabels = labels.all { label ->
+                label.isNotEmpty() &&
+                    label.length <= 63 &&
+                    !label.startsWith('-') &&
+                    !label.endsWith('-') &&
+                    label.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' }
+            }
+            return validLabels && labels.last().any { it !in '0'..'9' }
+        }
+
         private fun parseDirect(input: String): Direct? {
             val host: String
             val port: Int
@@ -412,7 +449,7 @@ sealed class DeviceAddress : Parcelable {
                 port =
                     if (input.length > closeBracket + 1) {
                         if (input[closeBracket + 1] != ':') return null
-                        input.substring(closeBracket + 2).trim().toIntOrNull() ?: return null
+                        parsePort(input.substring(closeBracket + 2).trim()) ?: return null
                     } else {
                         Defaults.ADB_PORT
                     }
@@ -424,16 +461,17 @@ sealed class DeviceAddress : Parcelable {
                 } else {
                     val parts = input.split(":", limit = 2)
                     host = parts[0].trim()
-                    port = if (parts.size >= 2) parts[1].trim().toIntOrNull() ?: return null else Defaults.ADB_PORT
+                    port = if (parts.size >= 2) parsePort(parts[1].trim()) ?: return null else Defaults.ADB_PORT
                 }
             }
-            if (host.isBlank() || host.startsWith('.') || host.any { it.isWhitespace() }) return null
-            if (':' in host && runCatching { URI("//[$host]").host }.getOrNull() != "[$host]") return null
-            if ('.' in host && host.all { it in ".+-" || it in '0'..'9' }) {
-                if ('+' in host || '-' in host) return null
-                val octets = host.split('.')
-                if (octets.size != 4 || octets.any { it.length > 3 || it.toIntOrNull() !in 0..255 }) return null
-            }
+            if (host.isBlank() || host.any { it.isWhitespace() }) return null
+            val validHost =
+                if (':' in host) {
+                    isValidIpv6(host)
+                } else {
+                    isValidIpv4(host) || isValidHostname(host)
+                }
+            if (!validHost) return null
             if (port !in 1..65535) return null
             return Direct(host, port)
         }

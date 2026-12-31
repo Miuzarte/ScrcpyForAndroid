@@ -42,6 +42,7 @@ import io.github.miuzarte.scrcpyforandroid.VideoSurfaceRole
 import io.github.miuzarte.scrcpyforandroid.constants.ScrcpyPresets
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.models.ConnectionTarget
+import io.github.miuzarte.scrcpyforandroid.models.DeviceAddress
 import io.github.miuzarte.scrcpyforandroid.models.DeviceShortcut
 import io.github.miuzarte.scrcpyforandroid.models.ResolvedEndpoint
 import io.github.miuzarte.scrcpyforandroid.scaffolds.GlassArrowSlider
@@ -837,7 +838,16 @@ internal fun DeviceTile(
 
     fun saveDraftIfChanged() {
         val updated = buildDraftFromAddresses() ?: return
-        if (updated != device && updated.host.isNotBlank()) {
+        val addressesValid =
+            updated.addresses.all { raw ->
+                raw.isBlank() || DeviceAddress.parse(raw)?.isSupportedDeviceAddress() == true
+            }
+        if (updated == device) return
+        if (!addressesValid) {
+            AppRuntime.snackbar(R.string.invalid_device_address, dismissNewest = true)
+            return
+        }
+        if (updated.host.isNotBlank()) {
             onEditorSave(updated)
         }
     }
