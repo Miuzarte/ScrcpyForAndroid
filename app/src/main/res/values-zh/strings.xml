@@ -97,6 +97,7 @@
     <string name="add_device_tab_qr">二维码</string>
     <string name="add_device_mdns_searching">正在搜索局域网内的 mDNS 服务...</string>
     <string name="label_device_address">地址（IP:端口 或 mDNS 名称）</string>
+    <string name="invalid_device_address">地址不合法</string>
     <string name="label_last_resolved">最后解析结果</string>
     <string name="manual_add_device_title">手动添加设备</string>
     <string name="button_regenerate_qr">重新生成二维码</string>
